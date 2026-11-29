@@ -38,7 +38,7 @@ Run `./Lepus.exe build input.lep --out build/program --checked` to lower the sem
 
 ![Lepus release build: checked AST, LLVM IR, built-in or external LLVM, linking and delivery](doc/images/lepus-aot-en.png)
 
-The generated application needs no LLVM DLL. Ship application-specific C ABI dynamic libraries when required. See [LLVM build](doc/en/38-build.md) and the Chinese book's [release build chapter](doc/book/en/27-aot-export.md) for the supported scope and steps.
+The generated application needs no LLVM DLL. Ship application-specific C ABI dynamic libraries when required. See [LLVM build](doc/en/38-build.md) and the Chinese book's [release build chapter](doc/book/en/26-aot-export.md) for the supported scope and steps.
 
 ## Execution
 

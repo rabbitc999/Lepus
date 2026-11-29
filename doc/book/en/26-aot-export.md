@@ -1,14 +1,14 @@
-# Chapter 27 release build: delivering native artifacts
+# Chapter 26 release build: delivering native artifacts
 
 <!-- LANGUAGE NAVIGATION -->
-**English** · [简体中文](../27-发布构建.md)
+**English** · [简体中文](../26-发布构建.md)
 <!-- END LANGUAGE NAVIGATION -->
 
 Running a development example and delivering a deployable application require different evidence. LLVM generates target machine code, while target libraries, loaders, dynamic dependencies and resources still need to match. File creation alone is insufficient acceptance.
 
 Begin with run/build defaults, follow the frontend and backend representations, then distinguish toolchain and application dependencies. Cross compilation, native debugging and staged deployment complete the workflow. State host, target and completed steps for each configuration.
 
-## 27.1 Run and export settings
+## 26.1 Run and export settings
 
 Distinguish immediate development execution from exporting a native artifact for a particular environment. `run` compiles a checked native program and executes it. `build` exports unchecked native artifacts with LLVM O3 by default.
 
@@ -66,7 +66,7 @@ Bare library names without dots or path separators are resolved by the linker; o
 The static LLVM variant uses its embedded backend and rejects `--llvm` and `[build] llvm`. External toolchain paths are supported by the external variant. A manifest cannot switch a static compiler to an external backend. Consult the [LLVM build reference](../../en/38-build.md) for the complete interface and [Chapter 11](11-modules-projects.md) for entry and search rules.
 
 
-## 27.2 Toolchain versus application dependencies
+## 26.2 Toolchain versus application dependencies
 
 ### Standard-library algorithms, C primitives and LLVM
 
@@ -145,7 +145,7 @@ Running the source and launching the exported application give the same stdout.
 
 The exported program is `build/counter.exe` on Windows and `build/counter` on Linux. For existing native objects and archives, see the [toolchain reference](../../en/09-toolchain.md). The [library archive tools](../../en/44-library-packages.md) can package and inspect assets.
 
-## 27.3 Required cross-compilation information
+## 26.3 Required cross-compilation information
 
 Cross compilation needs a target triple, CPU/features, ABI, sysroot, linker, runtime libraries and startup assets. Store supported settings in toml using the exact keys and override rules in the [LLVM build reference](../../en/38-build.md). Do not link host libraries into the target.
 
@@ -198,7 +198,7 @@ A Linux target SDK supplies system libraries and startup files. For MCU firmware
 
 A bare-metal port can route print output to a serial port and allocations to the board heap. With FreeRTOS, a task calls the generated program's entry point, and `RTOS_HAL_Lepus_*` forwards print, allocation, and release to the board. The Cortex-M4 QEMU test checks printing and heap cleanup after the task wakes. RV32 simulation covers bare-metal printing. MCU builds reject imports of `std::reflect`. Full dynamic string and collection support depends on board primitives that are currently unavailable.
 
-## 27.4 Deployment checks and diagnostics
+## 26.4 Deployment checks and diagnostics
 
 In a clean directory verify configuration, web assets, dynamic libraries, data-directory permissions and working directory. Begin with a harmless operation before real workflows. Native debugging uses DWARF and GDB/MI; retain symbols and diagnostics to identify the failing stage.
 
@@ -234,6 +234,6 @@ artifact=42
 
 Use run to observe checked native execution, then validate the actual build release configuration. Compiler LLVM components, application library dependencies and target startup are separate questions.
 
-Retain commands, source/binary identities, target conditions and business outcomes. Report object generation, linking and execution with their respective evidence. Chapter 29 applies these requirements to a complete web/database application.
+Retain commands, source/binary identities, target conditions and business outcomes. Report object generation, linking and execution with their respective evidence. Chapter 28 applies these requirements to a complete web/database application.
 
-Next: [Chapter 28](28-http-file-server.md).
+Next: [Chapter 27](27-student-management.md).

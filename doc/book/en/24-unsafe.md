@@ -1,14 +1,14 @@
-# Chapter 25 Unsafe code and raw storage
+# Chapter 24 Unsafe code and raw storage
 
 <!-- LANGUAGE NAVIGATION -->
-**English** · [简体中文](../25-不安全代码.md)
+**English** · [简体中文](../24-不安全代码.md)
 <!-- END LANGUAGE NAVIGATION -->
 
 Containers and host adapters must distinguish reserved storage from constructed values. Confusing capacity, initialization, address strides and cleanup can mistake byte writes for construction or destroy extracted values twice.
 
 Follow unsafe call contexts, RawStorage slot states, BarePtr arithmetic and byte versus value copying. Every example identifies its premises so the low-level operations can eventually sit behind a safe external interface.
 
-## 25.1 An address is not automatically an object
+## 24.1 An address is not automatically an object
 
 An address can be represented numerically, but a number alone does not prove a readable object exists there. Correct arithmetic still leaves allocation, range, layout and alignment obligations.
 
@@ -36,7 +36,7 @@ AddOffset is declared unsafe, requiring an unsafe calling context. Main supplies
 Nothing dereferences 108 or establishes that address 100 belongs to a valid allocation. The arithmetic demonstrates call permission rather than safe real-address access. Unsafe assigns extra obligations to the author rather than disabling every type, boundary or lifetime rule in the program.
 
 
-## 25.2 Raw capacity and initialization state
+## 24.2 Raw capacity and initialization state
 
 RawStorage<T> allocates capacity without constructing every element. initAt initializes an empty slot, takeAt moves a value out and leaves it uninitialized, and dropAt cleans a live value while retaining capacity. Do not destroy an owned value twice.
 
@@ -115,7 +115,7 @@ void main() {
 An `unsafe` function declaration calls for explicit blocks at the call site and around unsafe operations in the implementation. Finish using a borrowed `RawStorage` slot before removing it, dropping it or closing its storage. `withBorrowAt` limits a dynamic slot borrow to one synchronous callback.
 
 
-## 25.3 Copy bytes versus copying values
+## 24.3 Copy bytes versus copying values
 
 Memory primitives follow their byte-level contracts and cannot generally replace owned-value copying. Copying integer bytes differs from copying String ownership metadata, which can corrupt ownership or cleanup state.
 
@@ -149,7 +149,7 @@ Source reserves one int64 slot and target eight uint8 slots. Memset uses 42 as a
 Writing bytes does not establish source's typed initialization state, which the assertion confirms remains false. This distinguishes raw memory writes from constructing T. The example concerns integer/byte views, not owned objects such as String. Both storage allocations still require closing at the end.
 
 
-## 25.4 Encapsulation and invariants
+## 24.4 Encapsulation and invariants
 
 Validate counts and bounds at the safe entry, maintain initialized regions internally and clean only live elements on exit. rawSize describes its raw-storage query; it does not establish host ABI layout, every alignment requirement or a serialization format. See [unsafe storage and ABI](../../en/41-unsafe-abi.md).
 
@@ -189,4 +189,4 @@ Track allocation range, element layout, slot state and borrows. InitAt construct
 
 An address alone does not prove valid typed access. Safe entry points should check what they can, internal code must preserve remaining invariants and verification should cover failure and exit paths. The next chapter applies these resource and lifetime rules to C interoperation.
 
-Next: [Chapter 26](26-c-interop.md).
+Next: [Chapter 25](25-c-interop.md).

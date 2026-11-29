@@ -11,7 +11,7 @@ from lepus_library_package import invoke
 
 def chapter_example(path, heading):
     """提取书稿中的原样代码和命令，拒绝未核对的命令入口。"""
-    text = path.read_text(encoding='utf-8').split(heading, 1)[1].split('## 27.3 ', 1)[0]
+    text = path.read_text(encoding='utf-8').split(heading, 1)[1].split('## 26.3 ', 1)[0]
     sources = re.findall(r'^```lepus\n(.*?)^```', text, re.MULTILINE | re.DOTALL)
     commands = [shlex.split(line) for block in re.findall(r'^```sh\n(.*?)^```', text, re.MULTILINE | re.DOTALL)
                 for line in block.splitlines() if line.strip()]
@@ -27,8 +27,8 @@ def main():
     parser.add_argument('--lepus', type=Path, default=compiler_path())
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[1]
-    chinese = chapter_example(root / 'doc/book/27-发布构建.md', '### 从源码模块构建应用')
-    english = chapter_example(root / 'doc/book/en/27-aot-export.md', '### Build an application with a source module')
+    chinese = chapter_example(root / 'doc/book/26-发布构建.md', '### 从源码模块构建应用')
+    english = chapter_example(root / 'doc/book/en/26-aot-export.md', '### Build an application with a source module')
     assert chinese == english, '中英文书稿代码和命令必须一致'
     sources, commands = chinese
     with tempfile.TemporaryDirectory(prefix='book-library-') as directory:

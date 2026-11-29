@@ -46,7 +46,7 @@ Lepus 代码使用四空格缩进，赋值及二元运算符两侧、逗号后�
 
 ## 运行图与保留原文
 
-[make_students_diagram.py](../../../tools/make_students_diagram.py) 生成第 29 章中英文 SVG 图源与 PNG，渲染需要 Playwright 和 Edge。运行截图由 [students_server.py](../../../tests/students_server.py) 连接独立 MySQL 测试库、启动真实程序并通过浏览器操作生成；从已通过验收的结果中复制需要的图片，保留角色、数据范围和应用摘要。
+[make_students_diagram.py](../../../tools/make_students_diagram.py) 生成第 28 章中英文 SVG 图源与 PNG，渲染需要 Playwright 和 Edge。运行截图由 [students_server.py](../../../tests/students_server.py) 连接独立 MySQL 测试库、启动真实程序并通过浏览器操作生成；从已通过验收的结果中复制需要的图片，保留角色、数据范围和应用摘要。
 
 [book_extras_manifest.json](../../../tests/book_extras_manifest.json) 记录各章中文番外的校验摘要。检查忽略换行风格和章末小节序号调整，核对标题、故事与技术对照。中英文完整例程的源码、输入和输出也需对应。交互程序使用 verify-book-input 的 JSON 字符串记录固定输入。
 

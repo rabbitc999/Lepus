@@ -1,14 +1,218 @@
-# Chapter 29 Student information management system
+# Chapter 27 Student Information Management System
 
 <!-- LANGUAGE NAVIGATION -->
-**English** · [简体中文](../29-学生信息管理系统.md)
+**English** · [简体中文](../27-学生信息管理系统.md)
 <!-- END LANGUAGE NAVIGATION -->
+
+The log tool reads complete input before producing output. Network input may arrive in fragments while other clients are waiting. Follow one request first, then interleave several connections.
+
+The real project is [example/http-files](../../../example/http-files/). It binds 127.0.0.1 and serves three explicit text routes. This teaching subset supports GET, HEAD and connection-close responses. It does not implement TLS, request bodies, persistence, ranges or binary file service.
+
+## 27.1 Run and Observe
+
+From the repository root:
+
+```sh
+lepus run example/http-files/src/main.lep -- 8080 example/http-files/public
+```
+
+Arguments after -- specify port and resource directory. All three files load before listening. Windows paths must use characters supported by the current file-opening path; text content is UTF-8. Browse http://127.0.0.1:8080/notes.txt or use curl -i, then request /missing and inspect 404. Interrupt the server from its terminal.
+
+## 27.2 Delimit a Response
+
+The wire uses CRLF at header line boundaries:
+
+```text
+HTTP/1.1 200 OK
+Content-Type: text/plain; charset=utf-8
+Content-Length: 6
+Connection: close
+
+hello
+```
+
+The body here is hello followed by a newline: six UTF-8 bytes. The status line identifies the result, headers describe the representation and length, and a blank line starts the body.
+
+```lepus
+String response(int64 status, String contentType, String body, bool headOnly)
+{
+    String result = "HTTP/1.1 " + format("{}", status) + " " + reason(status) + "\r\n";
+    result += "Content-Type: " + contentType + "\r\n";
+    result += "Content-Length: " + format("{}", body.length()) + "\r\n";
+    result += "Connection: close\r\nX-Content-Type-Options: nosniff\r\n";
+    if (status == 405)
+    {
+        result += "Allow: GET, HEAD\r\n";
+    }
+    result += "\r\n";
+    if (!headOnly)
+    {
+        result += body;
+    }
+    return result;
+}
+```
+
+The first section builds status and headers. body.length() counts UTF-8 bytes, including for Chinese text. A 405 response adds Allow. The final headOnly branch omits the body for HEAD while retaining the complete representation length. Connection: close matches the implementation's lifecycle.
+
+## 27.3 Prepare Fixed Resources at Startup
+
+Asset stores route, contentType and body as strings. Loading before listening removes file access from request handling.
+
+```lepus
+Result<List<Asset>, Error> loadAssets(String root)
+{
+    List<Asset> assets;
+    assets.push(loadAsset(root, "/", "index.html", "text/html; charset=utf-8")?);
+    assets.push(loadAsset(root, "/notes.txt", "notes.txt", "text/plain; charset=utf-8")?);
+    assets.push(loadAsset(root, "/style.css", "style.css", "text/css; charset=utf-8")?);
+    return Ok(assets);
+}
+```
+
+The list receives three assets. Each ? propagates loading failure, and only complete success reaches Ok. loadAsset owns a local FileStream, enforces a 1 MiB limit and releases the file at scope exit. Network targets are never concatenated into disk paths; traversal-shaped targets do not match the fixed table.
+
+## 27.4 Read the Parser in Four Sections
+
+Request stores errorStatus, method and route. parseRequest starts with 400 and validates before reporting success:
+
+1. Reject invalid control bytes and split CRLF lines. The request line must have three components.
+2. Accept HTTP/1.0 or HTTP/1.1, require an origin-form target and reject fragments. HTTP/1.1 requires one nonempty Host.
+3. Check conservative field names. Reject folded fields, Transfer-Encoding and nonzero Content-Length; this server does not parse bodies.
+4. Accept GET or HEAD, strip the query for routing, use 405 for other methods and 505 for unsupported versions.
+
+Read the full implementation in [http_files.lep](../../../example/http-files/src/http_files.lep). Trace a valid request, then remove Host and find the early return. This is the stated subset, not a complete HTTP implementation. Consult [RFC 9112](https://www.rfc-editor.org/rfc/rfc9112.html) for protocol syntax.
+
+## 27.5 Select a Route
+
+```lepus
+String reply(String head, List<Asset> const& assets)
+{
+    Request request = parseRequest(head);
+    bool headOnly = request.method == "HEAD";
+    if (request.errorStatus != 0)
+    {
+        return response(request.errorStatus, "text/plain; charset=utf-8", reason(request.errorStatus) + "\n", headOnly);
+    }
+    for (Asset asset in *assets)
+    {
+        if (asset.route == request.route)
+        {
+            return response(200, asset.contentType, asset.body, headOnly);
+        }
+    }
+    return response(404, "text/plain; charset=utf-8", "Not Found\n", headOnly);
+}
+```
+
+The first section returns parse errors before route lookup. The second determines HEAD behavior and compares routes against preloaded assets. A match produces 200; otherwise 404. It never attempts an arbitrary filename on disk. Request validity and resource existence are separate checks.
+
+## 27.6 Connection State
+
+Connection owns a socket, Reading or Writing phase, input and output buffers, a sent offset and a deadline. A closed socket marks an available slot.
+
+Reading accumulates fragments until CRLF CRLF. Writing retains unsent bytes across partial writes. Headers are capped at 8192 bytes. Each phase has a total two-second deadline, without indefinite extension for trickled input.
+
+## 27.7 Advance One Step
+
+```lepus
+void advance(Connection mut& connection, List<Asset> const& assets)
+{
+    if (connection.phase == Phase::Reading)
+    {
+        String part = connection.socket.receiveAsync((int32)1024);
+        if (!part.isEmpty())
+        {
+            int64 searchFrom = connection.input.length() - 3;
+            if (searchFrom < 0) { searchFrom = 0; }
+            connection.input += part;
+            if (connection.input.length() > 8192)
+            {
+                startReply(connection, response(431, "text/plain", "Header too large\n", false));
+                return;
+            }
+            int64 end = connection.input.indexOf("\r\n\r\n", searchFrom);
+            if (end >= 0)
+            {
+                startReply(connection, reply(connection.input.substring(0, end + 4), assets));
+                return;
+            }
+        }
+        else if (connection.socket.status() != std::net::NET_PENDING)
+        {
+            connection.socket.close();
+            return;
+        }
+        if (nowMs() >= connection.deadline)
+        {
+            startReply(connection, response(408, "text/plain", "Request timed out\n", false));
+        }
+        return;
+    }
+    int64 count = connection.socket.sendAsync(connection.output, connection.sent);
+    if (count > 0)
+    {
+        connection.sent += count;
+    }
+    if (connection.sent >= connection.output.length() || count < 0 || nowMs() >= connection.deadline)
+    {
+        connection.socket.close();
+        connection.input = "";
+        connection.output = "";
+    }
+}
+```
+
+Reading appends a nonempty fragment, checks the cap and looks for a complete header. It prepares either 431 or a parsed response, without waiting for transmission to finish. An empty receive requires a status check: NET_PENDING means no data yet, while other states close the connection. A deadline prepares 408.
+
+The header search uses String.indexOf beginning three bytes before the new fragment. This detects a delimiter split across reads without repeatedly converting and scanning the complete prefix.
+
+Writing calls sendAsync and increments sent only for a positive count. Completion, error or deadline closes the socket and clears buffers. Retaining the offset is essential to avoiding repeated prefixes.
+
+## 27.8 Interleave Eight Connections
+
+Read serve in three sections:
+
+1. Accept one peer without blocking. Move it into an empty slot and initialize state. Close excess peers rather than building an unbounded queue.
+2. Visit all live slots and advance each once. A slow client's incomplete input does not block other slots.
+3. Check the optional total accepted-connection limit, count active sockets and sleep briefly between rounds.
+
+The eight-slot capacity differs from acceptLimit, which is a process-wide stopping condition. Zero means ongoing service. Socket ownership remains in one context. Interleaved waits do not parallelize CPU work across cores.
+
+## 27.9 Verify Through Real Requests
+
+[tests/lepus_book_projects.py](../../../tests/lepus_book_projects.py) exports once and tests real TCP responses, HEAD, UTF-8 length, queries, missing routes, unsupported methods, malformed requests and timeouts.
+
+A fragmented-request case leaves one header incomplete while another client retrieves a file, then completes the first header. This directly checks nonblocking progression. Tests use port 0 and a bounded server that exits after its configured requests, avoiding fixed-port assumptions.
+
+### Check path dispatch first
+
+Verify status dispatch with two fixed paths before starting a server.
+
+<!-- verify-book -->
+```lepus
+int64 status(String route) {
+    if (route == "/health") {
+        return 200;
+    }
+    return 404;
+}
+void main() {
+    println("{} {}", status("/health"), status("/missing"));
+}
+```
+
+```text
+200 404
+```
+
+The first half turns a request into a response over the network. When that response must carry login, permissions and school data, the request passes through further checks. Follow the same request onward to the database and back to the page.
 
 Bring types, borrows, errors and modules into one request: authenticate a user, determine access scope, read or change school data and display the outcome. Correct behavior also requires valid relations, explainable failures, successful startup and enforced authorization.
 
 This chapter follows the repository's real student system: login, permissions, students, classes, grades, subjects and teachers. Administrator, teacher and student roles connect configuration, authentication, data relations, UI and delivery. Screenshots and historical acceptance describe their actual environment rather than universal platform validation.
 
-## 29.1 Start with actions and data boundaries
+## 27.10 Start with actions and data boundaries
 
 Start with one observable action: a teacher signs in and corrects a grade for a class they teach. The application must identify the account, class/subject assignment, student relation and valid score. The page initiates the action while the backend checks those relationships.
 
@@ -26,7 +230,7 @@ Administrators manage accounts, reference data and assignments; teachers work wi
 
 The browser displays appropriate actions, but the backend enforces the boundary even for manually constructed HTTP requests.
 
-## 29.2 Trace a request through the modules
+## 27.11 Trace a request through the modules
 
 ![Architecture: browser, authentication, data scopes and MySQL](../images/students-architecture-en.png)
 
@@ -34,7 +238,7 @@ The project lives in [example/students-server](../../../example/students-server/
 
 store.lep owns database connection configuration and api.lep provides responses and ID parsing. crypto.lep calls system C ABI for random bytes and password derivation. The frontend is web/index.html, with its styles and script served in the same page without an external CDN.
 
-## 29.3 Configure and start the application
+## 27.12 Configure and start the application
 
 The verified environment is Windows x64, the external LLVM compiler, MySQL 8 and Edge. The authentication example binds C:/Windows/System32/bcrypt.dll directly. Adjust declarations for a different Windows installation; another operating system requires a corresponding authentication implementation. Changing a target triple alone does not establish application portability.
 
@@ -68,7 +272,7 @@ These paths assume the documented repository-root working directory. Copying the
 
 Open http://127.0.0.1:8787. An empty database gets school_-prefixed tables and a randomly generated admin password printed once to the console. Existing accounts are not reset. No demonstration records are inserted, and an existing students table is neither migrated nor deleted.
 
-## 29.4 Login, sessions and password updates
+## 27.13 Login, sessions and password updates
 
 ![Actual application: login](../images/students-login.png)
 
@@ -78,7 +282,7 @@ Requests send a Bearer token in Authorization. Sessions last 30 minutes; every r
 
 The example listens on local HTTP. Cross-machine deployment needs HTTPS and operational work appropriate to concurrency, account recovery and auditing. Password recovery, distributed sessions and background tasks are not implemented. See [Windows CNG](https://learn.microsoft.com/en-us/windows/win32/api/bcrypt/) and [OWASP password storage](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html).
 
-## 29.5 Create reference data in dependency order
+## 27.14 Create reference data in dependency order
 
 Create classes and subjects first, then accounts, teachers and students, and finally teaching assignments. An account role is distinct from a person’s name: a teacher user_id must link to a teacher account and a student link to a student account. Administrators may maintain person records without a login account.
 
@@ -86,7 +290,7 @@ Create classes and subjects first, then accounts, teachers and students, and fin
 
 Class codes, subject codes, student numbers, staff numbers and usernames are individually unique. Students reference classes; assignments reference teachers, classes and subjects; grades reference students, subjects and teachers. Foreign keys protect referenced records. Duplicate identifiers, invalid links and out-of-range grades return failures shown by the page.
 
-## 29.6 Teaching assignments and grade writes
+## 27.15 Teaching assignments and grade writes
 
 ![Actual application: administrator assigns teacher, class and subject](../images/students-admin-permissions.png)
 
@@ -96,7 +300,7 @@ A teaching assignment combines teacher_id, class_id and subject_id. Grade writes
 
 Grades are unique by student, subject and term, with scores from 0 to 100. PUT treats unchanged data as a valid update of an existing record rather than inferring absence from MySQL affected=0. Authorization follows current assignments while existing grades remain. A student can still resolve teachers and subjects referenced by their historical grades.
 
-## 29.7 Student read-only and narrow-screen views
+## 27.16 Student read-only and narrow-screen views
 
 ![Actual application: a student sees only their own profile](../images/students-student-students.png)
 
@@ -106,7 +310,7 @@ Student views have no create, edit or delete actions, and the backend rejects th
 
 Views share navigation, headers, statistics, filtering and pagination. Narrow screens use horizontal navigation and internal table scrolling without page overflow. Dialogs support keyboard focus, Escape and cancellation, with duplicate submission prevented while saving.
 
-## 29.8 Input, SQL and browser output
+## 27.17 Input, SQL and browser output
 
 The backend accepts fixed table and column names; paths cannot become arbitrary SQL identifiers. JSON fields receive separate text, integer or score validation, followed by length, range and relationship checks. The current MySQL interface uses Database.quote for text literals; SQLite parameter binding does not imply the same MySQL API exists.
 
@@ -125,9 +329,9 @@ The browser assigns user data through textContent rather than interpreting names
 
 Other entity routes are classes, grades, subjects, teachers and assignments. Error responses consistently contain an error field.
 
-## 29.9 Export and acceptance
+## 27.18 Export and acceptance
 
-A native export still needs the web directory, database configuration and MySQL client dependencies. Process-local sessions are not part of a database backup; verify account links and foreign keys when backing up business data. Chapter 27 covers deployment and cross-compilation boundaries.
+A native export still needs the web directory, database configuration and MySQL client dependencies. Process-local sessions are not part of a database backup; verify account links and foreign keys when backing up business data. Chapter 26 covers deployment and cross-compilation boundaries.
 
 Acceptance uses an isolated temporary database for valid CRUD, duplicate and foreign-key rejection, role isolation, unauthorized teacher writes, session revocation and browser interactions. It closes the service and drops only that test database afterward. The entry points are [students_server.py](../../../tests/students_server.py) and [students_server_ui.py](../../../tests/students_server_ui.py).
 
@@ -162,7 +366,7 @@ Follow a teacher's grade correction end to end: the browser submits a token and 
 
 Structures organize values, enums and Result express states, modules separate responsibilities, C ABI connects system capabilities and native compilation defines delivery. Preserve these boundaries and add positive and negative acceptance cases when extending the application rather than generalizing local results to arbitrary deployment.
 
-## 29.10 Follow a Request Through the Router
+## 27.19 Follow a Request Through the Router
 
 ```lepus
 Reply handle(Database mut& database, State mut& state, Request const& request)
@@ -207,7 +411,7 @@ Read the function in four sections. Login is the only unauthenticated route and 
 
 Next, handle identity, logout and password routes, then split the remaining API target into entity and optional id. Reject invalid identifiers. Finally dispatch account operations separately from school data. List and write functions receive the authenticated user and enforce role and teaching scope again. Authentication alone does not authorize arbitrary grade updates. Trace one teacher request through identity, id parsing and the school_data authorization check.
 
-## 29.11 From a Connection to Business Logic
+## 27.20 From a Connection to Business Logic
 
 ```lepus
 void serve(Database mut& database, State mut& state, TcpSocket mut& peer, String page)
@@ -242,7 +446,7 @@ The mutable references refer to the service's database, session state and curren
 
 The second section invokes school_api::handle, maps Reply status to reason text and sends the common response. Logging records method, path and status, without passwords or full tokens. Trace GET /api/grades through these handoffs.
 
-## 29.12 Login: Validate Input and Create a Session
+## 27.21 Login: Validate Input and Create a Session
 
 ```lepus
 api::Reply login(std::sql::Database mut& database, State mut& state, String body)
@@ -306,7 +510,7 @@ Only success creates a random token, retaining user id, account version and a mo
 
 Locate input errors (400), invalid credentials (401) and unavailable services (503). These imply different recovery actions. Database write results also matter; stricter deployment needs should tighten transaction boundaries around session establishment and failure-counter updates.
 
-## 29.13 Return with a Token and Revalidate the Account
+## 27.22 Return with a Token and Revalidate the Account
 
 ```lepus
 Option<User> authenticate(Database mut& database, State mut& state, Request const& request)
@@ -334,7 +538,7 @@ First prune sessions and extract one Bearer token; malformed or empty input retu
 
 Finally construct User from id, username, role and version. Value(user) proves authentication, not authorization to modify a particular grade. This teaching interface also maps database lookup failures to None rather than exposing a distinct infrastructure error.
 
-## 29.14 Why a Teacher Cannot Modify Any Grade
+## 27.23 Why a Teacher Cannot Modify Any Grade
 
 ```lepus
 bool relations(Database mut& database, String entity, JsonValue const& body, User user)
@@ -368,7 +572,7 @@ For grades, join the student's class, teaching assignment and teacher, requiring
 
 Only one successful result authorizes the target association. Updating an existing row also requires access to the original record; write checks that separately.
 
-## 29.15 Validate Before Writing
+## 27.24 Validate Before Writing
 
 ```lepus
 Reply write(Database mut& database, String entity, User user, String method, int64 id, String text)

@@ -1,14 +1,14 @@
-# Chapter 26 C ABI and host interoperation
+# Chapter 25 C ABI and host interoperation
 
 <!-- LANGUAGE NAVIGATION -->
-**English** · [简体中文](../26-与C互操作.md)
+**English** · [简体中文](../25-与C互操作.md)
 <!-- END LANGUAGE NAVIGATION -->
 
 C libraries provide databases, system services and mature algorithms. Crossing the boundary requires agreement on widths, layout, pointers, results and resource responsibility. Finding a symbol does not establish that a call is correct.
 
 Build the interface through prototypes, marshalling, resource/error handling and synchronous callbacks. A declaration fragment still needs a real compatible library to run, and deployed applications retain their actual library dependencies.
 
-## 26.1 Declare the actual host prototype
+## 25.1 Declare the actual host prototype
 
 Begin with the library's real C prototype rather than guessing a declaration that compiles. Identify its name, result and parameters, then verify widths, pointer directions and structure layouts. Symbol existence is only the first step.
 
@@ -58,15 +58,15 @@ The first line declares a nominal generic handle backed by `uint64`. The next tw
 
 `HostValue` declares a method returning `int64`. The following `impl` associates that method with `demo_counter_to_uint` in the C function table. `main` converts 42 to the concrete handle, calls the interface method and prints 42. A table name selects a registered entry; it cannot stand in for an arbitrary machine function address.
 
-## 26.2 References, arrays and marshalling
+## 25.2 References, arrays and marshalling
 
 A single-object reference and an array parameter are different declarations. Host arrays require a length and valid buffer; returned arrays need the supported length annotation. A language array object is not itself a machine buffer address. Establish who allocates, copies, mutates and frees variable-sized data.
 
-## 26.3 Resources and failure boundaries
+## 25.3 Resources and failure boundaries
 
 Check status codes and close handles on every return path. Copy borrowed host buffers when the library reuses them under its contract. External binaries can violate prototypes or write out of bounds; static language checks cannot establish all of their behavior.
 
-## 26.4 Function values and synchronous callbacks
+## 25.4 Function values and synchronous callbacks
 
 Use the supported host context and function-value protocol for synchronous callbacks. Validate arguments, returns, captures, reentry and failure propagation. A captured function value is not a machine function pointer. Deployment also needs the external libraries and their licenses.
 
@@ -144,4 +144,4 @@ Review agreement of prototypes, data transfer, ownership and failure reporting. 
 
 Environment-bearing functions require supported callback protocols. Pointer casts cannot remove environment or failure-propagation obligations. Contain low-level complexity behind small, checkable interfaces for business code.
 
-Next: [Chapter 27](27-aot-export.md).
+Next: [Chapter 26](26-aot-export.md).

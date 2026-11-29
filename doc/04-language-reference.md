@@ -893,7 +893,7 @@ int64 c_function(int64 x);
 
 `std::core::RawStorage<T>` 持有未构造的容量，`RawPtr<T>` 保存类型化的分配身份与下标；指针副本不延长存储寿命。`initAt`、`takeAt`、`dropAt`、`readAt`、`borrowAt` 和 `relocateNonOverlapping` 必须在 unsafe 上下文使用。公开的 `std::core::rawSize<T>()` 无需 unsafe，返回当前 Lepus 值布局的字节数，例如 `rawSize<uint8>()` 为 1，`rawSize<int64>()` 为 8；聚合按语言布局计算。它不表示动态对象的占用，也不等于宿主 C ABI 的 `sizeof`。直接数组、宿主别名及 void 不支持该查询，数组可放进具名结构体。内部 `__rawSize(T)` 与 `__rawAlign(T)` 仍只供 unsafe 内核使用。借出的引用不得超过存储寿命或相应元素生命周期。
 
-`BarePtr<T>` 的地址字段由标准库封装。从原始存储派生的裸指针保留分配身份。`p + n`、`n + p`、`p - n` 按静态元素大小偏移，`p - q` 要求两者属于同一存活分配，返回完整元素距离。`barePointer`、`pointerFromAddress`、`dereference`、`memcpy` 和 `memset` 要求 unsafe。解引用和非零字节操作检查派生指针的来源及完整范围。字节操作按字节计长，非零复制范围不得重叠。它们不更新初始化位图或调用资源清理。详见[原始存储与 C ABI 指令](41-unsafe-abi.md)和[书稿第 25 章](book/25-不安全代码.md)。
+`BarePtr<T>` 的地址字段由标准库封装。从原始存储派生的裸指针保留分配身份。`p + n`、`n + p`、`p - n` 按静态元素大小偏移，`p - q` 要求两者属于同一存活分配，返回完整元素距离。`barePointer`、`pointerFromAddress`、`dereference`、`memcpy` 和 `memset` 要求 unsafe。解引用和非零字节操作检查派生指针的来源及完整范围。字节操作按字节计长，非零复制范围不得重叠。它们不更新初始化位图或调用资源清理。详见[原始存储与 C ABI 指令](41-unsafe-abi.md)和[书稿第 24 章](book/24-不安全代码.md)。
 
 ---
 

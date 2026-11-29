@@ -925,19 +925,17 @@ CLI and manifest names form a union. Names are case sensitive; duplicates have n
 
 Inside macro templates, use $if ($!A) { ... } or $if ($system == "win") { ... } to select code. Ordinary expressions can read `$!NAME`, `$system` and `$cpu` directly; no computed runtime key is accepted. `-I` keeps its module-search-directory meaning.
 
-See [Chapter 11](11-modules-projects.md) for the complete manifest context and [Chapter 27](27-aot-export.md) for target and link settings.
+See [Chapter 11](11-modules-projects.md) for the complete manifest context and [Chapter 26](26-aot-export.md) for target and link settings.
 
 ## 22.19 Selecting Templates by Syntax or Text
 
 <!-- verify-book -->
 ```lepus
 $macro CLASSIFY(value) -> expr {
-    $match (value is ident) {
-        1
-    } $else (is expr) {
-        2
-    } $else {
-        0
+    $match (value) {
+        ident => { 1 }
+        expr => { 2 }
+        _ => { 0 }
     }
 }
 $macro NUMBER(value) -> expr {
@@ -963,7 +961,7 @@ CLASSIFY checks a complete identifier before a complete expression. name matches
 
 NUMBER fully matches source spelling with an ECMAScript regular expression. The digits 42 remain in the selected template; noSuchFunction() selects 0, so no call to that function is generated. Unselected templates do not enter final semantic checking. This does not permit executing unresolved names.
 
-$match is written $match (value is category) { ... }, optionally followed by $else (is category) { ... } branches and a trailing $else { ... } fallback. The first matching branch in source order wins; the categories are ident, expr, type, block, stmt and pattern, and the same generated parser must consume the whole fragment. An identifier may also be an expression, so order matters. The final $else may be omitted. The same classification also works in a compile-time $if condition, such as $if (value is ident && condition) { ... } $else { ... }, combined with compile-time booleans through &&, || and !. $regex matches the entire spelling, so abc123 does not match [0-9]+.
+$match is written $match (value) { category => { ... } }, with successive category branches and a trailing _ => { ... } fallback. The first matching branch in source order wins; the categories are ident, expr, type, block, stmt and pattern, and the same generated parser must consume the whole fragment. An identifier may also be an expression, so order matters. A compile-time $if still tests fragments with $if (fragment is category) and combines booleans through &&, || and !. $regex matches the entire spelling, so abc123 does not match [0-9]+.
 
 ## 22.20 Groups and Nested Forwarding
 

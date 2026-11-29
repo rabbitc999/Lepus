@@ -53,14 +53,14 @@ def main():
         assert sentinel.read_text(encoding='utf-8')=='keep'
         chapter=query('book','1')['chapter']
         assert chapter['content']==(ROOT/'doc/book/01-第一个程序.md').read_text(encoding='utf-8')
-        aot_chapter=query('book','27')['chapter']
-        assert aot_chapter['content']==(ROOT/'doc/book/27-发布构建.md').read_text(encoding='utf-8')
-        rendered=run('book','27').stdout
+        aot_chapter=query('book','26')['chapter']
+        assert aot_chapter['content']==(ROOT/'doc/book/26-发布构建.md').read_text(encoding='utf-8')
+        rendered=run('book','26').stdout
         assert '[图片](images/lepus-aot.png)' in rendered,rendered
         assert query('book','6')['chapter']['id']=='06'
         assert query('book','A')['chapter']['id']=='A'
         assert query('book','C')['chapter']['id']=='C'
-        assert query('book','29')['chapter']['id']=='29'
+        assert query('book','28')['chapter']['id']=='28'
         assert query('book','不存在',code=1)['diagnostics'][0]['code']=='LEP1701'
         keyword=query('keyword','break')['keyword']
         assert '按标签退出循环' in keyword['documentation'] and 'yield 值;' in keyword['documentation'] and 'BREAK' in keyword['syntax'],keyword
