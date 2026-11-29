@@ -33,7 +33,7 @@ Receive<Event> tryReceive() { return receiveFor(0); }
 int64 post(int64 tag, int64 source) { return __post(tag, source); }
 void close() { __close(); }
 /** 定时源由当前值独占；事件中的 timer 字段只作来源标识。 */
-#NonCopyable
+@MoveOnly
 opcode __TimerSource {
     new = std::event::__emptySource;
     drop = std::event::__destroy;

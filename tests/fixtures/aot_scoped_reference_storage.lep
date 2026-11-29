@@ -4,7 +4,7 @@ int64 addressTaken(int64 value) {
     *alias = *alias + 7;
     return value;
 }
-#export("pure_value")
+@Export("pure_value")
 int64 pureValue(int64 seed) {
     int64 value = seed; int64 index = 0;
     while (index < 4096) { value = (value * 33 + index) & 2147483647; index = index + 1; }
@@ -27,7 +27,7 @@ int64 shadowedLocal(int64 seed) {
 }
 T identity<T>(T value) { return value; }
 void increment(int64 mut& value) { value = value + 1; }
-#export("called_value")
+@Export("called_value")
 int64 calledValue(int64 seed) {
     int64 value = seed;
     return identity<int64>(value) + 3;

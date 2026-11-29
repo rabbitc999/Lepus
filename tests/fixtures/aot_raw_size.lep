@@ -15,7 +15,7 @@ void checkLayout<T>() {
     storage.close();
 }
 
-#export("raw_size_int64")
+@Export("raw_size_int64")
 int64 fixedSize() { return std::core::rawSize<int64>(); }
 
 void main() {

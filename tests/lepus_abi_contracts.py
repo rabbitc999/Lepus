@@ -45,7 +45,7 @@ def main():
                             'API int32_t lepus_program_read_http_value(int32_t value){return value;}\n', encoding='utf-8')
         invoke([args.cc, '-shared', '-fPIC', provider, '-o', library])
         convention = work / 'convention.lep'
-        convention.write_text('#abi("C", "' + library.as_posix() + '", "") '
+        convention.write_text('@Native("C", "' + library.as_posix() + '", "") '
                               'int32 readHTTPValue(int32 value); '
                               'void main(){println("{}",readHTTPValue((int32)42));}', encoding='utf-8')
         assert invoke([compiler, 'run', convention]).strip() == b'42'
@@ -56,7 +56,7 @@ def main():
             ('missing-library', work / ('absent' + library.suffix), 'identity', '无法加载动态库'),
             ('missing-symbol', library, '__absent_native_symbol__', '动态库中找不到 C 符号')):
             probe = work / (label + '.lep')
-            probe.write_text('#abi("C", "' + path.as_posix() + '", "' + symbol + '") '
+            probe.write_text('@Native("C", "' + path.as_posix() + '", "' + symbol + '") '
                              'int32 scalar(int32 value); void main(){println("{}",scalar((int32)42));}', encoding='utf-8')
             result = subprocess.run([str(compiler), 'run', str(probe), '--out', str(work / label)],
                                     cwd=ROOT, env=dict(env, LEPUS_LANG='zh'), capture_output=True,
@@ -90,9 +90,9 @@ def main():
             ('binary', 'uint8 data[1];data[0]=(uint8)2;std::binary::BinaryReader reader=std::binary::BinaryReader::fromArray(data,1);reader.readBool();return x;',
              '二进制读取：bool 字节必须为 0 或 1'.encode('utf-8'))):
             failure = work / ('callback-failure-' + label + '.lep')
-            failure.write_text(('import std::binary;\n' if label == 'binary' else '') + '#abi("C", "' + library.as_posix() + '", "callback_owned") '
+            failure.write_text(('import std::binary;\n' if label == 'binary' else '') + '@Native("C", "' + library.as_posix() + '", "callback_owned") '
                                'String owned(int32 fn(int32) cb) ["free_owned"]; '
-                               '#abi("C", "' + library.as_posix() + '", "apply") '
+                               '@Native("C", "' + library.as_posix() + '", "apply") '
                                'int32 apply(int32 fn(int32) cb,int32 x); '
                                'void main(){let cb=int32 fn(int32 x){' + body + '};'
                                'String text=owned(cb);}', encoding='utf-8')

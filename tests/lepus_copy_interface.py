@@ -14,8 +14,8 @@ REJECTED = {
     'missing_constraint': 'struct Plain{int64 value;}; T duplicate<T:Copy<T>>(T const& value){return value.copy();} void main(){Plain value;Plain other=duplicate(&value);}',
     'closeable_fresh_copy': 'struct Resource:Closeable,Copy<Resource>{void close(){} Resource copy(){Resource fresh;return fresh;}}; void main(){}',
     'closeable_inherited_copy': 'interface Duplicable:Copy<Resource>{}; struct Resource:Closeable,Duplicable{void close(){} Resource copy(){Resource fresh;return fresh;}}; void main(){}',
-    'opcode_copy': '#NonCopyable opcode Unique{new=__std_bint_from_int;drop=__std_bint_drop;}; impl Unique : Copy<Unique> = externalCopy; void main(){}',
-    'opcode_inherited_copy': '#NonCopyable opcode Unique{new=__std_bint_from_int;drop=__std_bint_drop;}; interface Duplicable:Copy<Unique>{}; impl Unique:Duplicable=externalCopy; void main(){}',
+    'opcode_copy': '@MoveOnly opcode Unique{new=__std_bint_from_int;drop=__std_bint_drop;}; impl Unique : Copy<Unique> = externalCopy; void main(){}',
+    'opcode_inherited_copy': '@MoveOnly opcode Unique{new=__std_bint_from_int;drop=__std_bint_drop;}; interface Duplicable:Copy<Unique>{}; impl Unique:Duplicable=externalCopy; void main(){}',
 }
 
 
@@ -35,7 +35,7 @@ def main():
             assert 'Syntax error' not in result.stderr and '语法错误' not in result.stderr, (
                 name, result.stdout, result.stderr)
             if name in ('noncopyable', 'closeable_fresh_copy', 'closeable_inherited_copy', 'opcode_copy', 'opcode_inherited_copy'):
-                assert 'Copy<T> 与 #NonCopyable 不能同时使用' in result.stdout + result.stderr, (
+                assert 'Copy<T> 与 @MoveOnly 不能同时使用' in result.stdout + result.stderr, (
                     name, result.stdout, result.stderr)
             print(name + ': 语义拒绝通过', flush=True)
 

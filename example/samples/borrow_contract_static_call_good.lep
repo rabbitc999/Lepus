@@ -1,2 +1,2 @@
-int64 global=1;#static(a)
+int64 global=1;@StaticSource(a)
 void f(int64 const& a){}void main(){f(&global);}

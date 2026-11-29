@@ -1,6 +1,6 @@
-/* 右向被编译器指令 `#NoRightAdd` 禁止：左向 `a + 5` 能用，右向 `5 + a` 报错。 */
+/* 右向被编译器指令 `@OperatorRight(Add)` 禁止：左向 `a + 5` 能用，右向 `5 + a` 报错。 */
 
-#NoRightAdd
+@OperatorRight(Add)
 struct Vec : Add<int64,int64> {
     int64 v;
 

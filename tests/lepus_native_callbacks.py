@@ -31,15 +31,15 @@ LEPUS_ABI_EXPORT void hostNotify(void (*function)(int64_t), int64_t value) { fun
 LEPUS_ABI_EXPORT void hostUpdate(int64_t (*function)(int64_t), int64_t *value) { *value = function(*value); }
 """
 
-DEMO = """#abi("C", "{library}", "hostApply")
+DEMO = """@Native("C", "{library}", "hostApply")
 int64 hostApply(int64 fn(int64) function, int64 value);
-#abi("C", "{library}", "hostFloat")
+@Native("C", "{library}", "hostFloat")
 float32 hostFloat(float32 fn(float32) function, float32 value);
-#abi("C", "{library}", "hostBool")
+@Native("C", "{library}", "hostBool")
 bool hostBool(bool fn(bool) function, bool value);
-#abi("C", "{library}", "hostNotify")
+@Native("C", "{library}", "hostNotify")
 void hostNotify(void fn(int64) function, int64 value);
-#abi("C", "{library}", "hostUpdate")
+@Native("C", "{library}", "hostUpdate")
 void hostUpdate(int64 fn(int64) function, int64 mut& value);
 
 int64 notifications = 0;
@@ -82,7 +82,7 @@ void main()
 }}
 """
 
-PANIC = """#abi("C", "{library}", "hostApply")
+PANIC = """@Native("C", "{library}", "hostApply")
 int64 hostApply(int64 fn(int64) function, int64 value);
 
 void main()

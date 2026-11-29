@@ -144,7 +144,7 @@ let inferred = LIMIT;      // 类型推导
 `export` 放在普通函数定义前，标记供 原生调用方使用的公开入口。例如：
 
 ```lepus
-#export("f_add")
+@Export("f_add")
 int64 add(int64 left, int64 right)
 {
     return left + right;
@@ -337,13 +337,13 @@ void main() {
 
 ## 按值形参的传参约定
 
-普通顶层具名函数可在类型前写 `#MoveOnly` 或 `#CopyOnly`。这些指令作用于单个按值形参。
+普通顶层具名函数可在类型前写 `@MoveOnly` 或 `@CopyOnly`。这些指令作用于单个按值形参。
 
 ```lepus
 struct Entry { String name; };
 
-void consume(#MoveOnly Entry value) { println("{}", value.name); }
-void inspect(#CopyOnly Entry value) { println("{}", value.name); }
+void consume(@MoveOnly Entry value) { println("{}", value.name); }
+void inspect(@CopyOnly Entry value) { println("{}", value.name); }
 
 void main() {
     Entry entry;
@@ -353,7 +353,7 @@ void main() {
 }
 ```
 
-`#MoveOnly` 接受具有具体布局的聚合和基础标量。已有值须用 `move`，拥有型临时值可直接传入。`#CopyOnly` 要求可复制的类型，使用普通按值复制，拒绝直接传入 `move`。带指令的形参是必填形参，函数须直接调用。引用形参继续通过 `const&` 和 `mut&` 声明。
+`@MoveOnly` 接受具有具体布局的聚合和基础标量。已有值须用 `move`，拥有型临时值可直接传入。`@CopyOnly` 要求可复制的类型，使用普通按值复制，拒绝直接传入 `move`。带指令的形参是必填形参，函数须直接调用。引用形参继续通过 `const&` 和 `mut&` 声明。
 
 ## 5. 运算符
 
@@ -414,15 +414,15 @@ void main() {
   - **什么都没写**：按上面两条推，`a + 5` 与 `5 + a` 都能用；
   - **写了 `RightAdd`**：右向归你自己，`5 + a` 只认 `rightAdd`；形参接不住就报错，
     **不会**退回借 `Add` 兜底；
-  - **写了编译器指令 `#NoRightAdd`**：明令禁止，`5 + a` 报错。它写在 `struct` 前面，
-    名字是 `#NoRight` + 左接口名（`#NoRightAdd` / `#NoRightLess` …），没有类型实参，
-    也不进继承列表；左向 `a + 5` 不受影响。`#NoRightXxx` 优先于 `RightXxx`。
-- **关掉推导**：在 `struct` 前写编译器指令 `#NoAddReplace`，这个类型的 `Add` 就**不再参与
+  - **写了编译期注解 `@OperatorRight(Add)`**：明令禁止，`5 + a` 报错。它写在 `struct` 前面，
+    写法是 `@OperatorRight(接口名)`（`@OperatorRight(Add)` / `@OperatorRight(Less)` …），没有类型实参，
+    也不进继承列表；左向 `a + 5` 不受影响。`@OperatorRight(Xxx)` 优先于 `RightXxx`。
+- **关掉推导**：在 `struct` 前写编译期注解 `@OperatorDerive(Add)`，这个类型的 `Add` 就**不再参与
   任何自动推导** —— `5 + a` 不换边、`a >= 5` 也不由 `Less` 取反推出来。名字是
-  `#No` + 接口名 + `Replace`（`#NoLessReplace` / `#NoMultiplyReplace` …），可以连写多条。
+  `#No` + 接口名 + `Replace`（`@OperatorDerive(Less)` / `@OperatorDerive(Multiply)` …），可以连写多条。
   接口必须是本类型确实实现、且本来有推导可关的二元接口，写错报错。它只关推导，不动直接
-  写法：左向 `a + 5` 照常调用 `leftAdd`，自己显式实现 `RightAdd` 也照常走。与 `#NoRightAdd`
-  的分工是：`#NoRightAdd` 只关右向那一条路，`#NoAddReplace` 关掉这个接口的所有推导。
+  写法：左向 `a + 5` 照常调用 `leftAdd`，自己显式实现 `RightAdd` 也照常走。与 `@OperatorRight(Add)`
+  的分工是：`@OperatorRight(Add)` 只关右向那一条路，`@OperatorDerive(Add)` 关掉这个接口的所有推导。
 - **求值顺序**：换边只是把两个操作数换个位置**调用**，求值顺序仍按源码从左到右
   （`bump() + makeA()` 先跑 `bump()`，再 `makeA()`）。
 - **同一对操作数、不同返回类型**：一个类型可以同时继承 `Add<int64,int64>` 与
@@ -436,12 +436,12 @@ void main() {
 [`operator_right_direction.lep`](../example/samples/operator_right_direction.lep)、
 [`operator_result_choice.lep`](../example/samples/operator_result_choice.lep)、
 [`operator_swap_eval_order.lep`](../example/samples/operator_swap_eval_order.lep)、
-[`no_replace.lep`](../example/samples/no_replace.lep)（`#NoAddReplace` 关推导）；
+[`no_replace.lep`](../example/samples/no_replace.lep)（`@OperatorDerive(Add)` 关推导）；
 报错例子见
 [`operator_asymmetric_reverse.lep`](../example/samples-error/operator_asymmetric_reverse.lep)（只声明左减法）、
-[`operator_right_forbidden.lep`](../example/samples-error/operator_right_forbidden.lep)（`#NoRightAdd` 禁止右向）、
+[`operator_right_forbidden.lep`](../example/samples-error/operator_right_forbidden.lep)（`@OperatorRight(Add)` 禁止右向）、
 [`operator_right_explicit.lep`](../example/samples-error/operator_right_explicit.lep)（`RightAdd` 形参接不住）、
-[`operator_no_add_replace.lep`](../example/samples-error/operator_no_add_replace.lep)（`#NoAddReplace` 关掉换边）、
+[`operator_no_add_replace.lep`](../example/samples-error/operator_no_add_replace.lep)（`@OperatorDerive(Add)` 关掉换边）、
 [`operator_result_ambiguous.lep`](../example/samples-error/operator_result_ambiguous.lep)（没有目标类型）、
 [`logical_operator_overload.lep`](../example/samples-error/logical_operator_overload.lep)（`&&` 不可重载）。
 
@@ -582,7 +582,7 @@ void main() {
 
 这分别补成 `Fail(...)`、`Value(...)` 或 `Ok(...)`，同样适用于自定义枚举。已是目标枚举的表达式直接传递，不重复包装。选择时优先精确类型，再考虑兼容引用、接口和普通隐式转换；通用字符串格式化的优先级最低，因此错误对象传给 `Result<String, Error>` 会进入 `Fail`。最佳候选相同时拒绝，例如 `Result<String, String> result = "ambiguous";` 必须明确写 `Ok` 或 `Fail`。无载荷、多载荷变体不参与；不会凭空构造多个实参。循环的递归枚举转换不展开。
 
-目标枚举及其泛型实参必须已确定；这项糖不替代类型参数推导，也不放宽数值窄化、资源移动、引用来源或 `#borrow` 规则。需要移动的资源仍明确写 `move`，局部引用不能借自动包装逃逸。没有目标类型的 `let` 不会任意猜测外层枚举。显式构造器仍用于表达有意的成功／失败、区分歧义和控制多层嵌套。完整用例见[枚举自动包装样例](../example/samples/enum_payload_wrapping.lep)。
+目标枚举及其泛型实参必须已确定；这项糖不替代类型参数推导，也不放宽数值窄化、资源移动、引用来源或 `@Borrow` 规则。需要移动的资源仍明确写 `move`，局部引用不能借自动包装逃逸。没有目标类型的 `let` 不会任意猜测外层枚举。显式构造器仍用于表达有意的成功／失败、区分歧义和控制多层嵌套。完整用例见[枚举自动包装样例](../example/samples/enum_payload_wrapping.lep)。
 
 
 ## 8. 接口与运行期多态
@@ -764,7 +764,7 @@ void main() {
 
 `Copy<T>` 的签名为 `T copy();`，用于显式返回独立副本。例如 `struct Packet: Copy<Packet> { String text; Packet copy() { return self; } };`。方法中的 `return self` 沿用现有值语义，字符串、拥有字段和数组独立复制；裸引用字段仍然是借用，不延长来源寿命。`DynamicArray<T>` 实现 `Copy<DynamicArray<T>>`，保留副本的长度和容量。
 
-泛型函数可写 `T duplicate<T: Copy<T>>(T const& value) { return value.copy(); }`，接口引用也可调用 `copy()`。类型需显式声明实现接口；仅仅有同名方法不会自动满足泛型约束。该接口不改变普通赋值和按值传参，不作为隐式复制资格标记，也不覆盖 `#NonCopyable` 或 `Closeable` 的复制禁令。`Copy<T>` 与 `#NonCopyable` 互斥：直接实现、经接口继承和宿主 `impl` 均检查；实现 `Closeable` 自动获得不可复制标记，也不能同时实现 `Copy<T>`，即使 `copy()` 返回新建对象也会被拒绝。现有 `Clone<T>::clone()` 保持原有行为。
+泛型函数可写 `T duplicate<T: Copy<T>>(T const& value) { return value.copy(); }`，接口引用也可调用 `copy()`。类型需显式声明实现接口；仅仅有同名方法不会自动满足泛型约束。该接口不改变普通赋值和按值传参，不作为隐式复制资格标记，也不覆盖 `@MoveOnly` 或 `Closeable` 的复制禁令。`Copy<T>` 与 `@MoveOnly` 互斥：直接实现、经接口继承和宿主 `impl` 均检查；实现 `Closeable` 自动获得不可复制标记，也不能同时实现 `Copy<T>`，即使 `copy()` 返回新建对象也会被拒绝。现有 `Clone<T>::clone()` 保持原有行为。
 
 ## 12. 模块与导入
 
@@ -821,7 +821,7 @@ void main() {
 
 花括号宏定义用 `$macro NAME(...) -> 类别 { ... }` 显式声明结果，或用 `$macro NAME(...) -> { ... }` 沿用隐式结果。`item` 和 `member` 仍需显式声明。控制块写成 `$if (条件) { ... }`、`$for (变量 in 来源) { ... }` 等。
 
-`<T:a>` 从实参静态类型推导；`<T:#res>`（或兼容写法 `<T>`）从外层期望结果类型推导，显式类型优先。`[]`、`()`、`{}` 是严格有序参数组，`...rest` / `..rest` 是末尾变长形参，`$for` 遍历片段列表。`$match (x is ident) { ... } $else { ... }` 按书写顺序做完整语法分类，类别为 `expr`、`ident`、`type`、`block`、`stmt`、`pattern`；`$if (x is 类别 && 条件)` 可在编译期条件里复用同一分类。`$regex (x is "模式")` 使用完整 ECMAScript 正则匹配原文。未选分支不进入最终语义检查。
+`<T:a>` 从实参静态类型推导；`<T:res>`（或兼容写法 `<T>`）从外层期望结果类型推导，显式类型优先。`[]`、`()`、`{}` 是严格有序参数组，`...rest` / `..rest` 是末尾变长形参，`$for` 遍历片段列表。`$match (x is ident) { ... } $else { ... }` 按书写顺序做完整语法分类，类别为 `expr`、`ident`、`type`、`block`、`stmt`、`pattern`；`$if (x is 类别 && 条件)` 可在编译期条件里复用同一分类。`$regex (x is "模式")` 使用完整 ECMAScript 正则匹配原文。未选分支不进入最终语义检查。
 
 固定形参和末尾变参支持 value、expr、ident、type、stmt、block、pattern 类别。value 参数在展开体执行前按实参顺序各求值一次，修改的是副本；expr 按放置位置执行，可重复或不执行。引用仅可标注 value；`&n` 只读借用，`mut &n` 可写回来源。显式结果类别为 `-> expr`、`-> stmt`、`-> item`、`-> member`，分别生成表达式、语句、模块声明、类型成员。`$fields<T>()`、`$member`、`$for`、`$if` 与编译期诊断可按具体结构体字段生成操作，完整例子见[宏教程](book/22-预处理与宏.md)。
 
@@ -844,7 +844,7 @@ int64 health() { return 200; }
 
 ---
 
-## 16. 与 C 的边界：编译器指令与原始存储
+## 16. 与 C 的边界：编译期注解与原始存储
 
 `opcode` 声明胶水拥有的不透明对象类型，记录布局由 ABI 或 C++ 胶水管理：
 
@@ -855,7 +855,7 @@ opcode Number {
     copy = copyNumber;
 };
 
-#NonCopyable
+@MoveOnly
 opcode FileHandle {
     new = openFile;
     drop = closeFile;
@@ -865,7 +865,7 @@ opcode FileHandle {
 `struct` 可以声明任意数量的 `opcode` 类型字段；每个字段分别维护自己的值与生命周期。
 
 声明体必须绑定创建方法 `new` 和销毁方法 `drop`。可复制类型还必须绑定 `copy`，
-复制方法须创建独立的宿主记录。`#NonCopyable` 类型省略 `copy`，禁止复制初始化、
+复制方法须创建独立的宿主记录。`@MoveOnly` 类型省略 `copy`，禁止复制初始化、
 赋值及按值传参、返回时的复制；它仍可通过 `T target = move source;` 转移所有权，
 按值传参与返回也可显式使用 `move value`。此规则适用于所有 opcode 类型。
 实现 `Closeable` 的 struct 走同一条检查：复制一份就是两份所有权，`close()` 会跑两遍，
@@ -879,13 +879,13 @@ opcode FileHandle {
 `String`、`File` 和 `Process` 由 `std::core` 中的 `opcode` 声明；`BigInteger` 和 `BigDecimal` 则由 `std::big_number` 中的 `opcode` 声明定义，前端不为它们保留独立的 `Kind` 枚举项。`string` 不是 `String` 的类型别名。
 
 ```lepus
-#abi("C", "./native.dll", "c_function")
+@Native("C", "./native.dll", "c_function")
 int64 c_function(int64 x);
 ```
 
-`#abi("C", "库路径", "原生符号")` 指令附着于单个函数声明，按 C ABI 调用外部库函数。路径相对声明所在源文件解析，动态库须与产物同目录。类型映射、可空引用、胶水绑定详见[宿主集成与 C ABI](08-host-integration.md)。
+`@Native("C", "库路径", "原生符号")` 指令附着于单个函数声明，按 C ABI 调用外部库函数。路径相对声明所在源文件解析，动态库须与产物同目录。类型映射、可空引用、胶水绑定详见[宿主集成与 C ABI](08-host-integration.md)。
 
-`#export("原生符号")` 附着于有函数体的实现，生成按目标平台 C ABI 传递的标量或无资源纯值结构体接口。输出库由 `build --shared --out` 指定。内部函数标签与原生符号分离，生成的 C 头文件提供准确类型。
+`@Export("原生符号")` 附着于有函数体的实现，生成按目标平台 C ABI 传递的标量或无资源纯值结构体接口。输出库由 `build --shared --out` 指定。内部函数标签与原生符号分离，生成的 C 头文件提供准确类型。
 
 `unsafe { ... }` 为当前块授予原始操作权限。`unsafe T f(...)` 声明调用前置条件，函数体内的不安全操作也须放在显式 `unsafe` 块中。闭包独立检查，宏实参沿用调用处的权限。普通数组、引用和算术检查继续生效。
 
@@ -1163,6 +1163,6 @@ $macro vec(T, ...values) -> {
 
 `-> member` 宏可通过 `$implement 接口;` 为宿主结构体或枚举添加接口。接口可使用宏的具体类型实参，生成的方法按普通接口规则检查。见[声明语法](29-declaration-sugars.md)。
 
-## #borrow 与 #static 生命周期契约
+## 生命周期契约
 
-函数声明前可连写生命周期契约，显式写出谁借用谁：`#borrow(out, in)` 表示 out 借用 in，列表写法 `#borrow(out, [in1, in2, in3])` 表示借用其中每一个；`#ret` 指函数返回值，`#borrow(#ret, [a, b])` 与 Rust 的 `fn f<'a, 'b>(a: &'a T, b: &'b T) -> &'a T` 同形——调用点只按声明的那几个实参传播来源。`#static(a)` 声明 a 的来源为 'static，可跨函数返回与长期保存。契约名只能是本函数的形参或局部变量；返回值只能借用形参。见[声明糖规则](29-declaration-sugars.md)。
+函数声明前可连写生命周期契约，显式写出谁借用谁：`@Borrow(out, in)` 表示 out 借用 in，列表写法 `@Borrow(out, [in1, in2, in3])` 表示借用其中每一个；保留名 `ret` 指函数返回值，`@Borrow(ret, [a, b])` 与 Rust 的 `fn f<'a, 'b>(a: &'a T, b: &'b T) -> &'a T` 同形——调用点只按声明的那几个实参传播来源。`@StaticSource(a)` 声明 a 的来源为 'static，可跨函数返回与长期保存。契约名只能是本函数的形参或局部变量；返回值只能借用形参。见[声明糖规则](29-declaration-sugars.md)。

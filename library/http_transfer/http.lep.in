@@ -1,10 +1,10 @@
 module std::net::http;
 
-#abi("C", "./@LIBRARY@", "lepus_http_open")
+@Native("C", "./@LIBRARY@", "lepus_http_open")
 int64 __open();
-#abi("C", "./@LIBRARY@", "lepus_http_close")
+@Native("C", "./@LIBRARY@", "lepus_http_close")
 void __close(int64 id);
-#abi("C", "./@LIBRARY@", "lepus_http_transfer")
+@Native("C", "./@LIBRARY@", "lepus_http_transfer")
 int64 __transfer(int64 id, String url, String upload, String download, int64 timeout_ms,
                  int64 fn(int64, int64) cancel);
 

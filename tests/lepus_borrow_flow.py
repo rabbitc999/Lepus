@@ -130,7 +130,7 @@ def main():
     for storage, expected in (("local", ["LEP1214"]), ("globalValue", [])):
         path = WORK / f"static_replay_{storage}.lep"
         path.write_text(
-            "#static(slot)\nvoid install(int64 const& slot) {}\n"
+            "@StaticSource(slot)\nvoid install(int64 const& slot) {}\n"
             "T identity<T>(T value) { return value; }\n"
             "int64 globalValue = 1;\n"
             f"void main() {{ int64 local = 1; install(&{storage}); assert(identity(local) == 1); }}\n",
@@ -143,7 +143,7 @@ def main():
         assert [item["code"] for item in diagnostics] == expected, result.stdout
     path = WORK / "static_two_sites.lep"
     path.write_text(
-        "#static(slot)\nvoid install(int64 const& slot) {}\n"
+        "@StaticSource(slot)\nvoid install(int64 const& slot) {}\n"
         "void main() {\n    int64 local = 1;\n    install(&local);\n    install(&local);\n}\n",
         encoding="utf-8",
     )

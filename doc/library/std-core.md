@@ -156,8 +156,8 @@ $macro assert(condition, message) -> {
 | 模块 | <a id="symbol-67"></a>`interface Error` | 标准库错误的统一接口；诊断文本保留具体失败原因。 |
 | 模块 | <a id="symbol-68"></a>`struct MessageError : Error` | 只有文本诊断时使用的标准错误对象，消息按值独立拥有。 |
 | MessageError | <a id="symbol-69"></a>`String message` | 供用户阅读的错误原因。 |
-| 模块 | <a id="symbol-70"></a>`#NonCopyable opcode File` | 不可复制的文件 opcode，作用域退出释放文件资源。 |
-| 模块 | <a id="symbol-71"></a>`#NonCopyable opcode Process` | 不可复制的进程 opcode，操作由宿主胶水提供。 |
+| 模块 | <a id="symbol-70"></a>`@MoveOnly opcode File` | 不可复制的文件 opcode，作用域退出释放文件资源。 |
+| 模块 | <a id="symbol-71"></a>`@MoveOnly opcode Process` | 不可复制的进程 opcode，操作由宿主胶水提供。 |
 | 模块 | <a id="symbol-72"></a>`enum TryBranch<T, R>` | 传播分支：Continue 产生成功值，Break 携带失败载荷退出当前函数。 |
 | TryBranch | `Continue(T value), Break(R residual)` | 传播分支：Continue 产生成功值，Break 携带失败载荷退出当前函数。 变体及载荷见声明。 |
 | 模块 | <a id="symbol-73"></a>`struct ErrorResidual<E>` | Result 的错误传播载荷，保留错误类型身份。 |
@@ -6630,7 +6630,7 @@ __Range range(int64 start, int64 stop);
 range(start, stop);
 ```
 
-**源码**：[source/lepus_generic.cpp:2283](../../source/lepus_generic.cpp#L2283)。
+**源码**：[source/lepus_generic.cpp:2291](../../source/lepus_generic.cpp#L2291)。
 
 **完整示例**：[example/samples/std_collections_algorithms.lep](../../example/samples/std_collections_algorithms.lep)。
 
@@ -6671,7 +6671,7 @@ __Range range(int64 start, int64 stop, int64 step);
 range(start, stop, step);
 ```
 
-**源码**：[source/lepus_generic.cpp:2291](../../source/lepus_generic.cpp#L2291)。
+**源码**：[source/lepus_generic.cpp:2299](../../source/lepus_generic.cpp#L2299)。
 
 **完整示例**：[example/samples/std_collections_algorithms.lep](../../example/samples/std_collections_algorithms.lep)。
 
@@ -6712,7 +6712,7 @@ __Interval_int64 rangeEq(int64 start, int64 stop);
 rangeEq(start, stop);
 ```
 
-**源码**：[source/lepus_generic.cpp:2306](../../source/lepus_generic.cpp#L2306)。
+**源码**：[source/lepus_generic.cpp:2314](../../source/lepus_generic.cpp#L2314)。
 
 **完整示例**：[example/samples/std_collections_algorithms.lep](../../example/samples/std_collections_algorithms.lep)。
 
@@ -6748,7 +6748,7 @@ void drop();
 obj.drop();
 ```
 
-**源码**：[source/lepus_generic.cpp:2512](../../source/lepus_generic.cpp#L2512)。
+**源码**：[source/lepus_generic.cpp:2520](../../source/lepus_generic.cpp#L2520)。
 
 **完整示例**：[example/samples/std_collections_algorithms.lep](../../example/samples/std_collections_algorithms.lep)。
 
@@ -6784,7 +6784,7 @@ void close();
 obj.close();
 ```
 
-**源码**：[source/lepus_generic.cpp:2520](../../source/lepus_generic.cpp#L2520)。
+**源码**：[source/lepus_generic.cpp:2528](../../source/lepus_generic.cpp#L2528)。
 
 **完整示例**：[example/samples/std_collections_algorithms.lep](../../example/samples/std_collections_algorithms.lep)。
 
@@ -7457,7 +7457,7 @@ T mut& toReference<T>(Option<T mut&> value);
 toReference<T>(value);
 ```
 
-**源码**：[source/lepus_generic.cpp:2220](../../source/lepus_generic.cpp#L2220)（编译器内建，签名为等价调用形式）。
+**源码**：[source/lepus_generic.cpp:2228](../../source/lepus_generic.cpp#L2228)（编译器内建，签名为等价调用形式）。
 
 **完整示例**：[example/samples/std_collections_algorithms.lep](../../example/samples/std_collections_algorithms.lep)。
 
@@ -7495,7 +7495,7 @@ Option<T mut&> toOptional<T>(T mut& value);
 toOptional<T>(value);
 ```
 
-**源码**：[source/lepus_generic.cpp:2226](../../source/lepus_generic.cpp#L2226)（编译器内建，签名为等价调用形式）。
+**源码**：[source/lepus_generic.cpp:2234](../../source/lepus_generic.cpp#L2234)（编译器内建，签名为等价调用形式）。
 
 **完整示例**：[example/samples/std_collections_algorithms.lep](../../example/samples/std_collections_algorithms.lep)。
 
@@ -10751,7 +10751,7 @@ T copy();
 obj.copy();
 ```
 
-**源码**：[source/lepus_generic.cpp:2203](../../source/lepus_generic.cpp#L2203)（编译器内建，签名为等价调用形式）。
+**源码**：[source/lepus_generic.cpp:2211](../../source/lepus_generic.cpp#L2211)（编译器内建，签名为等价调用形式）。
 
 **完整示例**：[example/samples/std_collections_algorithms.lep](../../example/samples/std_collections_algorithms.lep)。
 

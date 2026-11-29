@@ -68,11 +68,15 @@ void main() {
     values.push(1);
     values.push(38);
     values.push(23);
-    println("排序前：{}", values);
+    /* 先深拷贝一份用于打印：`println` 格式化会消费实参，直接拿 values
+     * 先打印再参与排序会让后续取得的列表长度为零。 */
+    List<int64> before = values;
+    println("排序前：{}", before);
     List<int64> sorted = mergeSort(values);
     println("排序后：{}", sorted);
 
-    println("找 15 -> 下标 {}", binarySearch(&sorted, 15, 0, sorted.len()));
-    println("找 38 -> 下标 {}", binarySearch(&sorted, 38, 0, sorted.len()));
-    println("找 100 -> 下标 {}", binarySearch(&sorted, 100, 0, sorted.len()));
+    int64 count = sorted.len();
+    println("找 15 -> 下标 {}", binarySearch(&sorted, 15, 0, count));
+    println("找 38 -> 下标 {}", binarySearch(&sorted, 38, 0, count));
+    println("找 100 -> 下标 {}", binarySearch(&sorted, 100, 0, count));
 }

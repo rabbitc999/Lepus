@@ -39,7 +39,7 @@ struct Generic
     Memory::Vector<preprocess::LineOrigin> declarationOrigins;  ///< 声明逐行来源，保留字段和方法的原始行。
     bool intrinsic = false;
     Memory::String requiredQualifier;
-    Memory::String operatorSwitches;  ///< 实例声明前的编译器指令 `#No<接口>Replace` / `#NoRight<接口>`。
+    Memory::String operatorSwitches;  ///< 实例声明前的编译期注解 `@OperatorDerive(接口)` / `@OperatorRight(接口)`。
 };
 /** @brief 标准模板恢复回调：1 为命中，0 为源码回退，-1 为资产错误。 */
 using TemplateLoader = int (*)(const Memory::String &, const preprocess::LineOrigin &, const Memory::String &,
@@ -152,7 +152,7 @@ std::size_t lineOf(const Memory::String &text, std::size_t offset);
  * @brief 暂存泛型类型前的派生与运算符开关指令，在产生具体实例时恢复原文。
  * @param source 待单态化源码；移走的指令以空白占位保持行号。
  * @param directives 输出模板名到派生指令文本的映射。
- * @param switches 输出模板名到 `#No<接口>Replace` / `#NoRight<接口>` 指令文本的映射。
+ * @param switches 输出模板名到 `@OperatorDerive(接口)` / `@OperatorRight(接口)` 注解文本的映射。
  * @param error 失败时接收非法派生请求的诊断。
  * @return 指令扫描成功返回 true，不执行字段或接口语义检查。
  */

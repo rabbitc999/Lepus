@@ -112,7 +112,7 @@ json::Value templateParameter(const lepus_generic::Parameter &parameter)
     return json::Value(std::move(object));
 }
 /**
- * @brief 校验前缀只能是无参数运算符开关，禁止普通代码注入。
+ * @brief 校验前缀只能是无参数编译期注解运算符开关，禁止普通代码注入。
  * @param text 前缀文本。
  * @return 前缀有效时正常返回，否则抛出错误。
  */
@@ -123,13 +123,21 @@ void templatePrefix(const std::string &text)
     {
         if (std::isspace(static_cast<unsigned char>(text[at]))) { ++at; continue; }
         const auto begin = at;
-        if (text.compare(at, 3, "#No") != 0) throw std::runtime_error("泛型库运算符开关非法");
-        at += 3;
+        const std::size_t deriveLength = 15u; /* "@OperatorDerive" */
+        const std::size_t rightLength = 14u;  /* "@OperatorRight" */
+        const bool derive = text.compare(at, deriveLength, "@OperatorDerive") == 0;
+        const bool right = !derive && text.compare(at, rightLength, "@OperatorRight") == 0;
+        if (!derive && !right) throw std::runtime_error("泛型库运算符开关注解非法");
+        at += derive ? deriveLength : rightLength;
+        while (at < text.size() && std::isspace(static_cast<unsigned char>(text[at]))) ++at;
+        if (at >= text.size() || text[at] != '(') throw std::runtime_error("泛型库运算符开关注解缺少接口名");
+        ++at;
         while (at < text.size() && (std::isalnum(static_cast<unsigned char>(text[at])) || text[at] == '_')) ++at;
+        while (at < text.size() && std::isspace(static_cast<unsigned char>(text[at]))) ++at;
+        if (at >= text.size() || text[at] != ')') throw std::runtime_error("泛型库运算符开关注解缺少接口名");
+        ++at;
         const auto token = text.substr(begin, at - begin);
-        if (!((token.size() > 10 && token.compare(token.size() - 7, 7, "Replace") == 0)
-              || (token.size() > 8 && token.compare(0, 8, "#NoRight") == 0)))
-            throw std::runtime_error("泛型库运算符开关名称非法");
+        if (token.empty()) throw std::runtime_error("泛型库运算符开关注解名称非法");
     }
 }
 }  // namespace

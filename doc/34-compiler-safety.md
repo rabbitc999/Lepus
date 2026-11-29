@@ -92,7 +92,7 @@
 | 跨条件的逻辑相关性 | 不证明任意条件及其否定之间的关联，可能保守拒绝实际安全的来源选择；`syntax_limit_path_correlation` 是已知精度限制。把选择和返回组织在同一分支结构中，见 `syntax_helpers::structural` |
 | 循环首轮分离 | 是有界精度改进；预算耗尽时回到保守分析，不跳过检查。不会证明任意动态堆图无环，也不穷举未知字段指针的全部别名 |
 | 含借用元素的数组值表达式返回 | 已知保守精度限制：即使引用全局来源，`return { ...; yield array; };` 仍可能按旧临时身份被拒绝。使用具名数组的普通 return，见[已验证替代写法](../example/samples/syntax_borrowed_array_named.lep)；`syntax_limit_borrowed_array_value_return` 保留拒绝复现，局部引用逃逸反例仍必须拒绝 |
-| 泛型与生命周期契约 | 泛型正文按具体实例检查，不证明所有未调用实例。函数值不携带 #borrow／#static 契约；详见[资源与生命周期](22-resource-lifetime.md) |
+| 泛型与生命周期契约 | 泛型正文按具体实例检查，不证明所有未调用实例。函数值不携带 @Borrow／@StaticSource 契约；详见[资源与生命周期](22-resource-lifetime.md) |
 | for-in 后备变量 | 值类型在空输入时取普通默认值；借用迭代元素会在下一次 iterator 调用前保存独立副本，要求可复制。引用或含借用的值若不能证明已有有效来源，会保守拒绝后备读取；可在循环体内处理该引用。见 `syntax_for_else` 与 `syntax_for_else_stress` |
 | 枚举载荷自动包装 | 目标枚举及类型实参须可确定；同优先级匹配需显式变体，不替代资源移动和引用逃逸规则 |
 

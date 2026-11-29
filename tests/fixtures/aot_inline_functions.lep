@@ -3,7 +3,7 @@ int64 calls=0;
 int64 nextValue() { calls=calls+1; return calls; }
 int64 shortAdd(int64 left,int64 right) { return left*100+right; }
 int64 localValue(int64 value) { int64 local=value+3; return local*2; }
-#export("inline_probe")
+@Export("inline_probe")
 int64 inlineProbe(int64 value) { return shortAdd(value,3); }
 int64 factorial(int64 value) {
     if (value<=1) { return 1; }

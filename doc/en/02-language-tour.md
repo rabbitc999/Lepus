@@ -442,7 +442,7 @@ The tour stops here. The other half of Lepus has its own documents:
 | Value semantics and ownership | Ordinary assignment copies; `move` explicitly transfers ownership from the source | [Core concepts](03-core-concepts.md) |
 | Non-null references and escape checking | A reference cannot outlive its target | [Core concepts](03-core-concepts.md) |
 | Resource management without a GC | `Drop` / `Closeable`, deterministic release at end of scope | [Core concepts](03-core-concepts.md) |
-| `#abi` directives and the C ABI | Declare external functions / export Lepus functions to C | [Host integration and C ABI](08-host-integration.md) |
+| `@Native` directives and the C ABI | Declare external functions / export Lepus functions to C | [Host integration and C ABI](08-host-integration.md) |
 | Annotations and reflection | Compile-time metadata, queryable and callable at run time | [Language reference](04-language-reference.md) |
 | Threads and concurrency | `std::thread`, `std::concurrency` | [Standard library overview](07-stdlib-overview.md) |
 | Native deployment | `build` executables, `--shared` libraries | [Delivery security](05-delivery-security.md) |

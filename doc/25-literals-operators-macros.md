@@ -71,13 +71,13 @@ void main() {
 
 `&&` / `||` 是内建短路运算符、**不参与重载**。报错不再落到「找不到 `Add` / `RightAdd`」的通用文案，而是直接说明它们不可重载——短路要先决定左边，与运算符重载「先求两个操作数再调方法」的模型对不上。
 
-## 右向开关：`RightXxx` / `#NoRightXxx`
+## 右向开关：`RightXxx` / `@OperatorRight(Xxx)`
 
 交换律与比较对偶都要把右操作数借来当接收者，所以类型可以表态：
 
 - 实现 `RightAdd` → 右向归它自己，`5 + m` 只认 `rightAdd`，形参接不住就报错、不再回落到 `Add`；
-- 在 `struct` 前写编译器指令 `#NoRightAdd`（`#NoRight` + 左接口名，无类型实参）→ 禁止右向，`5 + f` 直接报错，左向 `f + 5` 不受影响；
-- `#NoRightXxx` 优先于 `RightXxx`，显式声明的右接口优先于交换律推断。
+- 在 `struct` 前写编译期注解 `@OperatorRight(Add)`（无类型实参）→ 禁止右向，`5 + f` 直接报错，左向 `f + 5` 不受影响；
+- `@OperatorRight(Xxx)` 优先于 `RightXxx`，显式声明的右接口优先于交换律推断。
 
 ```lepus
 struct Money : Add<int64, int64>, RightAdd<int64, int64> {
@@ -85,7 +85,7 @@ struct Money : Add<int64, int64>, RightAdd<int64, int64> {
     int64 leftAdd(int64 other) { return self.cents + other; }    /* m + 5 */
     int64 rightAdd(int64 other) { return other - self.cents; }   /* 5 + m */
 };
-#NoRightAdd
+@OperatorRight(Add)
 struct Forbid : Add<int64, int64> {
     int64 v;
     int64 leftAdd(int64 other) { return self.v + other; }
@@ -108,7 +108,7 @@ void main() {
 把 `f + 5` 写成 `5 + f`：
 
 ```text
-lepus: 右向被编译器指令关闭：Forbid 声明了 #NoRightAdd，int64 + Forbid 不再推导；要去掉该指令，或改为实现 RightAdd<R,T>
+lepus: 右向被编译期注解关闭：Forbid 声明了 @OperatorRight(Add)，int64 + Forbid 不再推导；要去掉该注解，或改为实现 RightAdd<R,T>
 ```
 
 ## 同一对操作数、多个返回类型
@@ -292,10 +292,10 @@ void main() {
 
 `T:value` 只从指定实参的静态类型推导；未指定来源的 `T` 只从外层期望结果类型推导。显式类型优先，推导阶段不执行参数、不自动转换、不改换推导来源；展开后的普通值参数仍各求值一次，显式 expr 参数按放置位置执行。`let x = $RESULT(42)` 缺少期望类型，编译失败。首版不支持宏泛型值参数、特化、偏特化或任意函数的编译期执行。
 
-`#res` 显式表示从调用位置的预期结果类型推导，可与实参来源组合：
+`res` 显式表示从调用位置的预期结果类型推导，可与实参来源组合：
 
 ```lepus
-$macro Example<T:#res, U:b>(a, b) -> {
+$macro Example<T:res, U:b>(a, b) -> {
     T left = cast<T>(a);
     U right = b;
     yield left + cast<T>(right);
@@ -410,7 +410,7 @@ $ANSWER(answer);
 void main(){Record record;record.value=answer();assert(record.value==42);}
 ```
 
-声明宏的类型实参须显式提供，形参须标注语法类别，不能使用运行期 value 或引用形参。类型参数替换到生成的字段、形参和返回类型中；`<T:arg>`、`<T:#res>` 在原有表达式宏中继续按既有规则推导。公开名称通过 ident 实参传入；模板内部声明的辅助函数和类型获得独立名称，重复调用不共享这些辅助声明。生成函数可正常重载，同签名冲突报错；生成类型接受普通名称、类型、借用和资源检查。声明宏不能生成 module、import 或新的宏定义，递归声明展开报告来源链。
+声明宏的类型实参须显式提供，形参须标注语法类别，不能使用运行期 value 或引用形参。类型参数替换到生成的字段、形参和返回类型中；`<T:arg>`、`<T:res>` 在原有表达式宏中继续按既有规则推导。公开名称通过 ident 实参传入；模板内部声明的辅助函数和类型获得独立名称，重复调用不共享这些辅助声明。生成函数可正常重载，同签名冲突报错；生成类型接受普通名称、类型、借用和资源检查。声明宏不能生成 module、import 或新的宏定义，递归声明展开报告来源链。
 
 相关回归见 [声明宏测试](../tests/lepus_macro_declarations.py)。
 

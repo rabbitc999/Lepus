@@ -88,7 +88,7 @@ void main() {
 | ResultSet | <a id="symbol-485"></a>`List<DataRow> rows` | 按查询顺序保存的数据行。 |
 | 模块 | <a id="symbol-486"></a>`enum Driver` | std::sql 支持的数据库引擎。 |
 | Driver | `MySQL, SQLite, PostgreSQL, SqlServer, Odbc, MariaDB` | std::sql 支持的数据库引擎。 变体及载荷见声明。 |
-| 模块 | <a id="symbol-487"></a>`#NonCopyable opcode Database` | 不可复制的数据库连接 opcode，状态和释放责任由宿主记录保存。 |
+| 模块 | <a id="symbol-487"></a>`@MoveOnly opcode Database` | 不可复制的数据库连接 opcode，状态和释放责任由宿主记录保存。 |
 
 ## 函数索引
 

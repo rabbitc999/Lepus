@@ -118,12 +118,12 @@ struct MStructDef
      */
     bool nonCopyable = false;
     /**
-     * 编译器指令关闭自动推导的运算符接口名（`#NoAddReplace` → `Add`）。`FindOperator` 在
+     * 编译期注解关闭自动推导的运算符接口名（`@OperatorDerive(Add)` → `Add`）。`FindOperator` 在
      * 交换律换边与对偶推导时会查它；直接写出的运算符匹配不受影响。
      */
     Memory::Set<Memory::String> noReplace;
     /**
-     * 编译器指令关闭右向推导的运算符接口名（`#NoRightAdd` → `Add`）。它只掐「右操作数
+     * 编译期注解关闭右向推导的运算符接口名（`@OperatorRight(Add)` → `Add`）。它只掐「右操作数
      * 当接收者」那一条路（交换律换边、右向推导），`RightDirectionOf` 判定为 Forbidden；
      * 左向直接调用不受影响。
      */

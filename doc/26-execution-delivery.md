@@ -12,7 +12,7 @@
 | 检查 | `lepus check app.lep` | 语法、类型、借用与语义诊断，不执行、不产出 |
 | 原生导出 | `lepus build app.lep` | 与 `app.lep` 同级的原生可执行文件（Windows 带 `.exe`） |
 | LLVM IR | `lepus build app.lep --emit-llvm --out build/app` | `build/app.ll`，直接从 AST 生成 |
-| 宿主嵌入 | `#export` / `--shared` | 动态库与 C 头文件，由宿主直接调用 |
+| 宿主嵌入 | `@Export` / `--shared` | 动态库与 C 头文件，由宿主直接调用 |
 
 `run` 保留边界与存活检查，`build` 默认 unchecked；两者都能用 `--checked` / `--unchecked` 改过来。
 

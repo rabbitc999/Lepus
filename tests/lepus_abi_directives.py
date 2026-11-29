@@ -71,15 +71,15 @@ API int64_t read_pointer(const int64_t *p) { return p ? *p : 0; }
     invoke([args.cc, *args.cc_arg, '-shared', *([] if os.name == 'nt' else ['-fPIC']), native, '-o', library], 'native-build')
     source = work / 'import.lep'
     declarations = f'''struct Packet {{ int32 a; float64 b; int16 c; }};
-#abi("C", "{library.as_posix()}", "calc") int32 calc(int32 x);
-#abi("C", "{library.as_posix()}", "scale") float32 scale(float32 x);
-#abi("C", "{library.as_posix()}", "packet") Packet packet(Packet p);
-#abi("C", "{library.as_posix()}", "callback") int32 callback(int32 fn(int32) f, int32 x);
-#abi("C", "{library.as_posix()}", "calc") unsafe int32 uncheckedCalc(int32 x);
-#abi("C", "{library.as_posix()}", "adjust") int64 mut* adjust(int64 mut* p);
-#abi("C", "{library.as_posix()}", "redirect") int64 mut* mut* redirect(int64 mut* mut* p, int64 mut* target);
-#abi("C", "{library.as_posix()}", "foreign_value") int64* foreignValue();
-#abi("C", "{library.as_posix()}", "read_pointer") int64 readPointer(int64* p);
+@Native("C", "{library.as_posix()}", "calc") int32 calc(int32 x);
+@Native("C", "{library.as_posix()}", "scale") float32 scale(float32 x);
+@Native("C", "{library.as_posix()}", "packet") Packet packet(Packet p);
+@Native("C", "{library.as_posix()}", "callback") int32 callback(int32 fn(int32) f, int32 x);
+@Native("C", "{library.as_posix()}", "calc") unsafe int32 uncheckedCalc(int32 x);
+@Native("C", "{library.as_posix()}", "adjust") int64 mut* adjust(int64 mut* p);
+@Native("C", "{library.as_posix()}", "redirect") int64 mut* mut* redirect(int64 mut* mut* p, int64 mut* target);
+@Native("C", "{library.as_posix()}", "foreign_value") int64* foreignValue();
+@Native("C", "{library.as_posix()}", "read_pointer") int64 readPointer(int64* p);
 '''
     source.write_text(declarations + '''void main() {
     assert(calc((int32)41) == (int32)42);
@@ -130,9 +130,9 @@ API int64_t read_pointer(const int64_t *p) { return p ? *p : 0; }
         assert rejected.returncode != 0 and '调用 unsafe 函数需要显式 unsafe 上下文' in rejected.stderr, rejected
     exported = work / 'export.lep'
     exported.write_text('''struct Packet { int32 a; float64 b; int16 c; };
-#export("calc") int32 calc(int32 x) { return (int32)(x + (int32)1); }
-#export("scale") float32 scale(float32 x) { return (float32)(x * (float32)2); }
-#export("packet") Packet packet(Packet p) { p.a = (int32)(p.a + (int32)1); p.b = p.b * 2.0; p.c = (int16)(p.c + (int16)3); return p; }
+@Export("calc") int32 calc(int32 x) { return (int32)(x + (int32)1); }
+@Export("scale") float32 scale(float32 x) { return (float32)(x * (float32)2); }
+@Export("packet") Packet packet(Packet p) { p.a = (int32)(p.a + (int32)1); p.b = p.b * 2.0; p.c = (int16)(p.c + (int16)3); return p; }
 ''', encoding='utf-8')
     prefix = work / 'export'
     target = Path(str(prefix) + ('.dll' if os.name == 'nt' else '.so'))

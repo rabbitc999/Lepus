@@ -27,7 +27,7 @@
       "patterns": [
         {
           "name": "keyword.control.lepus",
-          "match": "#abi\\b|#export\\b|#NonCopyable\\b|#MoveOnly\\b|#CopyOnly\\b|#borrow\\b|#static\\b|#ret\\b"
+          "match": "@MoveOnly\\b|@CopyOnly\\b|@OperatorDerive\\b|@OperatorRight\\b|@Borrow\\b|@StaticSource\\b|@Native\\b|@Export\\b"
         },
         {
           "name": "comment.block.lepus",

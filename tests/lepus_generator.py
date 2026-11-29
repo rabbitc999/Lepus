@@ -170,7 +170,7 @@ def main():
                          '$macro CountFields<T>(method:ident) -> member {\n$implement CountFields;\nint64 method(){int64 result=0;\n'
                          '$for (field in $fields<T>()) {\nresult+=1;\n}\nreturn result;}\n}\n'
                          'struct DerivedProbe{int64 number;String text;$CountFields<DerivedProbe>(countFields);}\n'
-                         '$macro Example<T:#res, U:b>(a,b) -> {\ncast<T>(a)+cast<T>(b)\n}\n'
+                         '$macro Example<T:res, U:b>(a,b) -> {\ncast<T>(a)+cast<T>(b)\n}\n'
                          '$macro TwiceValue(x:value) -> {\nx+x\n}\n'
                          '$macro TwiceExpr(x:expr) -> {\nx+x\n}\n'
                          'interface Source{type Item;Item get();}\n'

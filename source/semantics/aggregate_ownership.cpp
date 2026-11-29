@@ -416,7 +416,7 @@ bool CheckContainerElement(const std::shared_ptr<MType> &type, const Memory::Str
 ast::NodePtr ContainerStorageFlag(const std::shared_ptr<MType> &type, bool allowResources = false)
 {
     if (!allowResources && HasNonCopyableValue(type))
-        return Fail("容器按值存储禁止复制不可复制的值（实现 Closeable 或 #NonCopyable），请使用借用或显式移动到拥有变量"), Bad();
+        return Fail("容器按值存储禁止复制不可复制的值（实现 Closeable 或 @MoveOnly），请使用借用或显式移动到拥有变量"), Bad();
     if (type && type->kind == MType::Func) return ast::Node::i(-1);
     if (!type || type->kind != MType::Struct)
         return ast::Node::i(IsObjectLike(type) || (allowResources && IsResourceLike(type)) ? 1 : 0);
@@ -834,7 +834,7 @@ bool IsFreshInterfaceBinding(int valueId, const std::shared_ptr<MType> &target)
 ast::NodePtr MaterializeStringValue(int valueId, const std::shared_ptr<MType> &target)
 {
     if (OpcodeNonCopyable(target) && valueId >= 0 && !IsFreshValue(valueId))
-        return Fail("不可复制的值禁止复制初始化或赋值（实现 Closeable 或声明了 #NonCopyable），请显式 move、传引用或改用临时值"), Bad();
+        return Fail("不可复制的值禁止复制初始化或赋值（实现 Closeable 或声明了 @MoveOnly），请显式 move、传引用或改用临时值"), Bad();
     const ast::NodePtr value = LowerValueForType(valueId, target);
     if (target && target->kind == MType::Array && valueId >= 0 && !IsFreshValue(valueId)) return CopyRuntimeArrayValue(value, target);
     if (!target || !IsStandardOpcode(target, "String")) return value;
@@ -869,7 +869,7 @@ ast::NodePtr MaterializeReturnStringValue(int valueId, const std::shared_ptr<MTy
         const auto &source = N(valueId);
         const auto *variable = source.kind == MNode::Var ? FindNodeVar(source) : nullptr;
         if (!variable || keep.count(variable->emitted) == 0u)
-            return Fail("不可复制的值禁止复制返回借用值（实现 Closeable 或声明了 #NonCopyable），请显式 move 拥有值或返回引用"), Bad();
+            return Fail("不可复制的值禁止复制返回借用值（实现 Closeable 或声明了 @MoveOnly），请显式 move 拥有值或返回引用"), Bad();
     }
     const ast::NodePtr value = LowerValueForType(valueId, target);
     if (IsImplicitConversionValue(valueId, target) || IsFreshInterfaceBinding(valueId, target))
@@ -953,7 +953,7 @@ ast::NodePtr DeepCopyStructValue(const ast::NodePtr &dst,
                                  const std::shared_ptr<MType> &type)
 {
     if (HasNonCopyableValue(type))
-        return Fail("不可复制的值禁止复制：" + Describe(type) + "（实现 Closeable 或声明了 #NonCopyable），请显式 move 或改用引用"), Bad();
+        return Fail("不可复制的值禁止复制：" + Describe(type) + "（实现 Closeable 或声明了 @MoveOnly），请显式 move 或改用引用"), Bad();
     if (!AggregateNeedsDeepCopy(type)) return CopyStructValue(dst, src, type);
     g_needsAggregateCopy.insert(type->name);
     return ast::Node::block({ ast::Node::exprStmt(ast::Node::call(
@@ -971,7 +971,7 @@ ast::NodePtr DeepCopyStructValue(const ast::NodePtr &dst,
 ast::NodePtr CopyRuntimeArrayValue(const ast::NodePtr &source, const std::shared_ptr<MType> &type)
 {
     if (HasNonCopyableValue(type))
-        return Fail("不可复制的数组元素禁止复制：" + Describe(type) + "（实现 Closeable 或声明了 #NonCopyable），请显式 move 或改用引用"), Bad();
+        return Fail("不可复制的数组元素禁止复制：" + Describe(type) + "（实现 Closeable 或声明了 @MoveOnly），请显式 move 或改用引用"), Bad();
     using ast::Node;
     const auto input = AllocateName("__lepus_array_copy_source");
     const auto length = AllocateName("__lepus_array_copy_length");
@@ -1311,7 +1311,7 @@ bool IsFreshValue(int exprId)
 ast::NodePtr MaterializeObjectValue(int valueId, const std::shared_ptr<MType> &target)
 {
     if (OpcodeNonCopyable(target) && valueId >= 0 && !IsFreshValue(valueId))
-        return Fail("不可复制的值禁止复制初始化或赋值（实现 Closeable 或声明了 #NonCopyable），请显式 move、传引用或改用临时值"), Bad();
+        return Fail("不可复制的值禁止复制初始化或赋值（实现 Closeable 或声明了 @MoveOnly），请显式 move、传引用或改用临时值"), Bad();
     if (!IsObjectLike(target)) return LowerValueForType(valueId, target);
     if (IsFreshValue(valueId) || IsImplicitConversionValue(valueId, target) || IsFreshInterfaceBinding(valueId, target))
         return TakeExpressionTempValue(LowerValueForType(valueId, target), target);

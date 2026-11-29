@@ -12,7 +12,7 @@ Normal run and build generate LLVM code directly from the semantically checked A
 | Check | `lepus check app.lep` | Syntax, type, borrow and semantic diagnostics; nothing runs, nothing is written |
 | Native export | `lepus build app.lep` | Native executable next to `app.lep` (`.exe` on Windows) |
 | LLVM IR | `lepus build app.lep --emit-llvm --out build/app` | `build/app.ll`, generated directly from the AST |
-| Host embedding | `#export` / `--shared` | Shared library plus a C header the host calls directly |
+| Host embedding | `@Export` / `--shared` | Shared library plus a C header the host calls directly |
 
 ## Where intermediate files go
 

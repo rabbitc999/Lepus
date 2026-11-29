@@ -17,7 +17,7 @@ Create an owned table with `lepus_abi_registry_create`, then supply a `LepusAbiM
 
 `lepus_abi_registry_register` commits a complete module atomically. Names are copied and entry code must remain alive. Duplicate names, symbol collisions and allocation failure leave no partial entries and do not copy existing callback state. Owned C registries use the host heap rather than a temporary language arena. Sealing applies to the same runtime table through both C and private implementation paths. Queries may then run concurrently; entry-owned shared state follows that entry's thread contract.
 
-`lepus_abi_registry_call` checks arguments and results, restores input fields and clears partial output on failure. `lepus_abi_registry_resolve` returns only direct C entries. Slots hold integers or double bit patterns; checked `lepus_abi_argument_integer`/`lepus_abi_argument_real` accessors reject a wrong kind, and an entry should return after a failed read. Pure scalar entries allow a null runtime. Language memory, records and function values require a runtime-provided context, never a fabricated opaque handle. External `#abi` calls retain their actual C prototypes rather than automatically receiving this frame.
+`lepus_abi_registry_call` checks arguments and results, restores input fields and clears partial output on failure. `lepus_abi_registry_resolve` returns only direct C entries. Slots hold integers or double bit patterns; checked `lepus_abi_argument_integer`/`lepus_abi_argument_real` accessors reject a wrong kind, and an entry should return after a failed read. Pure scalar entries allow a null runtime. Language memory, records and function values require a runtime-provided context, never a fabricated opaque handle. External `@Native` calls retain their actual C prototypes rather than automatically receiving this frame.
 
 `lepus_abi_read`/`lepus_abi_write` check logical ranges and liveness; raw bytes do not acquire typed ownership. Release an owned String with `lepus_abi_string_release` if it is not transferred to the language caller. Byte views recognize both length headers and capacity descriptors and expire before allocation, growth, release or reentry; copy bytes that must be retained. Pair temporary raw blocks with `temporary_release` when releasing early.
 
@@ -32,10 +32,10 @@ A successful record creation transfers its pointer; a zero result leaves it with
 
 ## Calling a C shared library from Lepus
 
-One `#abi` directive per function:
+One `@Native` directive per function:
 
 ```lepus
-#abi("C", "./host.dll", "hostApply")
+@Native("C", "./host.dll", "hostApply")
 int64 hostApply(int64 fn(int64) function, int64 value);
 ```
 
@@ -88,7 +88,7 @@ The `--shared` product is a shared library whose loading and lifetime belong to 
 
 ## Synchronous callbacks
 
-Function-value parameters in `#abi` declarations use synchronous C adapter trampolines. The C library
+Function-value parameters in `@Native` declarations use synchronous C adapter trampolines. The C library
 receives a machine callback matching its actual prototype, while the adapter retains the Lepus capture
 environment and error channel. C API modules invoke runtime function values through `lepus_abi_invoke`,
 with explicit slot kinds and a checked return kind. A runtime handle is **not** a general machine
@@ -110,7 +110,7 @@ Design the interface explicitly with scalars, references or a buffer you manage 
   attach GDB — see [native debugging](43-native-debugging.md).
 - `--memory-size` sets the runtime heap budget; process boundaries and threads are in
   [capabilities](17-capabilities.md).
-- There is no runtime sandbox here: C code reached through `#abi` runs with the host's privileges, so the
+- There is no runtime sandbox here: C code reached through `@Native` runs with the host's privileges, so the
   interface design is the security boundary.
 
 See [toolchain](09-toolchain.md), [LLVM build compilation](38-build.md) and the

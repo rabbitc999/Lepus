@@ -71,13 +71,13 @@ void main() {
 
 `&&` and `||` are built-in short-circuit operators and **cannot be overloaded**. The diagnostic now says so directly instead of falling through to the generic "cannot find `Add` / `RightAdd`" message: short-circuiting must decide the left operand first, which does not fit the operator-overloading model of evaluating both operands and then calling a method.
 
-## Right-hand switches: `RightXxx` / `#NoRightXxx`
+## Right-hand switches: `RightXxx` / `@OperatorRight(Xxx)`
 
 Both commutativity and duality borrow the right operand as the receiver, so a type can state its intent:
 
 - Implement `RightAdd` and the right-hand side is yours: `5 + m` uses `rightAdd` only; if its parameter does not fit, that is an error and it no longer falls back to `Add`.
-- Write the compiler directive `#NoRightAdd` before the `struct` (`#NoRight` + the left interface name, no type argument) and the right-hand direction is forbidden outright: `5 + f` fails, while `f + 5` is unaffected.
-- `#NoRightXxx` wins over `RightXxx`, and an explicit right interface wins over commutativity inference.
+- Write the compile-time annotation `@OperatorRight(Add)` before the `struct` (no type argument) and the right-hand direction is forbidden outright: `5 + f` fails, while `f + 5` is unaffected.
+- `@OperatorRight(Xxx)` wins over `RightXxx`, and an explicit right interface wins over commutativity inference.
 
 ```lepus
 struct Money : Add<int64, int64>, RightAdd<int64, int64> {
@@ -85,7 +85,7 @@ struct Money : Add<int64, int64>, RightAdd<int64, int64> {
     int64 leftAdd(int64 other) { return self.cents + other; }    /* m + 5 */
     int64 rightAdd(int64 other) { return other - self.cents; }   /* 5 + m */
 };
-#NoRightAdd
+@OperatorRight(Add)
 struct Forbid : Add<int64, int64> {
     int64 v;
     int64 leftAdd(int64 other) { return self.v + other; }
@@ -108,7 +108,7 @@ void main() {
 Writing `5 + f` instead of `f + 5`:
 
 ```text
-lepus: 右向被编译器指令关闭：Forbid 声明了 #NoRightAdd，int64 + Forbid 不再推导；要去掉该指令，或改为实现 RightAdd<R,T>
+lepus: 右向被编译期注解关闭：Forbid 声明了 @OperatorRight(Add)，int64 + Forbid 不再推导；要去掉该注解，或改为实现 RightAdd<R,T>
 ```
 
 ## One operand pair, several result types
@@ -271,10 +271,10 @@ void main() {
 
 `T:value` uses only that argument's static type. A parameter without a source uses only the expected result type. Explicit types take priority. Inference does not evaluate arguments, insert conversions or switch sources; ordinary value arguments still evaluate once each after expansion, while explicit expr fragments follow their placements. `let x = $RESULT(42)` fails because no expected type is available. Macro value parameters, specialization, partial specialization and arbitrary compile-time function execution are outside this interface.
 
-`#res` explicitly selects the expected result type at the call site and can be combined with an argument source:
+`res` explicitly selects the expected result type at the call site and can be combined with an argument source:
 
 ```lepus
-$macro Example<T:#res, U:b>(a, b) -> {
+$macro Example<T:res, U:b>(a, b) -> {
     T left = cast<T>(a);
     U right = b;
     yield left + cast<T>(right);
@@ -364,7 +364,7 @@ $ANSWER(answer);
 void main(){Record record;record.value=answer();assert(record.value==42);}
 ```
 
-Item macros require explicit type arguments and categorized syntax parameters; runtime value and reference parameters are rejected. Type substitution applies to generated fields, parameters, and return types. Existing `<T:arg>` and `<T:#res>` inference remains available in expression macros. Public names come from ident arguments. Internal helper functions and types receive independent names on each invocation. Generated functions may overload, while duplicate signatures fail. Generated types and bodies pass ordinary name, type, borrow, and resource checks. Item macros cannot generate module declarations, imports, or new macro definitions. Recursive declaration expansion reports its origin chain.
+Item macros require explicit type arguments and categorized syntax parameters; runtime value and reference parameters are rejected. Type substitution applies to generated fields, parameters, and return types. Existing `<T:arg>` and `<T:res>` inference remains available in expression macros. Public names come from ident arguments. Internal helper functions and types receive independent names on each invocation. Generated functions may overload, while duplicate signatures fail. Generated types and bodies pass ordinary name, type, borrow, and resource checks. Item macros cannot generate module declarations, imports, or new macro definitions. Recursive declaration expansion reports its origin chain.
 
 See [declaration macro tests](../../tests/lepus_macro_declarations.py).
 

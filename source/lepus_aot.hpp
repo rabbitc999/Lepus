@@ -12,7 +12,7 @@ namespace lepus_build
 {
 
 /**
- * @brief 一个由 `#abi("C", "库", "符号")` 声明、要链接到外部 C 的函数。
+ * @brief 一个由 `@Native("C", "库", "符号")` 声明、要链接到外部 C 的函数。
  */
 struct ExternFunction
 {
@@ -105,7 +105,7 @@ struct Request
 int executeNative(const Options &options, const Memory::Vector<Memory::String> &arguments);
 
 /**
- * @brief 取当前编译单元里 `#abi("C", "库", "符号")` 声明的外部 C 函数。
+ * @brief 取当前编译单元里 `@Native("C", "库", "符号")` 声明的外部 C 函数。
  *
  * 由前端（`source/semantics/artifacts.cpp`）注入，提供函数声明表与 C ABI 类型映射；
  * BUILD 这边只消费结果，不反过来依赖前端，这样 `lepus_aot` 始终是个干净的独立模块。

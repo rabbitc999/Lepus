@@ -6,27 +6,27 @@
  * @param line 调用行。
  */
 void CheckLifetimeBorrowArguments(int callId, const Memory::String &symbol, const Memory::Vector<int> &arguments, std::size_t line);
-/* ---------- 显式生命周期契约：#borrow / #static ---------- */
+/* ---------- 显式生命周期契约：@Borrow / @StaticSource ---------- */
 /**
  * @brief 一个函数的显式生命周期契约。
  *
- * 标记 `#static(a)` 后 a 的来源按 'static 处理；`#borrow(out, [in...])` 声明
- * out 借用 in，`out` 写成 `#ret` 时约束函数的返回值，与 Rust 的 `fn f<'a>(x: &'a T) -> &'a T`
+ * 标记 `@StaticSource(a)` 后 a 的来源按 'static 处理；`@Borrow(out, [in...])` 声明
+ * out 借用 in，`out` 写成保留名 `ret` 时约束函数的返回值，与 Rust 的 `fn f<'a>(x: &'a T) -> &'a T`
  * 同形：调用点只按声明的那几个实参传播来源，不再保守取全部引用实参的最大值。
  */
 struct LifetimeContract
 {
     Memory::String name;                    ///< 函数名（调用点按它查询）。
-    Memory::Set<Memory::String> statics;    ///< `#static(...)` 声明的来源。
-    /** @brief `#borrow(out, [in...])`：out 名 → 来源名列表；`#ret` 单独存。 */
+    Memory::Set<Memory::String> statics;    ///< `@StaticSource(...)` 声明的来源。
+    /** @brief `@Borrow(out, [in...])`：out 名 → 来源名列表；保留名 `ret`（返回值）单独存。 */
     Memory::Map<Memory::String, Memory::Vector<Memory::String>> borrows;
-    Memory::Vector<Memory::String> retSources;  ///< `#borrow(#ret, ...)` 的来源名。
+    Memory::Vector<Memory::String> retSources;  ///< `@Borrow(ret, ...)` 的来源名。
     Memory::Set<Memory::String> retSourcesSet;  ///< 同上，供快速查询。
     Memory::Vector<int> retParams;              ///< 返回来源对应的形参下标，供调用点传播。
-    Memory::Vector<int> staticParams;           ///< `#static` 形参的下标，调用点要核对实参。
+    Memory::Vector<int> staticParams;           ///< `@StaticSource` 形参的下标，调用点要核对实参。
     int paramCount = 0;                         ///< 形参总数，调用点按实参个数挑重载。
     bool hasRet = false;
-    /** @brief `#borrow(#ret, ...)` 的来源里有不存在的名字；报过来源错就别再报返回错。 */
+    /** @brief `@Borrow(ret, ...)` 的来源里有不存在的名字；报过来源错就别再报返回错。 */
     bool retInvalid = false;
     std::size_t line = 0;
     /**
@@ -182,7 +182,7 @@ const Memory::Vector<int> *LifetimeStaticParams(const Memory::String &symbol, st
 }
 
 /**
- * @brief 核对调用点给 `#static` 形参的实参真是 'static 来源。
+ * @brief 核对调用点给 `@StaticSource` 形参的实参真是 'static 来源。
  *
  * 同一个调用节点可能被求值多次（先当语句、再当值），诊断只报一次。
  *
@@ -227,7 +227,7 @@ void CheckLifetimeStaticArguments(int callId, const Memory::String &symbol,
 /**
  * @brief 递归收集表达式里引用来源的根名字。
  *
- * 全局与 `#static` 来源统一记为 `$static`；新分配的引用记为 `$fresh`。
+ * 全局与 `@StaticSource` 来源统一记为 `$static`；新分配的引用记为 `$fresh`。
  * 没有契约的调用保守地取全部引用实参的来源，有契约的只取声明的那几个。
  *
  * @param id 表达式编号。
@@ -295,7 +295,7 @@ void CollectLifetimeOrigins(int id, Memory::Set<Memory::String> &names, int guar
 /**
  * @brief 拼出契约要求的来源清单文本，供诊断直接给出可抄的写法。
  * @param sources 来源名列表。
- * @return `#borrow(#ret, [a, b])` 形式的文本。
+ * @return `@Borrow(ret, [a, b])` 形式的文本。
  */
 Memory::String LifetimeSourceList(const Memory::Vector<Memory::String> &sources)
 {
@@ -308,14 +308,14 @@ Memory::String LifetimeSourceList(const Memory::Vector<Memory::String> &sources)
     return text + "]";
 }
 /**
- * @brief 拼出 `#borrow(out, [来源])` 形式的契约文本，供诊断直接给出可抄的写法。
- * @param target out 名；写成 `#ret` 时指返回值。
+ * @brief 拼出 `@Borrow(out, [来源])` 形式的契约文本，供诊断直接给出可抄的写法。
+ * @param target out 名；写成保留名 `ret` 时指返回值。
  * @param sources 来源名列表。
  * @return 可抄的契约文本。
  */
 Memory::String LifetimeContractText(const Memory::String &target, const Memory::Vector<Memory::String> &sources)
 {
-    return "#borrow(" + target + ", " + LifetimeSourceList(sources) + ")";
+    return "@Borrow(" + target + ", " + LifetimeSourceList(sources) + ")";
 }
 
 /**
@@ -350,7 +350,7 @@ void CheckLifetimeReturn(int value, std::size_t line)
     for (const auto &name : undeclared) all.push_back(name);
     LifetimeReport("[LEP1211] 返回值借用了未声明的来源 " + listed + "；请声明 " +
                        LifetimeContractText(lepus_lifetime::RetName(), all) +
-                       "，或把该来源标为 #static（它若是局部变量则不能返回）",
+                       "，或把该来源标为 @StaticSource（它若是局部变量则不能返回）",
                    line);
 }
 
@@ -409,7 +409,14 @@ void ValidateLifetimeNames(const LifetimeContract &contract)
     for (std::size_t index = 0; index < g_scope.size(); ++index)
         for (const auto &entry : g_scope[index]) home[entry.first] = index;
     /* 函数体的局部作用域此时已经出栈，那些名字在降级时逐个攒到了这里。 */
-    for (const auto &name : lepus_lifetime::g_localNames) home.insert({ name, 2u });
+    for (const auto &name : lepus_lifetime::g_localNames) home.insert({ name, 2u });
+    /* `ret` 在契约实参内是保留名（指返回值）：带契约的函数不能再用它作形参或局部变量。 */
+    if ((!contract.statics.empty() || !contract.borrows.empty() || !contract.retSources.empty()))
+    {
+        const auto reserved = home.find(lepus_lifetime::RetName());
+        if (reserved != home.end() && reserved->second >= 1u)
+            LifetimeReport("[LEP1214] ret 是 @Borrow 实参的保留名（指返回值），带契约的函数不能用它作形参或局部变量", contract.line);
+    }
     Memory::Vector<Memory::String> missing, localStatics;
     for (const auto &name : contract.statics)
     {
@@ -441,7 +448,7 @@ void ValidateLifetimeNames(const LifetimeContract &contract)
             if (!names.empty()) names += "、";
             names += name;
         }
-        LifetimeReport("[LEP1213] #static(" + names + ") 标的是局部变量；局部存储出块就没了，只有全局或形参才可能是 'static",
+        LifetimeReport("[LEP1213] @StaticSource(" + names + ") 标的是局部变量；局部存储出块就没了，只有全局或形参才可能是 'static",
                        contract.line);
     }
 }
@@ -461,18 +468,18 @@ LifetimeContract BuildLifetimeContract(int directives, const Memory::String &nam
     contract.name = name;
     contract.line = line;
     const auto list = N(directives);
-    /* 指令自己带位置时用指令的位置：契约写错该指向那行 #borrow / #static。 */
+    /* 指令自己带位置时用指令的位置：契约写错该指向那行 @Borrow / @StaticSource。 */
     if (list.sourceLine != 0u) contract.line = list.sourceLine;
     for (const int directiveId : list.kids)
     {
         const auto directive = N(directiveId);
-        if (directive.s == "#static")
+        if (directive.s == "@StaticSource")
         {
             for (const int nameId : directive.kids)
                 contract.statics.insert(g_names[static_cast<std::size_t>(nameId)]);
             continue;
         }
-        if (directive.s != "#borrow") continue;
+        if (directive.s != "@Borrow") continue;
         const Memory::String target = g_names[static_cast<std::size_t>(directive.i)];
         Memory::Vector<Memory::String> sources;
         for (const int sourceId : directive.kids)
@@ -515,7 +522,7 @@ void LoadLifetimeContract(int functionId, const Memory::String &name,
             if (params[i].source == source) { index = static_cast<int>(i); break; }
         if (index < 0)
         {
-            LifetimeReport("[LEP1210] #borrow(#ret, ...) 的来源 " + source + " 不是本函数的形参，返回值只能借用形参", line);
+            LifetimeReport("[LEP1210] @Borrow(ret, ...) 的来源 " + source + " 不是本函数的形参，返回值只能借用形参", line);
             contract.retInvalid = true;
             continue;
         }

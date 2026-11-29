@@ -2027,7 +2027,7 @@ ast::NodePtr StoreOwnedValueAt(const ast::NodePtr &address, int valueId,
                                const std::shared_ptr<MType> &type)
 {
     if (TypeNonCopyable(type) && valueId >= 0 && !IsFreshValue(valueId))
-        return Fail("不可复制的值禁止复制到字段或数组元素（实现 Closeable 或声明了 #NonCopyable），请显式 move"), Bad();
+        return Fail("不可复制的值禁止复制到字段或数组元素（实现 Closeable 或声明了 @MoveOnly），请显式 move"), Bad();
     if (IsRuntimeArray(type))
     {
         using ast::Node;
@@ -2234,10 +2234,10 @@ ast::NodePtr LowerArgumentValue(int id, const std::shared_ptr<MType> &type,
 {
     if (checkObjectBorrow) RecordObjectArgumentBorrow(id, type);
     if (OpcodeNonCopyable(type) && !IsFreshValue(id))
-        return Fail("#NonCopyable opcode 禁止按值复制实参，请显式移动或使用引用"), Bad();
+        return Fail("@MoveOnly opcode 禁止按值复制实参，请显式移动或使用引用"), Bad();
     if (OpcodeNonCopyable(type)) return TakeExpressionTempValue(LowerValueForType(id, type), type);
     if (HasNonCopyableValue(type) && !IsOwnedAggregateTemporary(id))
-        return Fail("不可复制的值不能按值复制传参（实现 Closeable 或声明了 #NonCopyable），请显式 move 或改用引用"), Bad();
+        return Fail("不可复制的值不能按值复制传参（实现 Closeable 或声明了 @MoveOnly），请显式 move 或改用引用"), Bad();
     if (IsImplicitConversionValue(id, type))
     {
         const auto converted = LowerValueForType(id, type);
@@ -2277,7 +2277,7 @@ ast::NodePtr LowerArgumentValue(int id, const MParam &param, bool checkObjectBor
             source = N(source).kids[0];
         if (const auto &value = N(source); value.kind == MNode::Call && !value.kids.empty() &&
             StandardCallName(N(value.kids[0])) == "__move")
-            return Fail("不能向 #CopyOnly 形参传入 move 实参：" + param.source), Bad();
+            return Fail("不能向 @CopyOnly 形参传入 move 实参：" + param.source), Bad();
         return LowerArgumentValue(id, param.type, checkObjectBorrow);
     }
     const bool aggregate = param.type->kind == MType::Struct;
@@ -2290,7 +2290,7 @@ ast::NodePtr LowerArgumentValue(int id, const MParam &param, bool checkObjectBor
                                        ((arg.kind == MNode::Bin || arg.kind == MNode::Un) &&
                                         RawExprType(id)->kind != MType::Ptr && arg.s != "*");
     if (!owned)
-        return Fail("传入 #MoveOnly 形参需要显式 move 或拥有型临时值：" + param.source), Bad();
+        return Fail("传入 @MoveOnly 形参需要显式 move 或拥有型临时值：" + param.source), Bad();
     if (checkObjectBorrow) RecordObjectArgumentBorrow(id, param.type);
     const auto value = LowerValueForType(id, param.type);
     return aggregate ? OwnedAggregateTemp(value, param.type) : value;

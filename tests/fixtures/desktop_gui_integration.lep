@@ -1,7 +1,7 @@
 import std::gui;
-#abi("C", "./lepus_desktop.dll", "lepus_gui_test_input")
+@Native("C", "./lepus_desktop.dll", "lepus_gui_test_input")
 bool inject(int32 kind, int32 a, int32 b);
-#abi("C", "./lepus_desktop.dll", "lepus_gui_test_character")
+@Native("C", "./lepus_desktop.dll", "lepus_gui_test_character")
 bool character(int32 codepoint);
 void main() {
  assert(std::gui::controlCount() == 34);

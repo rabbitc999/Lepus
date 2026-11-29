@@ -271,8 +271,8 @@ struct MNode
     int controlTarget = -1;                             ///< 降级时解析的控制出口语法身份，不持久化到标准库解析单元。
     std::shared_ptr<const lepus_macro::MetadataValue> compileMetadata;  ///< 编译期元数据的不可变快照，不写入标准库解析单元。
     Memory::Vector<int> annotations;                    ///< 附着于本声明的注解使用节点。
-    Memory::Vector<Memory::String> noReplace;           ///< 编译器指令关闭自动推导的运算符接口名（`#NoAddReplace` → `Add`）。
-    Memory::Vector<Memory::String> noRight;             ///< 编译器指令关闭右向推导的运算符接口名（`#NoRightAdd` → `Add`）。
+    Memory::Vector<Memory::String> noReplace;           ///< 编译期注解关闭自动推导的运算符接口名（`@OperatorDerive(Add)` → `Add`）。
+    Memory::Vector<Memory::String> noRight;             ///< 编译期注解关闭右向推导的运算符接口名（`@OperatorRight(Add)` → `Add`）。
     Memory::Vector<MAnnotationValue> annotationValues;  ///< 按参数声明顺序归一后的常量。
     Memory::String s, s2;
     Memory::String abiLibrary;
@@ -293,7 +293,7 @@ struct MNode
     bool reflectionBridge = false;      ///< 标记编译器生成的反射桥接节点。
     bool formattedOutputBridge = false; ///< 仅标准错误流归一化生成的调用可访问对应私有入口。
     bool generatedDeclaration = false;  ///< 由编译器自身的派生模板生成，允许内部辅助符号。
-    bool nonCopyable = false;           ///< 禁用值复制：`#NonCopyable opcode`，或实现 Closeable 的结构体自动获得。
+    bool nonCopyable = false;           ///< 禁用值复制：`@MoveOnly opcode`，或实现 Closeable 的结构体自动获得。
     MParameterPassing parameterPassing = MParameterPassing::Default;  ///< 具名函数的按值传参约定。
     long long i = 0;
     double d = 0.0;
@@ -859,6 +859,7 @@ int M_Constructor(int nameId, int params, int body);
 int M_OperatorDef(int resultType, int nameId, int opName, int params, int body);
 int M_Func(int resultType, int nameId, int params, int body);
 int M_LifetimeRet();
+int M_LifetimeTarget(int nameId);
 int M_BorrowDirective(int target, int sources);
 int M_LifetimeStatic(int names);
 int M_LifetimeContract(int directives, int function);
@@ -977,15 +978,15 @@ int M_OpcodeMethod(int operation, int symbol);
  */
 int M_NonCopyableOpcode(int declaration);
 /**
- * @brief 记录一条编译器指令（`#No<接口>Replace` / `#NoRight<接口>`）。
- * @param interface 指令词法文本的名字编号。
- * @param declaration 目标结构体声明。
- * @return 带指令元数据的声明节点编号。
+ * @brief 记录一条编译期注解（`@OperatorDerive(接口)` 或 `@OperatorRight(接口)`）。
+ * @param interface 接口名的名字池编号。
+ * @param kind 1 = 关掉全部自动推导，2 = 只关右向推导。
+ * @return 指令节点编号。
  */
-int M_OperatorSwitch(int interface, int declaration);
+int M_OperatorSwitchDirective(int interface, int kind);
 /**
- * @brief 把一串编译器指令依次挂到同一个结构体声明上。
- * @param switches `NO_REPLACE` / `NO_RIGHT` 词法值组成的列表。
+ * @brief 把一串编译期注解依次挂到同一个结构体声明上。
+ * @param switches `M_OperatorSwitchDirective` 建立的指令节点列表。
  * @param declaration 目标结构体声明。
  * @return 带全部指令元数据的声明节点编号。
  */

@@ -14,7 +14,7 @@ def main():
 opcode First { new = __std_bint_from_int; drop = __std_bint_drop; copy = __std_bint_copy; };
 opcode Second { new = __std_bint_from_int; drop = __std_bint_drop; copy = __std_bint_copy; };
 '''
-    unique = '#NonCopyable\nopcode Unique { new = __std_bint_from_int; drop = __std_bint_drop; };\n'
+    unique = '@MoveOnly\nopcode Unique { new = __std_bint_from_int; drop = __std_bint_drop; };\n'
     cases = [
         ('one', declarations + 'struct One { First value; int64 count; bool ready; };', None),
         ('nested', declarations + 'struct Left { First value; }; struct Right { Second value; }; struct Pair { Left left; Right right; };', None),
@@ -46,7 +46,7 @@ opcode Second { new = __std_bint_from_int; drop = __std_bint_drop; copy = __std_
         ('noncopyable_copy', unique + 'Unique original; Unique copied = original;', '禁止复制初始化或赋值'),
         ('noncopyable_return', unique + 'Unique borrowed(Unique const& value) { return value; }', '禁止复制返回借用值'),
         ('noncopyable_aggregate', unique + 'struct Box { Unique value; }; Box original; Box copied = original;', '不可复制的值禁止复制：'),
-        ('noncopyable_member_fields', '#NonCopyable opcode Unique {new=__std_bint_from_int;drop=__std_bint_drop;int64 count;String label;}; Unique original; Unique copied=original;', '不可复制的值禁止复制：'),
+        ('noncopyable_member_fields', '@MoveOnly opcode Unique {new=__std_bint_from_int;drop=__std_bint_drop;int64 count;String label;}; Unique original; Unique copied=original;', '不可复制的值禁止复制：'),
     ]
     with tempfile.TemporaryDirectory(prefix='lepus-opcode-') as directory:
         for name, source, diagnostic in cases:

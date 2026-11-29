@@ -1,7 +1,7 @@
 module std::xml;
 import std::json;
 
-#abi("C", "./@LIBRARY@", "lepus_xml_parse")
+@Native("C", "./@LIBRARY@", "lepus_xml_parse")
 String __parse_xml(String text, int64 length) ["lepus_xml_free"];
 
 /** An XML element with ordered mixed content. */

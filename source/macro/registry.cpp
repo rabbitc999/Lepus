@@ -385,7 +385,7 @@ int Registry::instantiate(int call, std::string &error,
         {
             const auto &generic = nodes_[generics[index]];
             const auto source = std::string(generic.s2.data(), generic.s2.size());
-            const bool resultSource = source.empty() || source == "#res";
+            const bool resultSource = source.empty() || source == "res";
             if (!resultSource && !inputs.count(source))
             {
                 nodes_.resize(start);

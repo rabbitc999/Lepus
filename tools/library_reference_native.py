@@ -27,7 +27,7 @@ def native_inventory():
         source = path.read_text(encoding='utf-8')
         if module == 'std::gui':
             source = render_gui_module(source, '@lepus/desktop')
-        source = re.sub(r'^#abi\([^\n]*\)', '', source, flags=re.M)
+        source = re.sub(r'^@Native\([^\n]*\)', '', source, flags=re.M)
         data[module] = declarations(path, source, 0, ROOT)
     return data
 

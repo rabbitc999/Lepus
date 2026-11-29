@@ -727,11 +727,11 @@ std::shared_ptr<MType> NumericResult(const std::shared_ptr<MType> &left,
 }
 
 /**
- * @brief 操作数类型是否用 `#No<接口>Replace` 关掉了这个接口的自动推导（定义见下）。
+ * @brief 操作数类型是否用 `@OperatorDerive(接口)` 关掉了这个接口的自动推导（定义见下）。
  */
 bool OperatorReplaceForbidden(const std::shared_ptr<MType> &receiver, const MOperatorInterfaceSpec &spec);
 /**
- * @brief 找出挡住自动推导的编译器指令（定义见下）。
+ * @brief 找出挡住自动推导的编译期注解（定义见下）。
  */
 Memory::String OperatorReplaceBlocker(const MOperatorInterfaceSpec &spec,
                                       const std::shared_ptr<MType> &left,
@@ -759,7 +759,7 @@ bool FailNoOverload(const Memory::String &op, const std::shared_ptr<MType> &left
          * 会以为是漏写了左接口。 */
         const MOperatorRightDirection direction = RightDirectionOf(*spec, right);
         if (direction == MOperatorRightDirection::Forbidden)
-            return Fail("右向被编译器指令关闭：" + Describe(right) + " 声明了 #NoRight" + spec->leftInterface + "，" + Describe(left) + " " + op + " " + Describe(right) + " 不再推导；要去掉该指令，或改为实现 " + spec->rightInterface + "<R,T>");
+            return Fail("右向被编译期注解关闭：" + Describe(right) + " 声明了 @OperatorRight(" + spec->leftInterface + ")，" + Describe(left) + " " + op + " " + Describe(right) + " 不再推导；要去掉该注解，或改为实现 " + spec->rightInterface + "<R,T>");
         if (direction == MOperatorRightDirection::ExplicitRight)
             return Fail("右向归 " + Describe(right) + " 自己实现：它声明了 " + spec->rightInterface + "，" + Describe(left) + " " + op + " " + Describe(right) + " 对不上它的形参，不再借用 " + spec->leftInterface + " 兜底（改成能接住左操作数的形参，或写成显式强转）");
         /* 编译器指令把推导关掉时，报错要指出是哪一条 —— 否则用户会以为自己漏写了接口。 */
@@ -778,14 +778,14 @@ bool FailNoOverload(const Memory::String &op, const std::shared_ptr<MType> &left
 }
 
 /**
- * @brief 操作数类型是否用编译器指令 `#No<接口>Replace` 关掉了这个接口的自动推导。
+ * @brief 操作数类型是否用编译期注解 `@OperatorDerive(接口)` 关掉了这个接口的自动推导。
  *
- * 指令挂在**接收者**身上：换边时接收者是右操作数，只取反的对偶推导接收者是左操作数。
- * `#NoRight<接口>` 那条只关右向，由 {@link RightDirectionOf} 处理。
+ * 注解挂在**接收者**身上：换边时接收者是右操作数，只取反的对偶推导接收者是左操作数。
+ * `@OperatorRight(接口)` 那条只关右向，由 {@link RightDirectionOf} 处理。
  *
  * @param receiver 即将被当作 `this` 的操作数类型。
  * @param spec 本次推导要调用的运算符接口。
- * @return 该类型的这条指令存在时返回 true。
+ * @return 该类型的这条注解存在时返回 true。
  */
 bool OperatorReplaceForbidden(const std::shared_ptr<MType> &receiver, const MOperatorInterfaceSpec &spec)
 {
@@ -795,24 +795,24 @@ bool OperatorReplaceForbidden(const std::shared_ptr<MType> &receiver, const MOpe
 }
 
 /**
- * @brief 找出挡住"写出来的这个运算符"自动推导的那条编译器指令。
+ * @brief 找出挡住"写出来的这个运算符"自动推导的那条编译期注解。
  * @param spec 写出来的运算符对应的接口规则。
  * @param left 左操作数类型。
  * @param right 右操作数类型。
- * @return 指令文本（如 `#NoAddReplace`）；没有指令挡路时返回空串。
+ * @return 注解文本（如 `@OperatorDerive(Add)`）；没有注解挡路时返回空串。
  */
 Memory::String OperatorReplaceBlocker(const MOperatorInterfaceSpec &spec,
                                       const std::shared_ptr<MType> &left,
                                       const std::shared_ptr<MType> &right)
 {
     if (spec.symmetric && OperatorReplaceForbidden(right, spec))
-        return "#No" + Memory::String(spec.leftInterface) + "Replace";
+        return "@OperatorDerive(" + Memory::String(spec.leftInterface) + ")";
     for (const MOperatorDerivation &derivation : OperatorDerivations())
     {
         if (derivation.op != spec.op) continue;
         const MOperatorInterfaceSpec *via = BinaryOperatorSpec(derivation.via);
         if (via != nullptr && OperatorReplaceForbidden(derivation.swap ? right : left, *via))
-            return "#No" + Memory::String(via->leftInterface) + "Replace";
+            return "@OperatorDerive(" + Memory::String(via->leftInterface) + ")";
     }
     return Memory::String();
 }
@@ -935,8 +935,8 @@ bool FindOperator(const Memory::String &op, const std::shared_ptr<MType> &left,
     const Outcome direct = search(op, false, false);
     if (direct == Outcome::Found) return true;
     if (direct == Outcome::Ambiguous) return false;
-    /* 右操作数那侧自己表了态就不再兜底：`RightXxx` 表示右向归它，`#NoRightXxx` 表示禁止。
-     * 判定的是**用户写出来的这个运算符** —— `5 > a` 看 `#NoRightGreater` / `RightGreater`，
+    /* 右操作数那侧自己表了态就不再兜底：`RightXxx` 表示右向归它，`@OperatorRight(Xxx)` 表示禁止。
+     * 判定的是**用户写出来的这个运算符** —— `5 > a` 看 `@OperatorRight(Greater)` / `RightGreater`，
      * 不管这条推导最终借的是哪个运算符的声明。 */
     const MOperatorInterfaceSpec *binary = BinaryOperatorSpec(op);
     const bool rightDirectionOpen = binary == nullptr || RightDirectionOf(*binary, right) == MOperatorRightDirection::Open;

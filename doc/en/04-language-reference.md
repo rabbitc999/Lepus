@@ -145,7 +145,7 @@ let inferred = LIMIT;      // inferred type
 Place `export` before a function definition to expose it to native callers:
 
 ```lepus
-#export("f_add")
+@Export("f_add")
 int64 add(int64 left, int64 right)
 {
     return left + right;
@@ -320,13 +320,13 @@ A generic struct’s `create` entry can infer the owner’s type arguments from 
 
 ## Passing conventions for value parameters
 
-Prefix a parameter type in an ordinary named top-level function with `#MoveOnly` or `#CopyOnly`. Each directive applies to one value parameter.
+Prefix a parameter type in an ordinary named top-level function with `@MoveOnly` or `@CopyOnly`. Each directive applies to one value parameter.
 
 ```lepus
 struct Entry { String name; };
 
-void consume(#MoveOnly Entry value) { println("{}", value.name); }
-void inspect(#CopyOnly Entry value) { println("{}", value.name); }
+void consume(@MoveOnly Entry value) { println("{}", value.name); }
+void inspect(@CopyOnly Entry value) { println("{}", value.name); }
 
 void main() {
     Entry entry;
@@ -336,7 +336,7 @@ void main() {
 }
 ```
 
-`#MoveOnly` accepts aggregates with concrete layouts and primitive scalars. Use `move` for an existing value, or pass an owned temporary directly. `#CopyOnly` requires a copyable type, uses ordinary pass-by-value copying, and rejects a direct `move` argument. These parameters are required, and functions that declare them must be called directly. Declare reference parameters with `const&` or `mut&`.
+`@MoveOnly` accepts aggregates with concrete layouts and primitive scalars. Use `move` for an existing value, or pass an owned temporary directly. `@CopyOnly` requires a copyable type, uses ordinary pass-by-value copying, and rejects a direct `move` argument. These parameters are required, and functions that declare them must be called directly. Declare reference parameters with `const&` or `mut&`.
 
 ## 5. Operators
 
@@ -402,16 +402,16 @@ interfaces** such as `RightAdd` (method `rightAdd`). Type arguments are written
   - **`RightAdd` declared**: the right direction is yours; `5 + a` only uses `rightAdd`, and if
     its parameter cannot take the left operand it is an error — it does **not** fall back to
     borrowing `Add`;
-  - **compiler directive `#NoRightAdd`**: explicitly forbidden; `5 + a` is an error. It is
-    written before the `struct` and named `#NoRight` + the left interface name
-    (`#NoRightAdd`, `#NoRightLess`, …), with no type arguments and no inheritance-list entry;
-    the left direction `a + 5` is unaffected. `#NoRightXxx` wins over `RightXxx`.
-- **Turning derivation off**: `#NoAddReplace` before the `struct` removes **every** automatic
+  - **compile-time annotation `@OperatorRight(Add)`**: explicitly forbidden; `5 + a` is an error. It is
+    written before the `struct` as `@OperatorRight(interface name)`
+    (`@OperatorRight(Add)`, `@OperatorRight(Less)`, …), with no type arguments and no inheritance-list entry;
+    the left direction `a + 5` is unaffected. `@OperatorRight(Xxx)` wins over `RightXxx`.
+- **Turning derivation off**: `@OperatorDerive(Add)` before the `struct` removes **every** automatic
   derivation for that interface — `5 + a` no longer swaps and `a >= 5` is no longer negated
-  from `Less`. The name is `#No` + interface + `Replace` (`#NoLessReplace`,
-  `#NoMultiplyReplace`, …) and several may be written in a row. The interface must be one the
+  from `Less`. The name is `#No` + interface + `Replace` (`@OperatorDerive(Less)`,
+  `@OperatorDerive(Multiply)`, …) and several may be written in a row. The interface must be one the
   type really implements and one that has derivation to cancel, otherwise it is an error.
-  Direct calls are untouched, and `#NoRightAdd` only closes the right-hand direction.
+  Direct calls are untouched, and `@OperatorRight(Add)` only closes the right-hand direction.
 - **Evaluation order**: swapping changes only which operand is the receiver, not when they are
   evaluated — still left to right (`bump() + makeA()` runs `bump()` first, then `makeA()`).
 - **Same operand pair, different result types**: one type may implement both `Add<int64,int64>`
@@ -573,7 +573,7 @@ void main() {
 
 This supplies `Fail(...)`, `Value(...)` or `Ok(...)` as appropriate, also for custom enums. An expression already having the target enum type passes through unchanged. Exact payload types win, followed by compatible references, interfaces and ordinary implicit conversions. Universal String formatting ranks last, so an error object assigned to `Result<String, Error>` selects Fail. Equal best matches are rejected: `Result<String, String> result = "ambiguous";` needs an explicit Ok or Fail. Zero-payload and multiple-payload variants do not participate. Recursive enum conversion cycles are not expanded.
 
-The target enum and its generic arguments must already be known; wrapping does not replace generic inference or relax narrowing, moves, reference origins or `#borrow`. Resources still require explicit move where applicable, and local references cannot escape through a wrapper. An unconstrained let expression does not guess an outer enum. Explicit constructors remain useful for intentional success/failure selection, ambiguity and nested layers. See the [runnable payload wrapping example](../../example/samples/enum_payload_wrapping.lep).
+The target enum and its generic arguments must already be known; wrapping does not replace generic inference or relax narrowing, moves, reference origins or `@Borrow`. Resources still require explicit move where applicable, and local references cannot escape through a wrapper. An unconstrained let expression does not guess an outer enum. Explicit constructors remain useful for intentional success/failure selection, ambiguity and nested layers. See the [runnable payload wrapping example](../../example/samples/enum_payload_wrapping.lep).
 
 
 ## 8. Interfaces and runtime polymorphism
@@ -763,7 +763,7 @@ void main() {
 
 `Copy<T>` declares `T copy();`, returning an independent value. For example: `struct Packet: Copy<Packet> { String text; Packet copy() { return self; } };`. Returning `self` follows existing value semantics: strings, owning fields and arrays are copied independently; reference fields remain borrowed and retain their lifetime limits. `DynamicArray<T>` implements `Copy<DynamicArray<T>>` and preserves length and capacity in the copy.
 
-Generic code may use `T duplicate<T: Copy<T>>(T const& value) { return value.copy(); }`; interface references can dispatch `copy()` too. An explicit interface declaration is required; a same-named method alone does not satisfy the constraint. This interface does not change assignment or value parameters, is not an implicit-copy eligibility marker, and does not override `#NonCopyable` or `Closeable` restrictions. `Copy<T>` and `#NonCopyable` are mutually exclusive, including inherited interfaces and host `impl` declarations. `Closeable` types receive the noncopyable flag automatically and cannot implement `Copy<T>`, even if the method would return a fresh object. Existing `Clone<T>::clone()` behavior remains available.
+Generic code may use `T duplicate<T: Copy<T>>(T const& value) { return value.copy(); }`; interface references can dispatch `copy()` too. An explicit interface declaration is required; a same-named method alone does not satisfy the constraint. This interface does not change assignment or value parameters, is not an implicit-copy eligibility marker, and does not override `@MoveOnly` or `Closeable` restrictions. `Copy<T>` and `@MoveOnly` are mutually exclusive, including inherited interfaces and host `impl` declarations. `Closeable` types receive the noncopyable flag automatically and cannot implement `Copy<T>`, even if the method would return a fresh object. Existing `Clone<T>::clone()` behavior remains available.
 
 ## 12. Modules and imports
 
@@ -823,7 +823,7 @@ void main() {
 
 Use `$macro NAME(...) -> category { ... }` for an explicit result or `$macro NAME(...) -> { ... }` for the implicit result rules. `item` and `member` require an explicit category. Braced controls include `$if (condition) { ... }` and `$for (variable in source) { ... }`.
 
-`<T:a>` infers from the argument's static type; `<T:#res>` (or the compatible `<T>` form) infers from the expected result type. Explicit types take priority. Square, round and curly groups match strictly in order. `...rest` / `..rest` capture a variadic tail, traversed by `$for`. `$match (x is ident) { ... } $else { ... }` classifies complete syntax in source order, with the categories `expr`, `ident`, `type`, `block`, `stmt` and `pattern`; `$if (x is category && condition)` reuses the same classification inside compile-time conditions. `$regex (x is "pattern")` uses complete ECMAScript matching of original text. Unselected output is excluded from final semantic checks.
+`<T:a>` infers from the argument's static type; `<T:res>` (or the compatible `<T>` form) infers from the expected result type. Explicit types take priority. Square, round and curly groups match strictly in order. `...rest` / `..rest` capture a variadic tail, traversed by `$for`. `$match (x is ident) { ... } $else { ... }` classifies complete syntax in source order, with the categories `expr`, `ident`, `type`, `block`, `stmt` and `pattern`; `$if (x is category && condition)` reuses the same classification inside compile-time conditions. `$regex (x is "pattern")` uses complete ECMAScript matching of original text. Unselected output is excluded from final semantic checks.
 
 Fixed parameters and variadic tails support value, expr, ident, type, stmt, block and pattern categories. Value arguments evaluate once in source order and mutations affect their copies. Expression fragments execute at their placements, possibly repeatedly or never. References use value: `&n` is read-only and `mut &n` writes the source. Explicit results use `-> expr`, `-> stmt`, `-> item` or `-> member` for expressions, statements, module declarations and type members. `$fields<T>()`, `$member`, `$for`, `$if` and compile-time diagnostics generate operations over concrete struct fields. See the [macro tutorial](../book/en/22-macros.md).
 
@@ -850,7 +850,7 @@ Full examples: [`example/reflection/`](../../example/reflection/) (`annotations.
 
 ---
 
-## 16. The C boundary: compiler directives and raw storage
+## 16. The C boundary: compile-time annotations and raw storage
 
 `opcode` declares an opaque object owned by ABI or C++ glue:
 
@@ -861,7 +861,7 @@ opcode Number {
     copy = copyNumber;
 };
 
-#NonCopyable
+@MoveOnly
 opcode FileHandle {
     new = openFile;
     drop = closeFile;
@@ -871,7 +871,7 @@ opcode FileHandle {
 A `struct` may declare any number of fields of `opcode` types. Each field maintains its own value and lifecycle.
 
 Both `new` and `drop` bindings are required. Copyable types also require a `copy`
-binding that creates an independent host record. `#NonCopyable` omits `copy` and
+binding that creates an independent host record. `@MoveOnly` omits `copy` and
 prohibits copying during initialization, assignment, value arguments and value
 returns. It still supports ownership transfer with `T target = move source;`,
 including explicit `move value` in value arguments and returns. This applies to
@@ -895,15 +895,15 @@ Strings and arrays retain their value semantics.
 all five with the same `Kind` enumerator. Lowercase `string` is not a type alias for `String`.
 
 ```lepus
-#abi("C", "./native.dll", "c_function")
+@Native("C", "./native.dll", "c_function")
 int64 c_function(int64 x);
 ```
 
-An `#abi` directive imports C ABI functions from a library. The path resolves relative to the declaring source file, and the library must sit next to the artifact.
+An `@Native` directive imports C ABI functions from a library. The path resolves relative to the declaring source file, and the library must sit next to the artifact.
 Type mapping, nullable references and glue bindings: see
 [Host integration and C ABI](08-host-integration.md).
 
-`#abi("C", "library", "native_symbol")` applies to one imported function declaration. `#export("native_symbol")` applies to a function implementation; `build --shared --out` selects the output library. Exports marshal scalars and resource-free value structures using the target C ABI and emit accurate C declarations.
+`@Native("C", "library", "native_symbol")` applies to one imported function declaration. `@Export("native_symbol")` applies to a function implementation; `build --shared --out` selects the output library. Exports marshal scalars and resource-free value structures using the target C ABI and emit accurate C declarations.
 
 `unsafe { ... }` grants raw-operation permission to the current block. An `unsafe T f(...)` declaration is a contract for callers. Unsafe operations in its body also require an explicit block. Closures are checked independently, and macro arguments retain the permissions of their call site. Ordinary array, reference and arithmetic checks remain active.
 
@@ -1189,8 +1189,8 @@ Statements accept `int64 add(int64 x) { return x + 1; }` and a local function bi
 
 A `-> member` macro can add an interface to its host struct or enum with `$implement Interface;`. The interface can use the macro’s concrete type arguments, and the ordinary interface checker validates the generated methods. See [declaration macros](29-declaration-sugars.md).
 
-## Lifetime contracts `#borrow` / `#static`
+## Lifetime contracts `@Borrow` / `@StaticSource`
 
-Lifetime contracts can be written in a row before a function declaration to state explicitly who borrows from whom. `#borrow(out, in)` means `out` borrows from `in`; the list form `#borrow(out, [in1, in2, in3])` means it borrows from each of them. `#ret` denotes the return value, so `#borrow(#ret, [a, b])` is the same shape as Rust's `fn f<'a, 'b>(a: &'a T, b: &'b T) -> &'a T` — a call site propagates origins only through the declared arguments. `#static(a)` declares that `a` has a `'static` origin, letting it be returned across functions and stored for the long term. Names must be parameters or locals of the same function, and sources of `#ret` must be parameters. See [declaration sugar rules](29-declaration-sugars.md).
+Lifetime contracts can be written in a row before a function declaration to state explicitly who borrows from whom. `@Borrow(out, in)` means `out` borrows from `in`; the list form `@Borrow(out, [in1, in2, in3])` means it borrows from each of them. 保留名 `ret` denotes the return value, so `@Borrow(ret, [a, b])` is the same shape as Rust's `fn f<'a, 'b>(a: &'a T, b: &'b T) -> &'a T` — a call site propagates origins only through the declared arguments. `@StaticSource(a)` declares that `a` has a `'static` origin, letting it be returned across functions and stored for the long term. Names must be parameters or locals of the same function, and sources of 保留名 `ret` must be parameters. See [declaration sugar rules](29-declaration-sugars.md).
 
 `new[n]` uses runtime heap allocation. `new T` allocates an object; `new T(args)` constructs it. Owning values are cleaned up at scope exit; allocated references use `.drop()`. The former `heap T` and `heap T(args)` allocation forms are removed; `heap` is an ordinary identifier.

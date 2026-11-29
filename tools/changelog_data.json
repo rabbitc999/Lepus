@@ -4,6 +4,7 @@
    "version": "1.0.0",
    "title": "Lepus 首个正式版本",
    "entries": [
+    "编译器指令统一为编译期注解：`#borrow`/`#static`/`#ret` 改为 `@Borrow`/`@StaticSource`（返回值目标用保留名 `ret`），`#No<接口>Replace`/`#NoRight<接口>` 改为 `@OperatorDerive(接口)`/`@OperatorRight(接口)`，`#NonCopyable` 改为 `@MoveOnly`，形参 `#MoveOnly`/`#CopyOnly` 改为 `@MoveOnly`/`@CopyOnly`，`#abi`/`#export` 改为 `@Native`/`@Export`，宏泛型结果来源 `T:#res` 改为 `T:res`（`res` 在宏定义内为保留名）。旧 `#` 指令语法不再支持；原生 LSP 与 Python LSP 提供编译期注解补全，VS Code 高亮同步更新。",
     "修复 VS Code 首次打开时的语义着色刷新，完善模块限定宏的着色、补全和悬停，并同步构建目标选择与书稿。",
     "扩展 Linux 交叉编译目标至 i686、ARMv7 硬浮点、RV32GC、RV64GC、MIPS32 小端和 MIPS64 小端，同步运行时 SDK、目标汇编、原生对象校验和 VS Code 目标选择。",
     "原生 LSP 新增代码块折叠，VSCode 同时支持嵌套花括号与宏指令块折叠。",

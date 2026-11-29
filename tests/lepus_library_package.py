@@ -59,7 +59,7 @@ def main():
     args=parser.parse_args();compiler=args.lepus.resolve()
     with tempfile.TemporaryDirectory(prefix='library-package-') as folder:
         work=Path(folder);assets=work/'assets = 中文 &';assets.mkdir()
-        interface=assets/'public.lep';interface.write_text('module example::math;\n#abi("C","@link","add") int64 add(int64 a,int64 b);\n',encoding='utf-8')
+        interface=assets/'public.lep';interface.write_text('module example::math;\n@Native("C","@link","add") int64 add(int64 a,int64 b);\n',encoding='utf-8')
         license_file=assets/'LICENSE.txt';license_file.write_text('Example library license\n',encoding='utf-8')
         targets={};archives={}
         for target in ['windows-x64','linux-x64','linux-arm64']:

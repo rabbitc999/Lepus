@@ -1,2 +1,2 @@
-#borrow(#ret,a)
+@Borrow(ret,a)
 int64 mut& f(int64 a){return &a;}void main(){}

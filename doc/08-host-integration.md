@@ -16,7 +16,7 @@ Lepus 普通执行从语义检查后的 AST 直接生成 LLVM IR，再经 LLVM O
 
 `lepus_abi_registry_register` 原子登记整模块。名称会复制，入口代码仍须存活；重名、稳定符号冲突或任何分配失败都不会留下部分入口，也不复制已有回调状态。拥有的 C 函数表使用宿主堆，不借用登记时的语言临时 arena。`lepus_abi_registry_seal` 封存同一张运行时表，C 和私有实现的注册／移除路径都遵循封存状态。封存后可并发查询，入口自身的共享状态仍按其线程约定处理。
 
-`lepus_abi_registry_call` 检查实参数量、数组、类别和返回值，恢复输入帧并在失败时清空部分输出；`lepus_abi_registry_resolve` 只返回直接 C 入口。实参按整数或 double 位模式编码，带状态的 `lepus_abi_argument_integer`／`lepus_abi_argument_real` 拒绝类别不符，入口应在读取失败后返回。纯标量例子允许 `frame.runtime` 为空；访问语言堆、记录或函数值需要运行时提供的上下文，不能自行构造不透明句柄。`#abi` 外部调用继续按其真实 C 原型封送，并不自动接收这个内部调用帧。
+`lepus_abi_registry_call` 检查实参数量、数组、类别和返回值，恢复输入帧并在失败时清空部分输出；`lepus_abi_registry_resolve` 只返回直接 C 入口。实参按整数或 double 位模式编码，带状态的 `lepus_abi_argument_integer`／`lepus_abi_argument_real` 拒绝类别不符，入口应在读取失败后返回。纯标量例子允许 `frame.runtime` 为空；访问语言堆、记录或函数值需要运行时提供的上下文，不能自行构造不透明句柄。`@Native` 外部调用继续按其真实 C 原型封送，并不自动接收这个内部调用帧。
 
 `lepus_abi_read`／`lepus_abi_write` 访问受检查的逻辑地址；它们检查范围与存活，不产生新的类型化所有权。`lepus_abi_string` 创建拥有的 String，未转交语言调用方时用 `lepus_abi_string_release` 成对释放描述符与缓冲区。`lepus_abi_bytes` 同时识别长度头和容量描述符，借用视图只有效到下一次可能分配、扩容、释放或重入之前；需要保留时先复制。原始块由 `temporary` 创建，可用 `temporary_release` 提前释放。
 
@@ -33,10 +33,10 @@ Lepus 普通执行从语义检查后的 AST 直接生成 LLVM IR，再经 LLVM O
 
 ## 从 Lepus 调用 C 动态库
 
-每个函数一条 `#abi` 指令：
+每个函数一条 `@Native` 指令：
 
 ```lepus
-#abi("C", "./host.dll", "hostApply")
+@Native("C", "./host.dll", "hostApply")
 int64 hostApply(int64 fn(int64) function, int64 value);
 ```
 
@@ -84,7 +84,7 @@ int64_t f_add(int64_t p0, int64_t p1);
 
 ## 同步回调
 
-`#abi` 的函数值参数由适配器连接到同步 C 跳板，C 库调用的是与其真实原型匹配的机器回调；适配器保留
+`@Native` 的函数值参数由适配器连接到同步 C 跳板，C 库调用的是与其真实原型匹配的机器回调；适配器保留
 Lepus 函数值的捕获环境和错误通道。C API 模块调用运行时函数值时使用 `lepus_abi_invoke`，显式提供槽类别并
 检查返回类别。运行时函数句柄**不是**通用机器函数指针，不得通过强转跳过适配器。
 
@@ -98,7 +98,7 @@ Lepus 函数值的捕获环境和错误通道。C API 模块调用运行时函�
 
 - 调试构建用 `--debug` 保留原生符号与源码行、降低优化级别，配合 GDB 使用，见[原生调试](43-native-debugging.md)。
 - `--memory-size` 决定运行时堆容量；子进程边界与线程见[运行边界](17-capabilities.md)。
-- 原生产物与宿主共享进程权限：`#abi` 调进来的 C 代码与宿主同权限运行，边界安全由接口设计负责。
+- 原生产物与宿主共享进程权限：`@Native` 调进来的 C 代码与宿主同权限运行，边界安全由接口设计负责。
 
 参见[工具链](09-toolchain.md)、[LLVM 构建](38-build.md)与[同步回调示例](../example/native-callbacks/README.md)。
 

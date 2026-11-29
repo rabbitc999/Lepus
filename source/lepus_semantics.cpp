@@ -2206,40 +2206,51 @@ Memory::Map<int, int> lepus_lifetime::g_directiveNodes;
 /** @brief 当前函数体里声明过的局部变量名：函数体的作用域在核对时已出栈，靠这里补。 */
 Memory::Set<Memory::String> lepus_lifetime::g_localNames;
 /**
- * @brief 取 `#ret` 在名称池里的编号。
- * @retval `#ret` 名称编号。
+ * @brief 取生命周期契约返回值目标（保留名 `ret`）在名称池里的编号。
+ * @retval `ret` 名称编号。
  */
 int M_LifetimeRet()
 {
     return M_Name(lepus_lifetime::RetName());
 }
 /**
- * @brief 建立一条 `#borrow(out, [in...])` 指令。
- * @param target out 的名称编号（可能是 `#ret`）。
+ * @brief 解析 `@Borrow` 的目标名：保留名 `ret` 指返回值，其余按普通名字记录。
+ * @param nameId 目标名称编号。
+ * @return 返回值目标返回 `ret` 哨兵编号，否则原样返回。
+ */
+int M_LifetimeTarget(int nameId)
+{
+    if (g_names[static_cast<std::size_t>(nameId)] == lepus_lifetime::RetName())
+        return M_LifetimeRet();
+    return nameId;
+}
+/**
+ * @brief 建立一条 `@Borrow(out, [in...])` 编译期注解。
+ * @param target out 的名称编号（保留名 `ret` 指返回值）。
  * @param sources in 的名称编号列表。
  * @return 指令节点编号。
  */
 int M_BorrowDirective(int target, int sources)
 {
-    const int id = M_New(MNode::List, "#borrow");
+    const int id = M_New(MNode::List, "@Borrow");
     g_nodes[static_cast<std::size_t>(id)].i = target;
     g_nodes[static_cast<std::size_t>(id)].kids = g_nodes[static_cast<std::size_t>(sources)].kids;
     return id;
 }
 /**
- * @brief 建立一条 `#static(a...)` 指令。
+ * @brief 建立一条 `@StaticSource(a...)` 编译期注解。
  * @param names 声明为 'static 的来源名称编号列表。
  * @return 指令节点编号。
  */
 int M_LifetimeStatic(int names)
 {
-    const int id = M_New(MNode::List, "#static");
+    const int id = M_New(MNode::List, "@StaticSource");
     g_nodes[static_cast<std::size_t>(id)].kids = g_nodes[static_cast<std::size_t>(names)].kids;
     return id;
 }
 /**
- * @brief 把生命周期指令挂到函数声明上，原样返回函数节点。
- * @param directives 指令列表节点编号。
+ * @brief 把生命周期契约注解挂到函数声明上，原样返回函数节点。
+ * @param directives 注解列表节点编号。
  * @param function 函数声明节点编号。
  * @return 函数声明节点编号。
  */
@@ -2356,7 +2367,7 @@ int M_Unsafe(int id)
 int M_AbiDeclaration(int convention, int declaration)
 {
     const auto mode = g_names[convention];
-    if (mode != "C") return M_ParseBad("#abi 调用约定不受支持");
+    if (mode != "C") return M_ParseBad("@Native 调用约定不受支持");
     auto &node = g_nodes[declaration];
     node.abiConvention = mode;
     if (node.kind == MNode::AbiBlock)
@@ -2373,7 +2384,7 @@ int M_AbiDeclaration(int convention, int declaration)
  */
 int M_AbiImport(int convention, int library, int symbol, int declaration)
 {
-    if (g_names[library].empty()) return M_ParseBad("#abi 库路径不能为空；最终链接符号请使用 @link");
+    if (g_names[library].empty()) return M_ParseBad("@Native 库路径不能为空；最终链接符号请使用 @link");
     const int result = M_AbiDeclaration(convention, declaration);
     if (g_nodes[result].kind == MNode::ParseBad) return result;
     auto &node = g_nodes[result];
@@ -2392,7 +2403,7 @@ int M_AbiImport(int convention, int library, int symbol, int declaration)
 int M_ExportSymbol(int symbol, int declaration)
 {
     auto &node = g_nodes[declaration];
-    if (g_names[symbol].empty()) return M_ParseBad("#export 原生符号名不能为空");
+    if (g_names[symbol].empty()) return M_ParseBad("@Export 原生符号名不能为空");
     node.exported = true;
     node.exportSymbol = g_names[symbol];
     node.abiConvention = "C";
@@ -2462,7 +2473,7 @@ int M_AbiOwned(int function, int release)
  */
 int M_AbiBlock(int libraryId, int functionsId)
 {
-    if (g_names[static_cast<std::size_t>(libraryId)].empty()) return M_ParseBad("#abi 库路径不能为空；最终链接符号请使用 @link");
+    if (g_names[static_cast<std::size_t>(libraryId)].empty()) return M_ParseBad("@Native 库路径不能为空；最终链接符号请使用 @link");
     const int id = M_New(MNode::AbiBlock);
     MNode &block = g_nodes[static_cast<std::size_t>(id)];
     block.s = g_names[static_cast<std::size_t>(libraryId)];

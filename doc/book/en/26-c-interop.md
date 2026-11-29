@@ -19,7 +19,7 @@ See the [C ABI buffer example](../../examples/abi_buffers/demo.lep), which requi
 Declare the actual C prototype: an int32_t return is different from void even when both use an int32_t pointer argument. This fragment corresponds to void bump(int32_t*), called with &value:
 
 ```lepus
-#abi("C", "./native.dll", "bump")
+@Native("C", "./native.dll", "bump")
 void bump(int32 mut& value);
 ```
 
@@ -72,7 +72,7 @@ Use the supported host context and function-value protocol for synchronous callb
 
 ### 26.4.1 Providing host capabilities through a C function table
 
-The earlier `#abi` declarations call existing C prototypes from Lepus. A host can also register functions for the runtime to call by name. The public header is `source/abi/lepus_abi.h`. See the complete [C11 host program](../../../example/host-c-api/main.c) and its [build instructions](../../../example/host-c-api/README.md).
+The earlier `@Native` declarations call existing C prototypes from Lepus. A host can also register functions for the runtime to call by name. The public header is `source/abi/lepus_abi.h`. See the complete [C11 host program](../../../example/host-c-api/main.c) and its [build instructions](../../../example/host-c-api/README.md).
 
 Begin with its addition entry:
 
@@ -116,7 +116,7 @@ Addition does not access the language heap, so its example can use a null `frame
 
 `lepus_abi_string` copies input bytes into a language string; pair the resulting owned handle with `lepus_abi_string_release`. Temporary logical buffers use `lepus_abi_temporary` and `lepus_abi_temporary_release`. Generated aggregate adapters use `lepus_abi_tracked_temporary` to join the runtime cleanup queue; early release removes its registration before the address can be reused. These handles and pointers returned by `malloc` have different owners; use the release operation belonging to the creator.
 
-To invoke a captured Lepus function value, use `lepus_abi_invoke`, provide slot kinds and check the result kind. The runtime maintains the environment, handles synchronous reentry and propagates failure. Machine callbacks in `#abi` prototypes use synchronous adapter trampolines. A runtime function handle itself cannot be cast to a machine function pointer.
+To invoke a captured Lepus function value, use `lepus_abi_invoke`, provide slot kinds and check the result kind. The runtime maintains the environment, handles synchronous reentry and propagates failure. Machine callbacks in `@Native` prototypes use synchronous adapter trampolines. A runtime function handle itself cannot be cast to a machine function pointer.
 
 Follow the [actual C host](../../../tests/fixtures/c_api_library_host.c) and [C callback library](../../../tests/fixtures/c_api_owned_callback.c) for a full round trip. A C function table calls an exported Lepus function, which captures an offset in a closure. The C library invokes its synchronous trampoline and returns owned text. The language adapter releases that C buffer under its contract before propagating the result or failure. The normal result is 42, and the buffer is released once.
 

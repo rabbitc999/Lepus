@@ -36,7 +36,7 @@ bool RelocateModuleUnit(ParsedStandardUnit &unit, const Memory::Map<std::size_t,
         if ((node.kind == MNode::StructDecl || node.kind == MNode::InterfaceDecl
              || (node.kind == MNode::EnumDecl && node.kids.size() > 1)) && node.i >= 0)
             nameLists.insert(static_cast<std::size_t>(node.i));
-        if (node.kind == MNode::List && (node.s == "#borrow" || node.s == "#static")) nameLists.insert(index);
+        if (node.kind == MNode::List && (node.s == "@Borrow" || node.s == "@StaticSource")) nameLists.insert(index);
     }
     for (std::size_t index = 0; index < unit.nodes.size(); ++index)
     {
@@ -65,7 +65,7 @@ bool RelocateModuleUnit(ParsedStandardUnit &unit, const Memory::Map<std::size_t,
             if (node.i > std::numeric_limits<int>::max() - nodes) return false;
             node.i += nodes;
         }
-        if (node.kind == MNode::HostImplDecl || (node.kind == MNode::List && node.s == "#borrow"))
+        if (node.kind == MNode::HostImplDecl || (node.kind == MNode::List && node.s == "@Borrow"))
         {
             if (node.i < 0 || static_cast<std::size_t>(node.i) >= unit.names.size()) return false;
             node.i += names;

@@ -61,24 +61,28 @@ def declarations(path, source=None, line_offset=0, root=None):
                         i += 1
                 continue
             if tokens[i][0] == '@':
-                # 注解定义及使用没有分号；其括号不能并入后续函数声明。
-                i += 1
-                if i < end and tokens[i][0] == 'annotation':
+                # 编译期注解（@MoveOnly/@CopyOnly）紧邻类型声明时并入声明头，
+                # 让前置说明注释仍归属该类型，与旧 `#NonCopyable` 行为一致。
+                if not (i + 2 < end and tokens[i+1][0] in ('MoveOnly', 'CopyOnly')
+                        and tokens[i+2][0] in ('struct', 'enum', 'interface', 'opcode')):
+                    # 注解定义及使用没有分号；其括号不能并入后续函数声明。
                     i += 1
-                if i < end:
-                    i += 1
-                while i + 1 < end and tokens[i][0] == '::':
-                    i += 2
-                if i < end and tokens[i][0] == '(':
-                    depth = 1
-                    i += 1
-                    while i < end and depth:
-                        if tokens[i][0] == '(':
-                            depth += 1
-                        elif tokens[i][0] == ')':
-                            depth -= 1
+                    if i < end and tokens[i][0] == 'annotation':
                         i += 1
-                continue
+                    if i < end:
+                        i += 1
+                    while i + 1 < end and tokens[i][0] == '::':
+                        i += 2
+                    if i < end and tokens[i][0] == '(':
+                        depth = 1
+                        i += 1
+                        while i < end and depth:
+                            if tokens[i][0] == '(':
+                                depth += 1
+                            elif tokens[i][0] == ')':
+                                depth -= 1
+                            i += 1
+                    continue
             if tokens[i][0] == ';':
                 i += 1
                 continue
@@ -113,7 +117,7 @@ def declarations(path, source=None, line_offset=0, root=None):
                     if tokens[body_end][0] == '{': depth += 1
                     elif tokens[body_end][0] == '}': depth -= 1
                     body_end += 1
-            kind_match = re.match(r'(?:#\s*NonCopyable\s+)*(struct|enum|interface|opcode)\s+(\w+)', signature)
+            kind_match = re.match(r'(?:(?:#|@)\s*(?:NonCopyable|MoveOnly|CopyOnly)\s+)*(struct|enum|interface|opcode)\s+(\w+)', signature)
             alias = re.match(r'^type\s+alias\s+([A-Za-z_]\w*)', signature) if not owner else None
             function = None
             declaration_matches = list(TOKEN.finditer(signature))

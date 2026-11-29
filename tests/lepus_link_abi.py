@@ -36,7 +36,7 @@ def main():
             native_source += ('/**\n * @brief 原样传回一个固定宽度标量。\n'
                               ' * @param value 原生输入值。\n * @return 相同位模式的原生值。\n */\n'
                               f'{ctype} identity_{index}({ctype} value){{return value;}}\n')
-            declarations += f'#abi("C","@link","identity_{index}") {language} identity_{index}({language} value);\n'
+            declarations += f'@Native("C","@link","identity_{index}") {language} identity_{index}({language} value);\n'
             assertions += f'assert(identity_{index}(({language}){value})==({language}){value});'
         provider = work/'scalars.c'; provider.write_text(native_source, encoding='utf-8')
         native = work/'scalars.o'; invoke(['gcc','-O2','-c',provider,'-o',native])
@@ -61,23 +61,23 @@ def main():
                 llvm_type = 'i'+str(bits)
                 assert 'declare '+extension+llvm_type+' @"identity_'+str(index)+'"('+llvm_type+(' '+extension.strip() if extension else '')+')' in ir
         invalid = work/'invalid.lep'
-        invalid.write_text('#abi("C","", "identity") int32 identity(int32 x);void main(){}', encoding='utf-8')
+        invalid.write_text('@Native("C","", "identity") int32 identity(int32 x);void main(){}', encoding='utf-8')
         result = invoke([compiler,'--check',invalid], False)
         assert 'abi' in result.stdout.lower()+result.stderr.lower()
         for source_text in (
-            'struct Packet{int64 value;};#abi("C","@link","bad") Packet bad(Packet value);',
-            '#abi("C","@link","bad") int64 bad(int64 mut& value);',
-            '#abi("C","@link","bad") String bad() ["free_owned"];',
-            '#abi("C","@link","bad") int64 bad(int64 fn() cb);',
+            'struct Packet{int64 value;};@Native("C","@link","bad") Packet bad(Packet value);',
+            '@Native("C","@link","bad") int64 bad(int64 mut& value);',
+            '@Native("C","@link","bad") String bad() ["free_owned"];',
+            '@Native("C","@link","bad") int64 bad(int64 fn() cb);',
         ):
             invalid.write_text(source_text + 'void main(){}', encoding='utf-8')
             result = invoke([compiler, '--check', invalid], False)
             assert '@link' in result.stdout + result.stderr, result
         exported = work/'exported.lep'
         exported.write_text('struct Packet{int32 count;float64 value;};\n'
-                            '#export("invert") bool invert(bool value){return !value;}\n'
-                            '#export("small") int8 small(int8 value){return value;}\n'
-                            '#export("transform") Packet transform(Packet value){value.count+=1;value.value+=0.5;return value;}\n'
+                            '@Export("invert") bool invert(bool value){return !value;}\n'
+                            '@Export("small") int8 small(int8 value){return value;}\n'
+                            '@Export("transform") Packet transform(Packet value){value.count+=1;value.value+=0.5;return value;}\n'
                             'void main(){}', encoding='utf-8')
         prefix = work/'exported'
         invoke([compiler,'build',exported,'--shared','--out',prefix])

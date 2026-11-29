@@ -364,33 +364,31 @@ std::size_t lineOf(const Memory::String &text, std::size_t offset)
 }
 
 /**
- * @brief 识别编译器指令 `#No<接口>Replace` / `#NoRight<接口>` 的范围。
+ * @brief 识别编译期注解 `@OperatorDerive(接口)` / `@OperatorRight(接口)` 的范围。
  *
- * 指令本身不带括号，这里按「`#No` + 标识符 +
- * `Replace`」或「`#NoRight` + 标识符」逐段比对，尾后必须是词边界，避免把
- * `#NoAddReplaceX` 当成指令。
+ * 注解带括号实参，这里按保留名比对后跳过空白并找到配对的右括号；
+ * 名字尾后必须是词边界，避免把 `@OperatorDeriveX` 当成注解。
  *
  * @param text 代码掩码（注释与字符串已抹白）。
- * @param at 指令起始偏移。
- * @param end 输出：指令结束后的偏移。
- * @return 起点确实是一条运算符开关指令时返回 true。
+ * @param at 注解起始偏移。
+ * @param end 输出：注解结束后的偏移。
+ * @return 起点确实是一条运算符开关注解时返回 true。
  */
 bool operatorSwitchRange(const Memory::String &text, std::size_t at, std::size_t &end)
 {
-    if (text.compare(at, 3, "#No") != 0) return false;
+    const std::size_t deriveLength = 15u; /* "@OperatorDerive" */
+    const std::size_t rightLength = 14u;  /* "@OperatorRight" */
+    const bool derive = text.compare(at, deriveLength, "@OperatorDerive") == 0;
+    if (!derive && text.compare(at, rightLength, "@OperatorRight") != 0) return false;
     if (at > 0 && identPart(text[at - 1])) return false;
-    std::size_t cursor = at + 3u;
-    const std::size_t begin = cursor;
-    while (cursor < text.size() && identPart(text[cursor])) ++cursor;
-    if (cursor == begin) return false;
-    if (cursor > begin + 7u && text.compare(cursor - 7u, 7, "Replace") == 0)
-    {
-        end = cursor;
-        return true;
-    }
-    /* `#NoRightXxx`：以 `#NoRight` 开头且后面还有接口名才算（`#NonCopyable` 不匹配）。 */
-    if (text.compare(at, 8, "#NoRight") != 0 || cursor == at + 8u) return false;
-    end = cursor;
+    std::size_t cursor = at + (derive ? deriveLength : rightLength);
+    /* 词边界：`@OperatorRight` 后面再接标识符字符说明不是本注解。 */
+    if (cursor < text.size() && identPart(text[cursor])) return false;
+    skipSpace(text, cursor);
+    if (cursor >= text.size() || text[cursor] != '(') return false;
+    std::size_t close = 0;
+    if (!balanced(text, cursor, '(', ')', close)) return false;
+    end = close + 1u;
     return true;
 }
 
@@ -494,6 +492,12 @@ void normalizeGenericSyntax(Memory::String &source)
         {
             std::size_t end = at + 1;
             const bool definition = wordAt(source, end, "annotation");
+            /* 编译期注解是声明的一部分：跳过它继续找泛型 <，但不推进声明起点，
+             * 模板收集时声明文本要连同契约注解一起带走。 */
+            const bool compileTime = !definition && (wordAt(source, end, "MoveOnly") || wordAt(source, end, "CopyOnly")
+                || wordAt(source, end, "OperatorDerive") || wordAt(source, end, "OperatorRight")
+                || wordAt(source, end, "Borrow") || wordAt(source, end, "StaticSource")
+                || wordAt(source, end, "Native") || wordAt(source, end, "Export"));
             if (definition)
             {
                 end += 10;
@@ -507,8 +511,11 @@ void normalizeGenericSyntax(Memory::String &source)
                 std::size_t close = 0;
                 if (balanced(source, args, '(', ')', close)) end = close + 1;
             }
-            declaration = end;
-            annotated = !definition;
+            if (!compileTime)
+            {
+                declaration = end;
+                annotated = !definition;
+            }
             at = end - 1;
             continue;
         }
@@ -718,9 +725,10 @@ bool collect(Memory::String &source, const Memory::Vector<preprocess::LineOrigin
                 int angleDepth = 0;
                 std::size_t signatureBegin = decl;
                 // 生命周期契约保留在声明中，但其括号不是泛型函数的参数表。
-                while (source.compare(signatureBegin, 7, "#borrow") == 0 || source.compare(signatureBegin, 7, "#static") == 0)
+                while (source.compare(signatureBegin, 7, "@Borrow") == 0 || source.compare(signatureBegin, 14, "@StaticSource") == 0)
                 {
-                    std::size_t openDirective = signatureBegin + 7u;
+                    const std::size_t directiveLength = source.compare(signatureBegin, 7, "@Borrow") == 0 ? 7u : 14u;
+                    std::size_t openDirective = signatureBegin + directiveLength;
                     skipSpace(source, openDirective);
                     std::size_t closeDirective = 0;
                     if (openDirective >= source.size() || source[openDirective] != '('

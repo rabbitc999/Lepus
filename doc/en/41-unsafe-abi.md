@@ -90,21 +90,21 @@ Existing resource-copy restrictions on safe containers remain in force. Experime
 
 ## Imports and exports
 
-Ordinary `#abi` declarations can be called directly. Use an explicit `unsafe { ... }` block when the declaration is marked `unsafe` or its signature contains a bare pointer. The bridge marshals each level of a multilevel pointer. It stages one object from language storage for the duration of the call and writes changes back for writable views. Native addresses returned by the host can be compared with `null` and passed back through the C ABI. The bridge keeps native addresses distinct from language logical addresses.
+Ordinary `@Native` declarations can be called directly. Use an explicit `unsafe { ... }` block when the declaration is marked `unsafe` or its signature contains a bare pointer. The bridge marshals each level of a multilevel pointer. It stages one object from language storage for the duration of the call and writes changes back for writable views. Native addresses returned by the host can be compared with `null` and passed back through the C ABI. The bridge keeps native addresses distinct from language logical addresses.
 
 ```lepus
-#abi("C", "./native.dll", "calc")
+@Native("C", "./native.dll", "calc")
 int32 nativeCalc(int32 x);
 
-#export("calc")
+@Export("calc")
 int32 calc(int32 x) { return (int32)(x + (int32)1); }
 ```
 
-Imports are declarations without bodies. The arguments specify calling convention, library path and native symbol; currently the convention is `"C"`. `#export("symbol")` selects the native symbol; `lepus build FILE --shared --out OUTPUT.dll` selects the output library. Export names must be valid, unique C identifiers outside runtime-reserved prefixes.
+Imports are declarations without bodies. The arguments specify calling convention, library path and native symbol; currently the convention is `"C"`. `@Export("symbol")` selects the native symbol; `lepus build FILE --shared --out OUTPUT.dll` selects the output library. Export names must be valid, unique C identifiers outside runtime-reserved prefixes.
 
 Imports retain synchronous callback and return-ownership adapters; release functions and array-length contracts are covered in [Host integration](08-host-integration.md). Imported function values use adapters with the language calling convention. The bridge performs the actual C call, without casting a runtime function value to a machine function pointer.
 
-`#export` supports scalars and resource-free value structs. Generated C headers describe the platform C ABI, and the C++ compiler adapts by-value struct arguments and returns. String, containers, closures, references and structs requiring cleanup cannot cross this value-only export boundary directly. Hosts use the generated header and follow the `lepus_init`/`lepus_finish` lifecycle.
+`@Export` supports scalars and resource-free value structs. Generated C headers describe the platform C ABI, and the C++ compiler adapts by-value struct arguments and returns. String, containers, closures, references and structs requiring cleanup cannot cross this value-only export boundary directly. Hosts use the generated header and follow the `lepus_init`/`lepus_finish` lifecycle.
 
 ## Demand-driven native linking
 
@@ -118,7 +118,7 @@ The native data image retains only data referenced by `addr` in reachable functi
 
 ## C frames for host entries
 
-The standard library's direct C entries use `source/abi/lepus_abi.h`, a separate boundary from external signatures declared with `#abi`. A `LepusAbiFrame` contains 64-bit argument slots and a separate kind array. Integer slots also carry checked language handles; floating slots hold double bit patterns. A handle is not a dereferenceable host pointer.
+The standard library's direct C entries use `source/abi/lepus_abi.h`, a separate boundary from external signatures declared with `@Native`. A `LepusAbiFrame` contains 64-bit argument slots and a separate kind array. Integer slots also carry checked language handles; floating slots hold double bit patterns. A handle is not a dereferenceable host pointer.
 
 A module calls `lepus_abi_local_info(requiredCapabilities)` using its own compiler, and the host checks that descriptor with `lepus_abi_check`. It records the ABI version, target architecture and platform, pointer width, byte order, C calling convention, and frame/record sizes, alignments and field offsets. Different versions, architectures/platforms, target layouts, packing or unsupported required capabilities are rejected. Copying the host descriptor does not describe a module's actual layout. Compatibility does not establish native execution support for a cross target.
 

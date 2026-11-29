@@ -182,13 +182,13 @@ $macro and $replace define hygienic macros. Parameter categories constrain input
 
 $for, $if, $match and $regex repeat or select templates. $elif and $else_if are equivalent additional branches of one $if chain, with braces around each branch. $fields and $member generate static field operations; $compile_assert and $compile_error report compile-time conditions. Chapter 22 includes a complete JSON_FIELDS example using both branch spellings.
 
-Use $if (condition) { ... }, $elif (condition) { ... } and $else { ... } inside macros for compile-time template selection, and ordinary if for runtime conditions. Import modules with import. @annotation declares annotations and @Reflect selects runtime metadata. Hash-prefixed compiler directives such as #borrow, #abi and #NonCopyable have specific compiler-defined contracts.
+Use $if (condition) { ... }, $elif (condition) { ... } and $else { ... } inside macros for compile-time template selection, and ordinary if for runtime conditions. Import modules with import. @annotation declares annotations and @Reflect selects runtime metadata. Compile-time annotations such as @Borrow, @Native and @MoveOnly have specific compiler-defined contracts; `res` (macro deduction source) and `ret` (contract target) are reserved names in their own contexts.
 
 ## C.8 Unsafe Operations and Host Boundaries
 
 unsafe admits specified raw operations without removing type and ownership rules. Address, size, alignment and lifetime remain obligations. Raw pointers differ from safe references.
 
-#abi declares C entry points. Prepare representations according to that ABI and do not cast a language closure to a machine pointer. Exported applications still need their application-specific dynamic libraries. Consult Chapters 25–27 for concrete boundaries.
+@Native declares C entry points. Prepare representations according to that ABI and do not cast a language closure to a machine pointer. Exported applications still need their application-specific dynamic libraries. Consult Chapters 25–27 for concrete boundaries.
 
 ## C.9 Simplified forms and chapter index
 
@@ -200,7 +200,7 @@ These forms require sufficient name or type context and preserve type, ownership
 | Inferred function type arguments | Actual arguments and available context determine types; declarations retain necessary parameters | 18 |
 | Short variants such as Ok, Fail, Value and None | Enum context or a unique candidate determines construction and matching | 10, 14 |
 | Direct single-payload values | Known target enum and one best variant in initialization, assignment, arguments or returns; name ambiguous variants | 10, 14 |
-| #borrow(a,b) | Destination a borrows from b; #ret names a return target and lists describe multiple sources; generic and cross-module direct calls are supported | 24 |
+| @Borrow(a,b) | Destination a borrows from b; the reserved name ret denotes a return target and lists describe multiple sources; generic and cross-module direct calls are supported | 24 |
 | Three-part for | Loop-local initialization declarations, continue through the update, optional parts and comma-ordered initialization/update expressions | 5 |
 | Else on for and for-in | Loop variables remain visible; empty input uses ordinary value defaults, invalid references cannot be read and borrowed fallback elements need a copyable snapshot | 5 |
 | Standalone loop without a semicolon | Statement, function-end and value-block-end positions; expressions retain the enclosing statement terminator | 5 |

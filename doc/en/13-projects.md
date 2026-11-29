@@ -152,7 +152,7 @@ Type mapping and `abi` block syntax are in [Host integration and C ABI](08-host-
 ### 6.1 Embedded Linux hosting
 
 Run `lepus build` on the target machine: the output is a statically linked native executable, so the
-binary itself is the deliverable (add the shared library when the program uses `#abi`). Cross
+binary itself is the deliverable (add the shared library when the program uses `@Native`). Cross
 compilation, resource budgets and execution boundaries are in the [deployment guide](06-deployment.md).
 
 ### 6.2 Editor language servers and the VS Code extension

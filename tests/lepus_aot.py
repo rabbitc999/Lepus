@@ -31,13 +31,13 @@ LEPUS_ABI_EXPORT double aot_scale(double value) { return value * 1.5; }
 LEPUS_ABI_EXPORT unsigned int aot_high(void) { return 0xffffffffu; }
 """
 
-ABI_SOURCE = """#abi("C", "{library}", "aot_add")
+ABI_SOURCE = """@Native("C", "{library}", "aot_add")
 int32 aot_add(int32 left, int32 right);
-#abi("C", "{library}", "aot_add")
+@Native("C", "{library}", "aot_add")
 int32 aot_sum(int32 left, int32 right);
-#abi("C", "{library}", "aot_scale")
+@Native("C", "{library}", "aot_scale")
 float64 aot_scale(float64 value);
-#abi("C", "{library}", "aot_high")
+@Native("C", "{library}", "aot_high")
 uint32 aot_high();
 
 void main()
@@ -225,9 +225,9 @@ def main():
         print('[通过] 外部 C 调用 BUILD 导出的函数', flush=True)
 
         named = work / 'named.lep'
-        named.write_text('''#export("named_add")
+        named.write_text('''@Export("named_add")
 int64 addNumbers(int64 left, int64 right) { return left + right; }
-#export("named_scale")
+@Export("named_scale")
 float64 scaleNumber(float64 value) { return value * 1.5; }
 ''', encoding='utf-8')
         named_prefix = work / 'named'

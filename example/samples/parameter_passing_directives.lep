@@ -8,20 +8,20 @@ Entry makeEntry(String text) {
     return value;
 }
 
-int64 consume(#MoveOnly Entry left, #MoveOnly Entry right) {
+int64 consume(@MoveOnly Entry left, @MoveOnly Entry right) {
     return len(left.text) + len(right.text);
 }
 
-String inspect(#CopyOnly Entry entry) {
+String inspect(@CopyOnly Entry entry) {
     entry.text = entry.text + "!";
     return entry.text;
 }
 
-int64 scalar(#MoveOnly int64 value) { return value; }
+int64 scalar(@MoveOnly int64 value) { return value; }
 
-int64 unbox(#MoveOnly Box<int64> value) { return value.take(); }
+int64 unbox(@MoveOnly Box<int64> value) { return value.take(); }
 
-T transfer<T>(#MoveOnly T value) { return move value; }
+T transfer<T>(@MoveOnly T value) { return move value; }
 
 void main() {
     int64 before = Memory::stats().liveBlocks;

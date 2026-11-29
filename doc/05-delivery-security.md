@@ -29,7 +29,7 @@ lepus build src/main.lep --out build/app
 lepus build src/lib.lep --shared --export add --out build/lib
 ```
 
-第二条命令生成 `build/lib.dll`（Linux 为 `.so`）与 `build/lib.h`，宿主按 `lepus_init()` → `f_add(...)` → `lepus_finish()` 调用。Windows 加载器按可执行文件所在目录和 `PATH` 查库，因此 `#abi` 引用的动态库要和产物放在一起。
+第二条命令生成 `build/lib.dll`（Linux 为 `.so`）与 `build/lib.h`，宿主按 `lepus_init()` → `f_add(...)` → `lepus_finish()` 调用。Windows 加载器按可执行文件所在目录和 `PATH` 查库，因此 `@Native` 引用的动态库要和产物放在一起。
 
 只想检查中间表示时用 `lepus build src/main.lep --emit-llvm --out build/app`，它直接从 AST 生成 `.ll`，不生成四元式、不链接也不执行。
 

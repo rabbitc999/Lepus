@@ -1,25 +1,25 @@
 module std::gui;
 import std::macro;
 
-#abi("C", "./@LIBRARY@", "lepus_gui_open")
+@Native("C", "./@LIBRARY@", "lepus_gui_open")
 bool __open_native(int32 width, int32 height, String title);
 
-#abi("C", "./@LIBRARY@", "lepus_gui_should_close")
+@Native("C", "./@LIBRARY@", "lepus_gui_should_close")
 bool shouldClose();
 
-#abi("C", "./@LIBRARY@", "lepus_gui_begin_frame")
+@Native("C", "./@LIBRARY@", "lepus_gui_begin_frame")
 bool beginFrame();
 
-#abi("C", "./@LIBRARY@", "lepus_gui_end_frame")
+@Native("C", "./@LIBRARY@", "lepus_gui_end_frame")
 void endFrame();
 
-#abi("C", "./@LIBRARY@", "lepus_gui_close")
+@Native("C", "./@LIBRARY@", "lepus_gui_close")
 void close();
 
-#abi("C", "./@LIBRARY@", "lepus_gui_label")
+@Native("C", "./@LIBRARY@", "lepus_gui_label")
 void __label_native(int32 x, int32 y, int32 width, int32 height, String text);
 
-#abi("C", "./@LIBRARY@", "lepus_gui_button")
+@Native("C", "./@LIBRARY@", "lepus_gui_button")
 bool __button_native(int32 x, int32 y, int32 width, int32 height, String text);
 
 /** 保留原即时接口，并允许与控件工厂重载。 */
@@ -106,61 +106,61 @@ struct Point {
     static Point at(float64 x, float64 y) { Point result; result.x = x; result.y = y; return result; }
 };
 
-#abi("C", "./@LIBRARY@", "lepus_gui_open_ex")
+@Native("C", "./@LIBRARY@", "lepus_gui_open_ex")
 bool __open_options(int32 width, int32 height, String title, int32 options);
-#abi("C", "./@LIBRARY@", "lepus_gui_window_id")
+@Native("C", "./@LIBRARY@", "lepus_gui_window_id")
 int64 __window_id();
-#abi("C", "./@LIBRARY@", "lepus_gui_close_id")
+@Native("C", "./@LIBRARY@", "lepus_gui_close_id")
 void __close_id(int64 id);
-#abi("C", "./@LIBRARY@", "lepus_gui_request_close")
+@Native("C", "./@LIBRARY@", "lepus_gui_request_close")
 void requestClose();
-#abi("C", "./@LIBRARY@", "lepus_gui_poll_event")
+@Native("C", "./@LIBRARY@", "lepus_gui_poll_event")
 __RawEvent __poll_event();
-#abi("C", "./@LIBRARY@", "lepus_gui_window_value")
+@Native("C", "./@LIBRARY@", "lepus_gui_window_value")
 float64 __window_value(int32 property);
-#abi("C", "./@LIBRARY@", "lepus_gui_set_window_value")
+@Native("C", "./@LIBRARY@", "lepus_gui_set_window_value")
 bool __set_window_value(int32 property, float64 value);
-#abi("C", "./@LIBRARY@", "lepus_gui_set_title")
+@Native("C", "./@LIBRARY@", "lepus_gui_set_title")
 bool __set_title(String text, int64 length);
-#abi("C", "./@LIBRARY@", "lepus_gui_background")
+@Native("C", "./@LIBRARY@", "lepus_gui_background")
 void setBackground(uint32 rgba);
-#abi("C", "./@LIBRARY@", "lepus_gui_begin_clip")
+@Native("C", "./@LIBRARY@", "lepus_gui_begin_clip")
 bool __begin_clip(float32 x, float32 y, float32 width, float32 height);
-#abi("C", "./@LIBRARY@", "lepus_gui_end_clip")
+@Native("C", "./@LIBRARY@", "lepus_gui_end_clip")
 void endClip();
-#abi("C", "./@LIBRARY@", "lepus_gui_configure")
+@Native("C", "./@LIBRARY@", "lepus_gui_configure")
 bool __configure(int32 operation, float64 value);
-#abi("C", "./@LIBRARY@", "lepus_gui_set_style")
+@Native("C", "./@LIBRARY@", "lepus_gui_set_style")
 bool setStyle(int32 control, int32 property, int32 value);
-#abi("C", "./@LIBRARY@", "lepus_gui_get_style")
+@Native("C", "./@LIBRARY@", "lepus_gui_get_style")
 int32 getStyle(int32 control, int32 property);
-#abi("C", "./@LIBRARY@", "lepus_gui_tooltip")
+@Native("C", "./@LIBRARY@", "lepus_gui_tooltip")
 bool __tooltip(String text, int64 length);
-#abi("C", "./@LIBRARY@", "lepus_gui_load_font")
+@Native("C", "./@LIBRARY@", "lepus_gui_load_font")
 bool loadFont(String path, int32 size, String glyphs);
-#abi("C", "./@LIBRARY@", "lepus_gui_widget_create")
+@Native("C", "./@LIBRARY@", "lepus_gui_widget_create")
 int64 __widget_create(int32 kind, String text, int64 length);
-#abi("C", "./@LIBRARY@", "lepus_gui_widget_valid")
+@Native("C", "./@LIBRARY@", "lepus_gui_widget_valid")
 bool __widget_valid(int64 id);
-#abi("C", "./@LIBRARY@", "lepus_gui_widget_close")
+@Native("C", "./@LIBRARY@", "lepus_gui_widget_close")
 void __widget_close(int64 id);
-#abi("C", "./@LIBRARY@", "lepus_gui_widget_set_integer")
+@Native("C", "./@LIBRARY@", "lepus_gui_widget_set_integer")
 bool __set_integer(int64 id, int32 property, int64 value);
-#abi("C", "./@LIBRARY@", "lepus_gui_widget_integer")
+@Native("C", "./@LIBRARY@", "lepus_gui_widget_integer")
 int64 __get_integer(int64 id, int32 property);
-#abi("C", "./@LIBRARY@", "lepus_gui_widget_set_real")
+@Native("C", "./@LIBRARY@", "lepus_gui_widget_set_real")
 bool __set_real(int64 id, int32 property, float64 value);
-#abi("C", "./@LIBRARY@", "lepus_gui_widget_real")
+@Native("C", "./@LIBRARY@", "lepus_gui_widget_real")
 float64 __get_real(int64 id, int32 property);
-#abi("C", "./@LIBRARY@", "lepus_gui_widget_range")
+@Native("C", "./@LIBRARY@", "lepus_gui_widget_range")
 bool __set_range(int64 id, float64 minimum, float64 maximum);
-#abi("C", "./@LIBRARY@", "lepus_gui_widget_set_text")
+@Native("C", "./@LIBRARY@", "lepus_gui_widget_set_text")
 bool __set_text(int64 id, int32 property, String text, int64 length);
-#abi("C", "./@LIBRARY@", "lepus_gui_widget_text")
+@Native("C", "./@LIBRARY@", "lepus_gui_widget_text")
 String __get_text(int64 id, int32 property) ["lepus_gui_free"];
-#abi("C", "./@LIBRARY@", "lepus_gui_widget_capacity")
+@Native("C", "./@LIBRARY@", "lepus_gui_widget_capacity")
 bool __set_capacity(int64 id, int32 capacity);
-#abi("C", "./@LIBRARY@", "lepus_gui_widget_draw")
+@Native("C", "./@LIBRARY@", "lepus_gui_widget_draw")
 int64 __draw_widget(int64 id, float32 x, float32 y, float32 width, float32 height);
 
 /** 支持默认整数宽高；options 的 1/2/4 分别为可缩放、隐藏和垂直同步。 */
@@ -330,43 +330,43 @@ int64 controlCount() { return @CONTROL_COUNT@; }
 @CONTROL_FACTORIES@
 @CONTROL_NAMES@
 
-#abi("C", "./@LIBRARY@", "lepus_gui_frame_active")
+@Native("C", "./@LIBRARY@", "lepus_gui_frame_active")
 bool frameActive();
-#abi("C", "./@LIBRARY@", "lepus_gui_input_enabled")
+@Native("C", "./@LIBRARY@", "lepus_gui_input_enabled")
 bool inputEnabled();
 
 /** 当前绘制帧；只在创建窗口的线程上读取。 */
-#abi("C", "./@LIBRARY@", "lepus_gui_frame_id")
+@Native("C", "./@LIBRARY@", "lepus_gui_frame_id")
 uint64 frameCount();
-#abi("C", "./@LIBRARY@", "lepus_gui_codepoint_text")
+@Native("C", "./@LIBRARY@", "lepus_gui_codepoint_text")
 String __codepoint_text(int32 codepoint) ["lepus_gui_free"];
 struct __ClipBounds { float64 x; float64 y; float64 width; float64 height; };
-#abi("C", "./@LIBRARY@", "lepus_gui_clip_bounds")
+@Native("C", "./@LIBRARY@", "lepus_gui_clip_bounds")
 __ClipBounds __clip_bounds();
 /** 当前逻辑像素裁剪区，可用于自定义控件的命中测试。 */
 Rect clipBounds() { let bounds = __clip_bounds(); return Rect::at(bounds.x, bounds.y, bounds.width, bounds.height); }
 
-#abi("C", "./@LIBRARY@", "lepus_gui_draw_pixel")
+@Native("C", "./@LIBRARY@", "lepus_gui_draw_pixel")
 bool __draw_pixel(float32 x, float32 y, uint32 color);
-#abi("C", "./@LIBRARY@", "lepus_gui_draw_line")
+@Native("C", "./@LIBRARY@", "lepus_gui_draw_line")
 bool __draw_line(float32 x1, float32 y1, float32 x2, float32 y2, float32 thickness, uint32 color);
-#abi("C", "./@LIBRARY@", "lepus_gui_draw_rectangle")
+@Native("C", "./@LIBRARY@", "lepus_gui_draw_rectangle")
 bool __draw_rectangle(float32 x, float32 y, float32 width, float32 height, float32 roundness, int32 segments, float32 thickness, uint32 color);
-#abi("C", "./@LIBRARY@", "lepus_gui_draw_circle")
+@Native("C", "./@LIBRARY@", "lepus_gui_draw_circle")
 bool __draw_circle(float32 x, float32 y, float32 radius, float32 thickness, int32 segments, uint32 color);
-#abi("C", "./@LIBRARY@", "lepus_gui_draw_ellipse")
+@Native("C", "./@LIBRARY@", "lepus_gui_draw_ellipse")
 bool __draw_ellipse(float32 x, float32 y, float32 radius_x, float32 radius_y, int32 outline, uint32 color);
-#abi("C", "./@LIBRARY@", "lepus_gui_draw_triangle")
+@Native("C", "./@LIBRARY@", "lepus_gui_draw_triangle")
 bool __draw_triangle(float32 x1, float32 y1, float32 x2, float32 y2, float32 x3, float32 y3, int32 outline, uint32 color);
-#abi("C", "./@LIBRARY@", "lepus_gui_draw_polygon")
+@Native("C", "./@LIBRARY@", "lepus_gui_draw_polygon")
 bool __draw_polygon(float32 x, float32 y, int32 sides, float32 radius, float32 rotation, float32 thickness, uint32 color);
-#abi("C", "./@LIBRARY@", "lepus_gui_draw_bezier")
+@Native("C", "./@LIBRARY@", "lepus_gui_draw_bezier")
 bool __draw_bezier(float32 x1, float32 y1, float32 cx1, float32 cy1, float32 cx2, float32 cy2, float32 x2, float32 y2, float32 thickness, uint32 color);
-#abi("C", "./@LIBRARY@", "lepus_gui_draw_ring")
+@Native("C", "./@LIBRARY@", "lepus_gui_draw_ring")
 bool __draw_ring(float32 x, float32 y, float32 inner_radius, float32 outer_radius, float32 start_angle, float32 end_angle, int32 segments, uint32 color);
-#abi("C", "./@LIBRARY@", "lepus_gui_draw_text")
+@Native("C", "./@LIBRARY@", "lepus_gui_draw_text")
 bool __draw_text(String text, float32 x, float32 y, float32 size, float32 spacing, uint32 color);
-#abi("C", "./@LIBRARY@", "lepus_gui_measure_text")
+@Native("C", "./@LIBRARY@", "lepus_gui_measure_text")
 Point __measure_text(String text, float32 size, float32 spacing);
 
 /** 绘图仅在 beginFrame/endFrame 内执行；颜色为 RRGGBBAA。 */
@@ -384,15 +384,15 @@ bool drawRing(Point center, float64 inner_radius, float64 outer_radius, float64 
 bool drawText(String text, Point position, float64 size, uint32 color, float64 spacing = 1) { return __draw_text(text, (float32)position.x, (float32)position.y, (float32)size, (float32)spacing, color); }
 Point measureText(String text, float64 size, float64 spacing = 1) { return __measure_text(text, (float32)size, (float32)spacing); }
 
-#abi("C", "./@LIBRARY@", "lepus_gui_texture_load")
+@Native("C", "./@LIBRARY@", "lepus_gui_texture_load")
 int64 __texture_load(String path);
-#abi("C", "./@LIBRARY@", "lepus_gui_texture_valid")
+@Native("C", "./@LIBRARY@", "lepus_gui_texture_valid")
 bool __texture_valid(int64 id);
-#abi("C", "./@LIBRARY@", "lepus_gui_texture_close")
+@Native("C", "./@LIBRARY@", "lepus_gui_texture_close")
 void __texture_close(int64 id);
-#abi("C", "./@LIBRARY@", "lepus_gui_texture_size")
+@Native("C", "./@LIBRARY@", "lepus_gui_texture_size")
 Point __texture_size(int64 id);
-#abi("C", "./@LIBRARY@", "lepus_gui_texture_draw")
+@Native("C", "./@LIBRARY@", "lepus_gui_texture_draw")
 bool __texture_draw(int64 id, float32 sx, float32 sy, float32 sw, float32 sh, float32 x, float32 y, float32 width, float32 height, float32 origin_x, float32 origin_y, float32 rotation, uint32 tint);
 /** 窗口拥有 GPU 纹理，别名关闭后共同失效，重开窗口不会复用旧身份。 */
 struct Texture {

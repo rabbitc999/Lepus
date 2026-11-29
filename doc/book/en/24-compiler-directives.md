@@ -1,4 +1,4 @@
-# Chapter 24 Compiler Directives
+# Chapter 24 Compile-Time Annotations
 
 <!-- LANGUAGE NAVIGATION -->
 **English** · [简体中文](../24-编译器指令.md)
@@ -12,7 +12,7 @@ Custom operators need explicit operand roles, return types and receiver mutation
 
 <!-- verify-book -->
 ```lepus
-#NoAddReplace
+@OperatorDerive(Add)
 struct Vec : Add<int64, int64>
 {
     int64 v;
@@ -42,7 +42,7 @@ NoAddReplace restricts the associated replacement behavior without removing this
 
 <!-- verify-book -->
 ```lepus
-#NoRightAdd
+@OperatorRight(Add)
 struct Chain : Add<int64, int64>
 {
     int64 v;
@@ -72,11 +72,11 @@ The example deliberately executes only that direction and does not establish a v
 
 ## 24.2 Describe borrow provenance
 
-A #borrow annotation describes the relationship between a returned borrow and its input source. It does not keep destroyed objects alive or cancel restrictions on overlapping mutable access.
+A @Borrow annotation describes the relationship between a returned borrow and its input source. It does not keep destroyed objects alive or cancel restrictions on overlapping mutable access.
 
 <!-- verify-book -->
 ```lepus
-#borrow(#ret, a)
+@Borrow(ret, a)
 int64 mut& first(int64 mut& a, int64 mut& b)
 {
     return a;
@@ -106,11 +106,11 @@ The borrow directive states that first's returned borrow comes only from a. Alth
 Outer passes an external x and local temporary. The returned source remains x, so destroying local does not invalidate it. Selected therefore refers to number in main, and writing 31 updates both observations. A source declaration must agree with the implementation; it cannot disguise a local reference as an external borrow.
 
 
-A single source can use #borrow(#ret,a). In contrast, #borrow(a,b) means that destination a saves a reference from b, exactly like #borrow(a,[b]); it is not shorthand for two return sources. Use #borrow(#ret,[a,b]) for either possible return source. The list is an upper bound, and even an unused listed source constrains a caller.
+A single source can use @Borrow(ret,a). In contrast, @Borrow(a,b) means that destination a saves a reference from b, exactly like @Borrow(a,[b]); it is not shorthand for two return sources. Use @Borrow(ret,[a,b]) for either possible return source. The list is an upper bound, and even an unused listed source constrains a caller.
 
 The same contract applies to generic functions, whose direct calls may still infer type arguments. Contracts travel with module function signatures to importers. Cross-module generic calls check concrete origins, and forwarding inside a module must preserve the relationship. Bodies are checked at concrete instantiation; an unused declaration does not verify every type combination. Branch and loop joins conservatively retain possible origins without proving arbitrary numerical conditions complementary. Prefer an explicit if/else when every branch must change the origin. The executable [generic borrowing and control-flow sample](../../../example/samples/generic_borrow_control_flow.lep) covers integer, floating-point and String instances.
 
-Contracts check initialization, aliases, rebinding and joins; they neither extend local storage nor revive moved values. Function-value types currently cannot carry contracts, so functions with #borrow or #static must be called directly. A closure may make such a direct call while retaining normal capture and argument checks. Host implementations and unsafe raw addresses do not acquire a complete safety proof from this directive. See the [resource lifetime reference](../../en/22-resource-lifetime.md) for output borrows and other limits.
+Contracts check initialization, aliases, rebinding and joins; they neither extend local storage nor revive moved values. Function-value types currently cannot carry contracts, so functions with @Borrow or @StaticSource must be called directly. A closure may make such a direct call while retaining normal capture and argument checks. Host implementations and unsafe raw addresses do not acquire a complete safety proof from this annotation. See the [resource lifetime reference](../../en/22-resource-lifetime.md) for output borrows and other limits.
 
 Without an explicit return-source contract, an ordinary function call conservatively combines the possible sources of all reference arguments. The assigned result must stay within every source lifetime. The following example is rejected even though first's body returns a.
 
@@ -164,8 +164,8 @@ In an ordinary named top-level function, put an ownership directive before the t
 
 | Directive | Caller | Callee |
 | --- | --- | --- |
-| `#MoveOnly` | Hand over an existing value with `move`, or pass an owned temporary directly | Takes ownership of the argument |
-| `#CopyOnly` | Provide a copyable value. Passing a direct `move` is an error | Gets an independent copy that it can modify |
+| `@MoveOnly` | Hand over an existing value with `move`, or pass an owned temporary directly | Takes ownership of the argument |
+| `@CopyOnly` | Provide a copyable value. Passing a direct `move` is an error | Gets an independent copy that it can modify |
 
 ### Copy, then move
 
@@ -177,12 +177,12 @@ struct Parcel {
     String label;
 };
 
-String inspect(#CopyOnly Parcel parcel) {
+String inspect(@CopyOnly Parcel parcel) {
     parcel.label = parcel.label + " (copy)";
     return parcel.label;
 }
 
-void send(#MoveOnly Parcel parcel) {
+void send(@MoveOnly Parcel parcel) {
     println("发送 {}", parcel.label);
 }
 
@@ -201,11 +201,11 @@ Lepus (copy)
 发送 Lepus
 ```
 
-Writing `send(parcel)` produces a diagnostic asking for an explicit move or an owned temporary. A factory can pass its new parcel straight into `send(makeParcel())`. Writing `inspect(move parcel)` produces a diagnostic that `#CopyOnly` rejects the move argument.
+Writing `send(parcel)` produces a diagnostic asking for an explicit move or an owned temporary. A factory can pass its new parcel straight into `send(makeParcel())`. Writing `inspect(move parcel)` produces a diagnostic that `@CopyOnly` rejects the move argument.
 
 ### Where the directives apply
 
-`#MoveOnly` accepts aggregates with concrete layouts and primitive scalars, including `Box<T>`, ordinary structs, and `int64`. `#CopyOnly` requires a copyable type. These parameters are required, and a function that declares one must be called directly. Use `T const&` or `T mut&` when you need a borrow.
+`@MoveOnly` accepts aggregates with concrete layouts and primitive scalars, including `Box<T>`, ordinary structs, and `int64`. `@CopyOnly` requires a copyable type. These parameters are required, and a function that declares one must be called directly. Use `T const&` or `T mut&` when you need a borrow.
 
 ### Summary
 

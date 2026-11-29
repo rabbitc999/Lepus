@@ -5,7 +5,7 @@ struct Box<T> { T value; };
 Box<T> copyBox<T>(Box<T> value) { return value; }
 T readBox<T>(Box<T> const& value) { return value.value; }
 
-#export("generic_scalar")
+@Export("generic_scalar")
 int64 genericScalar(int64 seed) {
     int64 acc = seed; int64 i = 0;
     while (i < 262144) {
@@ -14,7 +14,7 @@ int64 genericScalar(int64 seed) {
     }
     return acc;
 }
-#export("concrete_scalar")
+@Export("concrete_scalar")
 int64 concreteScalar(int64 seed) {
     int64 acc = seed; int64 i = 0;
     while (i < 262144) {

@@ -64,7 +64,7 @@ $EXPR(x)
 $macro FORWARD_TO_VALUE(x:expr) -> {
 $VALUE(x)
 }
-$macro TYPED<T:#res,U:b>(a:value,b:value) -> {
+$macro TYPED<T:res,U:b>(a:value,b:value) -> {
 {T left=cast<T>(a);U right=b;yield left+cast<T>(right);}
 }
 $macro MIXED(a:value,b:expr) -> {

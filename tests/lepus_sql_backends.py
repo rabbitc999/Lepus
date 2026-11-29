@@ -27,7 +27,7 @@ def main():
     os.environ['POSTGRES_LIBRARY'] = str(fixture)
     try:
         source = work / 'postgres.lep'
-        declarations = '#abi("C", ' + json.dumps(fixture.as_posix()) + ', "fixture_live_connections")\nint32 fixture_live_connections();\n#abi("C", ' + json.dumps(fixture.as_posix()) + ', "fixture_live_results")\nint32 fixture_live_results();\n'
+        declarations = '@Native("C", ' + json.dumps(fixture.as_posix()) + ', "fixture_live_connections")\nint32 fixture_live_connections();\n@Native("C", ' + json.dumps(fixture.as_posix()) + ', "fixture_live_results")\nint32 fixture_live_results();\n'
         source.write_text(POSTGRES_SOURCE.replace('import std::sql;', 'import std::sql;\n' + declarations, 1), encoding='utf-8')
         triplet(source, 'postgres ABI checks passed\n', work)
     finally:

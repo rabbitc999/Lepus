@@ -76,6 +76,7 @@ __pycache__/
 /source/lepus_parser_user.h
 /source/lepus_main.cpp
 /source/.parseengine-manifest
+/source/.hareparse-manifest
 /source/.lepus-build.gram
 
 # 内嵌资产（压缩字节）：`python tools/embed_stdlib.py` 把 std/*.lep、source/glue 与手册

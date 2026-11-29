@@ -93,13 +93,13 @@ Hygiene associates names with their origins. A template's result can coexist wit
 
 ## 22.3 Generic parameters and result context
 
-Macros may declare type parameters. T:#res infers from the statically expected result type, while U:b infers from argument b. Neither runs the argument expression during compilation. Explicit arguments take priority; missing context or conflicting constraints require more type information.
+Macros may declare type parameters. T:res infers from the statically expected result type, while U:b infers from argument b. Neither runs the argument expression during compilation. Explicit arguments take priority; missing context or conflicting constraints require more type information.
 
-For example, $macro Example<T:#res, U:b>(a, b) combines result and argument information. Its inferred types still must satisfy the body and call-site checks.
+For example, $macro Example<T:res, U:b>(a, b) combines result and argument information. Its inferred types still must satisfy the body and call-site checks.
 
 <!-- verify-book -->
 ```lepus
-$macro Example<T:#res, U:b>(a, b) -> {
+$macro Example<T:res, U:b>(a, b) -> {
     T left = cast<T>(a);
     U right = b;
     yield left + cast<T>(right);
@@ -114,7 +114,7 @@ void main() {
 7
 ```
 
-T:#res obtains int32 from result's expected type. U:b obtains int16 from the second argument. Although the first argument is int64, cast<T> converts it for left. Right initially keeps U and is converted to T at the addition.
+T:res obtains int32 from result's expected type. U:b obtains int16 from the second argument. Although the first argument is int64, cast<T> converts it for left. Right initially keeps U and is converted to T at the addition.
 
 The sum therefore fits the result context and yields seven. Inference uses static information rather than executing b to discover its type. If context is missing or constraints conflict, supply explicit types or correct the call instead of expecting runtime adaptation.
 
@@ -843,7 +843,7 @@ void main() {
 
 ### Expansion and execution occur at different stages
 
-Expansion composes program structure during compilation; next in the examples still executes at runtime. Knowing an expression's static type does not execute that expression. T:#res obtains information from an expected type supplied by contexts such as assignment or return; it does not observe a runtime result. Supply explicit types when context is insufficient rather than depending on incidental literal inference.
+Expansion composes program structure during compilation; next in the examples still executes at runtime. Knowing an expression's static type does not execute that expression. T:res obtains information from an expected type supplied by contexts such as assignment or return; it does not observe a runtime result. Supply explicit types when context is insufficient rather than depending on incidental literal inference.
 
 Expanded code undergoes ordinary semantic checking and then reaches the LLVM native backend. Macros cannot remove cleanup obligations, bypass borrowing or make an invalid expression executable. Performance depends on generated operations and LLVM optimization; fewer template lines do not establish less runtime work. For diagnostics, first express the intended operation as ordinary code, verify types and resource relationships, then inspect whether the macro preserves them.
 

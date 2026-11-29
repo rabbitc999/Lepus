@@ -65,10 +65,10 @@ int main()
     lepus_macro::markHeaderBoundaries(unknown);
     lepus::Engine unknownCategory;
     if (unknownCategory.runText(unknown, &root) == lepus::Status::Ok) return 18;
-    if (!parse("$macro RAW(A) -> {\n$regex (A is \"[0-9]+\") {\n\"digits\"\n} $else {\nis + 1\n}\n}\nint32 main() { return 0; }\n", root)) return 19;
-    if (!parse("$macro Example<T:#res, U:b>(a,b) -> {\na\n}\nvoid main() {}\n", root)) return 20;
+    if (!parse("$macro RAW(A) -> {\n$regex (A is \"[0-9]+\") {\n\"digits\"\n} $else {\n1 + 1\n}\n}\nint32 main() { return 0; }\n", root)) return 19;
+    if (!parse("$macro Example<T:res, U:b>(a,b) -> {\na\n}\nvoid main() {}\n", root)) return 20;
     const auto resultGenerics = M_ParsedNode(M_ParsedNode(M_ParsedNode(root).kids[0]).kids[2]).kids;
-    if (resultGenerics.size() != 2 || M_ParsedNode(resultGenerics[0]).s2 != "#res" || M_ParsedNode(resultGenerics[1]).s2 != "b") return 21;
+    if (resultGenerics.size() != 2 || M_ParsedNode(resultGenerics[0]).s2 != "res" || M_ParsedNode(resultGenerics[1]).s2 != "b") return 21;
     if (!parse("$macro Categories(x:value,y:expr,n:ident,T:type,s:stmt,b:block) -> {\nx\n}\nvoid main(){}\n", root)) return 22;
     const auto categoryParameters = M_ParsedNode(M_ParsedNode(M_ParsedNode(root).kids[0]).kids[0]).kids;
     if (categoryParameters.size() != 6 || M_ParsedNode(categoryParameters[0]).s2 != "value" || M_ParsedNode(categoryParameters[5]).s2 != "block") return 23;

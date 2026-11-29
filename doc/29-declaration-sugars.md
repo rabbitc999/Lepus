@@ -175,14 +175,14 @@ fields=2
 
 ## Closeable 与运算符推导开关
 
-两个指令式约定：实现 `Closeable` 的结构体自动获得 `#NonCopyable`；声明前写 `#No<接口>Replace`
+两个注解式约定：实现 `Closeable` 的结构体自动获得 `@MoveOnly`；声明前写 `@OperatorDerive(接口)`
 关掉该接口的自动推导。
 
 ```lepus
 struct Handle : Closeable { int64 id; void close() { println("close {}", self.id); } }
 
-#NoAddReplace
-#NoLessReplace
+@OperatorDerive(Add)
+@OperatorDerive(Less)
 struct Vec : Add<int64, int64>, Less<bool, Vec> {
     int64 v;
     int64 leftAdd(int64 other) { return self.v + other; }
@@ -191,19 +191,19 @@ struct Vec : Add<int64, int64>, Less<bool, Vec> {
 ```
 
 ```text
-replace_directives := NO_REPLACE | replace_directives NO_REPLACE
-top_decl := replace_directives struct_decl type_decl_end
-NO_REPLACE := "#No" [A-Za-z][A-Za-z0-9]* "Replace"
+switch_directive := "CT_OPERATOR_DERIVE" "(" 接口名 ")"
+                 | "CT_OPERATOR_RIGHT" "(" 接口名 ")"
+top_decl := switch_directives struct_decl type_decl_end
 
-NoOperatorReplace(interface, declaration) => declaration.noReplace += 接口名去掉 #No 与 Replace
+NoOperatorSwitchDirective(interface, kind) => 指令节点记录接口名与种类（1=关全部推导，2=只关右向）
 ```
 
 `Closeable` 是资源关闭协议，复制一份就是两份所有权、`close()` 会跑两遍，因此凡是实现了它的
-结构体一律按不可复制处理，与 `#NonCopyable opcode` 同一条检查路径：复制初始化、赋值、按值传参
+结构体一律按不可复制处理，与 `@MoveOnly opcode` 同一条检查路径：复制初始化、赋值、按值传参
 与返回值复制都报错；`move x`、引用传参、返回局部拥有值照常。诊断文案会同时点出这两条来路
-（“实现 Closeable 或声明了 #NonCopyable”）。
+（“实现 Closeable 或声明了 @MoveOnly”）。
 
-两类指令逐条登记：`#No<接口>Replace` 进 `noReplace` 集合，`#NoRight<接口>` 进 `noRight` 集合。
+两类注解逐条登记：`@OperatorDerive(接口)` 进 `noReplace` 集合，`@OperatorRight(接口)` 进 `noRight` 集合。
 语义层核对三件事：接口名确实存在、是二元运算符接口、该接口本来就带有可取消的推导（前者要
 求有换边 / 对偶 / 取反中的任意一条，后者要求存在右向写法）；写错、重复或对着没有推导的接口
 写都直接报错。检查落在 `FindOperator` 的推导分支上：
@@ -212,42 +212,42 @@ NoOperatorReplace(interface, declaration) => declaration.noReplace += 接口名�
 FindOperator(op, left, right):
     direct match               -> 直接用（指令不影响直接写法）
     right-direction (RightXxx) -> 照旧
-    symmetry swap (交换律)      -> 仅当接收者未被 #No<接口>Replace 关闭
-    duality / negation         -> 仅当 via 接口未被 #No<接口>Replace 关闭
+    symmetry swap (交换律)      -> 仅当接收者未被 @OperatorDerive(接口) 关闭
+    duality / negation         -> 仅当 via 接口未被 @OperatorDerive(接口) 关闭
 ```
 
-因此 `#NoAddReplace` 与 `#NoRightAdd` 分工明确：后者只堵右向那一条，前者关掉这个接口的全部
-推导，但直接写出的左向 / 右向调用都不受影响。两者都是**编译器指令**（写在声明前、不进继承
-列表）。泛型模板收集时保存这些指令，实例化时把它们加回具体声明之前。
+因此 `@OperatorDerive(Add)` 与 `@OperatorRight(Add)` 分工明确：后者只堵右向那一条，前者关掉这个接口的全部
+推导，但直接写出的左向 / 右向调用都不受影响。两者都是**编译期注解**（写在声明前、不进继承
+列表）。泛型模板收集时保存这些注解，实例化时把它们加回具体声明之前。
 
 
 
 ## 生命周期契约指令
 
-函数声明前可以连写生命周期契约。`#borrow(out, in)` 表示 `out` 借用 `in`，列表写法
-`#borrow(out, [in1, in2, in3])` 表示借用其中每一个；`#ret` 指返回值，`#borrow(#ret, [a, b])`
-与 Rust 的 `fn f<'a, 'b>(a: &'a T, b: &'b T) -> &'a T` 同形；`#static(a)` 把 a 的来源按
+函数声明前可以连写生命周期契约。`@Borrow(out, in)` 表示 `out` 借用 `in`，列表写法
+`@Borrow(out, [in1, in2, in3])` 表示借用其中每一个；保留名 `ret` 指返回值，`@Borrow(ret, [a, b])`
+与 Rust 的 `fn f<'a, 'b>(a: &'a T, b: &'b T) -> &'a T` 同形；`@StaticSource(a)` 把 a 的来源按
 `'static` 处理。文法：
 
 ```text
-lifetime_directive := "#borrow" "(" lifetime_target "," lifetime_name ")"
-                    | "#borrow" "(" lifetime_target "," "[" lifetime_names "]" ")"
-                    | "#static" "(" lifetime_name ")"
-lifetime_target := 标识符 | "#ret"
+lifetime_target := 标识符 | 保留名 "ret"
 lifetime_names := 标识符 { "," 标识符 }
-top_decl := lifetime_directives func_def
-          | lifetime_directives "inline" func_def
-          | lifetime_directives "export" func_def
+ct_annotation := "CT_BORROW" "(" lifetime_target "," lifetime_name ")"
+              | "CT_BORROW" "(" lifetime_target "," "[" lifetime_names "]" ")"
+              | "CT_STATIC_SOURCE" "(" lifetime_name ")"
+top_decl := ct_annotations func_def
+          | ct_annotations "inline" func_def
+          | ct_annotations "export" func_def
 ```
 
 指令随函数声明一起登记，早于函数体分析——返回检查在函数体里做，调用点传播要在别的函数体里
-查这张表。语义层核对四件事：名字确实存在（是本函数的形参或局部变量）、`#ret` 的来源只能是
-形参、`#static` 标的不能是局部变量、调用点给 `#static` 形参传的实参来源深度为 0。剩下的两条
-是义务：声明了 `#borrow(#ret, [...])` 的函数，每条 `return` 的借用根必须落在声明来源内；
-声明了 `#borrow(out, [...])` 的 `out`，写入它的引用必须来自声明来源。
+查这张表。语义层核对四件事：名字确实存在（是本函数的形参或局部变量）、保留名 `ret` 的来源只能是
+形参、`@StaticSource` 标的不能是局部变量、调用点给 `@StaticSource` 形参传的实参来源深度为 0。剩下的两条
+是义务：声明了 `@Borrow(ret, [...])` 的函数，每条 `return` 的借用根必须落在声明来源内；
+声明了 `@Borrow(out, [...])` 的 `out`，写入它的引用必须来自声明来源。
 
 没有契约时调用点保守取全部引用实参来源的最大值，因此 `first(&x, &local)` 的结果会被当成
-也借用了 `&local`；写了 `#borrow(#ret, [a])` 之后只按 a 传播，`outer` 就能把它返回。
+也借用了 `&local`；写了 `@Borrow(ret, [a])` 之后只按 a 传播，`outer` 就能把它返回。
 
 - [生命周期契约](../example/samples/lifetime_contract.lep)；报错例 [`lifetime_return_source.lep`](../example/samples-error/lifetime_return_source.lep)、[`lifetime_unknown_name.lep`](../example/samples-error/lifetime_unknown_name.lep)、[`lifetime_static_argument.lep`](../example/samples-error/lifetime_static_argument.lep)、[`lifetime_store_source.lep`](../example/samples-error/lifetime_store_source.lep)、[`lifetime_static_local.lep`](../example/samples-error/lifetime_static_local.lep)。
 - 详见[资源生命周期与借用控制流](22-resource-lifetime.md)。

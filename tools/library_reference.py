@@ -352,7 +352,7 @@ def render(data):
             if generic_names and '&' not in parameter_text and all(re.search(r'\b'+re.escape(name)+r'\b', parameter_text) for name in generic_names):
                 type_args=''
             owner_decl=next((t['signature'] for t in types if t['kind'] in ('struct','enum','interface','opcode') and t['name']==r['owner']), '')
-            owner_type=re.match(r'(?:struct|enum|interface|opcode)\s+(\w+(?:<[^>]+>)?)',owner_decl)
+            owner_type=re.match(r'(?:(?:#|@)\s*(?:NonCopyable|MoveOnly|CopyOnly)\s+)*(?:struct|enum|interface|opcode)\s+(\w+(?:<[^>]+>)?)',owner_decl)
             owner_type=owner_type.group(1) if owner_type else r['owner']
             # 本页已给出导入；与核心或依赖模块重名时保留限定名。
             lookup_name=r['owner'] if r['owner'] else r['name']

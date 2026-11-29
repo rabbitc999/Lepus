@@ -65,8 +65,8 @@ DWARF source locations and variables support GDB/MI breakpoints, stepping and va
 
 ## Host integration and reflection
 
-Lepus calls actual C prototypes through per-function `#abi("C", "library", "symbol")` directives or host entries
-in an opaque C registry. `#export("symbol")` exports scalars and resource-free value structs through the C ABI.
+Lepus calls actual C prototypes through per-function `@Native("C", "library", "symbol")` directives or host entries
+in an opaque C registry. `@Export("symbol")` exports scalars and resource-free value structs through the C ABI.
 References, aggregates, arrays, optional references, owned returns and limited header import follow explicit ABI
 contracts; declarations must match the target's actual signatures.
 
@@ -106,7 +106,7 @@ Tool interfaces support Chinese and English; unsupported system locales fall bac
 API manuals require `lepus man api`; omitting `api` produces a usage error. `lepus man macro` displays embedded macro help.
 
 `opcode T { new = create; drop = destroy; copy = clone; };` declares an opaque glue object.
-Copies call the declared glue function. `#NonCopyable` disables copying and omits copy.
+Copies call the declared glue function. `@MoveOnly` disables copying and omits copy.
 BigInteger multiplication selects Karatsuba or dual-prime NTT by padded operation cost, reuses forward transforms for squares, and has no schoolbook kernel.
 Division combines Knuth limb division with Burnikel–Ziegler recursion, truncating toward zero with the dividend's remainder sign.
 Historical measurements remain in Git history; the current version comparison does not include big-number workloads.

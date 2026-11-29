@@ -69,9 +69,9 @@ def main():
         'bare_set': 'import std::memory;\nvoid main(){std::core::BarePtr<uint8> p;std::core::memset<uint8>(p,(uint8)0,0);}',
         'reference_copy': 'void main(){int64 x=0;int64 y=1;std::core::memcpy(&x,&y,8);}',
         'legacy_abi': 'abi "none.dll" {int32 f(int32 x);}void main(){}',
-        'abi_mode': '#abi("invalid","none.dll","f")int32 f(int32 x);void main(){}',
-        'empty_export': '#export("")int32 f(int32 x){return x;}void main(){}',
-        'duplicate_export': '#export("same")int32 f(int32 x){return x;}#export("same")int32 g(int32 x){return x;}void main(){}',
+        'abi_mode': '@Native("invalid","none.dll","f")int32 f(int32 x);void main(){}',
+        'empty_export': '@Export("")int32 f(int32 x){return x;}void main(){}',
+        'duplicate_export': '@Export("same")int32 f(int32 x){return x;}@Export("same")int32 g(int32 x){return x;}void main(){}',
     }
     for name, source in negatives.items():
         if args.case and name not in args.case:

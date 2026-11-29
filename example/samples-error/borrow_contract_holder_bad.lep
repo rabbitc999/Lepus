@@ -1,2 +1,2 @@
-struct View{int64 mut& p;};#borrow(#ret,a)
+struct View{int64 mut& p;};@Borrow(ret,a)
 View f(int64 mut& a,int64 mut& b){View value;value.p=&b;return value;}void main(){}

@@ -118,7 +118,7 @@ MVar *BorrowAliasOwner(const MVar *variable)
 std::size_t BorrowVariableDepth(const MVar *variable)
 {
     if (!variable) return 2u;
-    // #static(a) 与全局来源都是 'static：最外层，谁都能拿、都能返回。
+    // @StaticSource(a) 与全局来源都是 'static：最外层，谁都能拿、都能返回。
     if (LifetimeIsStaticName(variable->emitted)) return 0u;
     for (std::size_t index = 0; index < g_scope.size(); ++index)
         for (const auto &entry : g_scope[index])
@@ -265,7 +265,7 @@ std::size_t BorrowSourceDepth(int id, bool address)
                 depth = BorrowSourceDepth(callee.kids[0], !enumeration && !stateIterator);
             }
         }
-        /* 带 `#borrow(#ret, [...])` 的函数只按声明的那几个实参传播来源，
+        /* 带 `@Borrow(ret, [...])` 的函数只按声明的那几个实参传播来源，
          * 不再保守取全部引用实参的最大值（Rust 的 `-> &'a` 同形）。 */
         if (const auto sources = MethodBorrowSourceExpressions(id))
         {
@@ -352,7 +352,7 @@ void RecordBorrowStore(int target, int value, bool container)
     if (variable && variable->allocatedReference && N(target).kind != MNode::Var)
         targetDepth = std::max<std::size_t>(1u, targetDepth);
     g_borrowFacts.push_back({ lepus_borrow_checker::Fact::Store, depth, targetDepth, g_reductionLine, {} });
-    /* `#borrow(out, [in...])`：写入 out 的引用必须真来自 in，光靠作用域深度看不出来。 */
+    /* `@Borrow(out, [in...])`：写入 out 的引用必须真来自 in，光靠作用域深度看不出来。 */
     CheckLifetimeStore(target, value, g_reductionLine);
     if (container) CaptureBorrowStore(target, value, binding);
     // 分支按来源寿命的交集保守合并，后续赋值不能洗掉较短的借用。

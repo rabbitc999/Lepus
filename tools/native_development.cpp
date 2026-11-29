@@ -592,6 +592,23 @@ const std::set<std::string> primitives = {
     "bool", "char", "float32", "float64", "int8", "int16", "int32",
     "int64", "uint8", "uint16", "uint32", "uint64", "void"
 };
+// 编译期注解（编译器保留名）：补全来源与文档说明。
+struct CompileAnnotation
+{
+    const char *name;
+    const char *detail;
+    const char *documentation;
+};
+const std::vector<CompileAnnotation> compileAnnotations = {
+    { "MoveOnly", "@MoveOnly", "opcode 禁止复制：声明体只绑定 new 与 drop，不绑定 copy；实现 Closeable 的结构体自动获得" },
+    { "CopyOnly", "@CopyOnly", "形参只能接收复制实参：禁止向它传入 move 实参" },
+    { "OperatorDerive", "@OperatorDerive(Add)", "关掉该结构体对应运算符接口的全部自动推导（含交换律换边与对偶/取反）" },
+    { "OperatorRight", "@OperatorRight(Add)", "只关掉该结构体运算符接口的右向推导（右操作数当接收者那一条）" },
+    { "Borrow", "@Borrow(out, in)", "生命周期契约：out 借用 in；来源可写列表 [in1, in2]，目标写保留名 ret 表示返回值" },
+    { "StaticSource", "@StaticSource(a)", "生命周期契约：a 的来源按 'static 处理（全局或形参）" },
+    { "Native", "@Native(\"C\", \"库\", \"符号\")", "C ABI 导入：从动态库按 C 调用约定导入外部函数" },
+    { "Export", "@Export(\"lepus_run\")", "C ABI 导出：把函数按 C 调用约定导出为指定符号（构建命令指定输出库）" },
+};
 /**
  * @brief 判断文本是否为有效标识符。
  * @param s 待处理的文本或节点文本值。
@@ -1084,7 +1101,7 @@ std::vector<Record> scan(const std::string &source, const std::string &s)
                     cleanSignature(s.substr(t[start].a, t[i].a - t[start].a));
                 r.documentation = precedingDoc(s, t[start].a, &raw);
                 r.offset = t[start].a;
-                const size_t typeStart = t[start].word == "#" && start + 2 < i && t[start + 1].word == "NonCopyable" ? start + 2 : start;
+                const size_t typeStart = t[start].word == "@" && start + 2 < i && t[start + 1].word == "MoveOnly" ? start + 2 : start;
                 if ((t[typeStart].word == "struct" || t[typeStart].word == "enum" || t[typeStart].word == "interface" || t[typeStart].word == "opcode") && typeStart + 1 < i)
                 {
                     r.kind = t[typeStart].word;
@@ -5021,6 +5038,35 @@ class Server
                     }
                 for (auto &word : keywords)
                     out.push_back(object({ { "label", word }, { "kind", 14 } }));
+                /* 编译期注解补全：输入 @ 前缀时给出编译器保留注解。 */
+                bool annotationCompletion = false;
+                std::string annotationTyped;
+                if (starts(name, "@"))
+                {
+                    annotationCompletion = true;
+                    annotationTyped = name.substr(1);
+                }
+                else if (cursor > 0 && s[cursor - 1] == '@')
+                {
+                    annotationCompletion = true;
+                    annotationTyped.clear();
+                }
+                else if (!name.empty() && identifier(name) && cursor > name.size() && s[cursor - name.size() - 1] == '@')
+                {
+                    annotationCompletion = true;
+                    annotationTyped = name;
+                }
+                if (annotationCompletion)
+                    for (const auto &item : compileAnnotations)
+                    {
+                        if (!starts(item.name, annotationTyped)) continue;
+                        out.push_back(object({ { "label", std::string("@") + item.name },
+                                               { "insertText", (starts(name, "@") ? "" : std::string("@")) + item.name },
+                                               { "filterText", std::string("@") + item.name },
+                                               { "kind", 14 },
+                                               { "detail", item.detail },
+                                               { "documentation", markup(item.documentation) } }));
+                    }
             }
             if (member)
                 records = matching(records, receiver + ".", s, cursor, types);

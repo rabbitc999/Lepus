@@ -47,7 +47,7 @@ top_decl := struct_decl type_decl_end { $$ = $1; }
      | macro_definition { $$ = $1; }
      | macro_call SEMI { $$ = $1; }
      | opcode_decl type_decl_end { $$ = $1; }
-     | NONCOPYABLE opcode_decl type_decl_end { $$ = M_NonCopyableOpcode($2); }
+     | CT_MOVE_ONLY opcode_decl type_decl_end { $$ = M_NonCopyableOpcode($2); }
      | switch_directives struct_decl type_decl_end { $$ = M_OperatorSwitchList($1, $2); }
      | MODULE module_name SEMI { $$ = M_Module($2); }
      | IMPORT module_name SEMI { $$ = M_Import($2); }
@@ -56,22 +56,22 @@ top_decl := struct_decl type_decl_end { $$ = $1; }
      | func_def     { $$ = $1; }
      | UNSAFE func_def { $$ = M_Unsafe($2); }
      | UNSAFE host_func_decl { $$ = M_Unsafe($2); }
-     | EXPORT_DIRECTIVE LPAREN STRING RPAREN func_def { $$ = M_ExportSymbol($3, $5); }
+     | CT_EXPORT LPAREN STRING RPAREN func_def { $$ = M_ExportSymbol($3, $5); }
      | INLINE func_def { $$ = M_Inline($2); }
      | INLINE UNSAFE func_def { $$ = M_Inline(M_Unsafe($3)); }
      | EXPORT func_def { $$ = M_Export($2); }
-     /* 生命周期契约只挂在函数声明上，指令在它前面连写。 */
-     | lifetime_directives func_def { $$ = M_LifetimeContract($1, $2); }
-     | lifetime_directives INLINE func_def { $$ = M_Inline(M_LifetimeContract($1, $3)); }
-     | lifetime_directives EXPORT func_def { $$ = M_Export(M_LifetimeContract($1, $3)); }
-     | lifetime_directives ABI_DIRECTIVE LPAREN STRING COMMA STRING COMMA STRING RPAREN abi_func
+     /* 编译期注解只挂在函数声明上，可连写多条。 */
+     | ct_annotations func_def { $$ = M_LifetimeContract($1, $2); }
+     | ct_annotations INLINE func_def { $$ = M_Inline(M_LifetimeContract($1, $3)); }
+     | ct_annotations EXPORT func_def { $$ = M_Export(M_LifetimeContract($1, $3)); }
+     | ct_annotations CT_NATIVE LPAREN STRING COMMA STRING COMMA STRING RPAREN abi_func
        { $$ = M_LifetimeContract($1, M_AbiImport($4, $6, $8, $10)); }
-     | lifetime_directives INLINE ABI_DIRECTIVE LPAREN STRING COMMA STRING COMMA STRING RPAREN abi_func
+     | ct_annotations INLINE CT_NATIVE LPAREN STRING COMMA STRING COMMA STRING RPAREN abi_func
        { $$ = M_Inline(M_LifetimeContract($1, M_AbiImport($5, $7, $9, $11))); }
      | host_func_decl { $$ = $1; }
-     | ABI_DIRECTIVE LPAREN STRING COMMA STRING COMMA STRING RPAREN abi_func
+     | CT_NATIVE LPAREN STRING COMMA STRING COMMA STRING RPAREN abi_func
        { $$ = M_AbiImport($3, $5, $7, $9); }
-     | INLINE ABI_DIRECTIVE LPAREN STRING COMMA STRING COMMA STRING RPAREN abi_func
+     | INLINE CT_NATIVE LPAREN STRING COMMA STRING COMMA STRING RPAREN abi_func
        { $$ = M_Inline(M_AbiImport($4, $6, $8, $10)); }
      | host_type_decl { $$ = $1; }
      | host_impl_decl { $$ = $1; }
@@ -83,32 +83,31 @@ top_decl := struct_decl type_decl_end { $$ = $1; }
 type_decl_end := %empty { $$ = -1; }
                | SEMI { $$ = -1; } ;
 
-/* 显式生命周期契约指令：写在函数声明之前，可连写多条；名字与返回来源由语义层核对。
- *   #borrow(out, in)         out 借用 in
- *   #borrow(out, [in1,in2])  out 借用列表里的每一个
- *   #borrow(#ret, [a, b])    返回值借用 a、b
- *   #static(a)               a 的来源为 'static */
-lifetime_directives := lifetime_directive { $$ = M_List1($1); }
-    | lifetime_directives lifetime_directive { M_ListAdd($1, $2); $$ = $1; } ;
-lifetime_directive := BORROW_KW LPAREN lifetime_target COMMA lifetime_name RPAREN
+/* 编译期注解（编译器保留名）：写在声明之前，可连写多条；名字与返回来源由语义层核对。
+ *   @Borrow(out, in)         out 借用 in
+ *   @Borrow(out, [in1,in2])  out 借用列表里的每一个
+ *   @Borrow(ret, [a, b])     返回值借用 a、b（ret 为实参内保留名，指返回值）
+ *   @StaticSource(a)         a 的来源为 'static */
+ct_annotations := ct_annotation { $$ = M_List1($1); }
+    | ct_annotations ct_annotation { M_ListAdd($1, $2); $$ = $1; } ;
+ct_annotation := CT_BORROW LPAREN lifetime_target COMMA lifetime_name RPAREN
         { $$ = M_BorrowDirective($3, M_List1($5)); }
-    | BORROW_KW LPAREN lifetime_target COMMA LBRACKET lifetime_names RBRACKET RPAREN
+    | CT_BORROW LPAREN lifetime_target COMMA LBRACKET lifetime_names RBRACKET RPAREN
         { $$ = M_BorrowDirective($3, $6); }
-    | LIFETIME_STATIC LPAREN lifetime_name RPAREN
+    | CT_STATIC_SOURCE LPAREN lifetime_name RPAREN
         { $$ = M_LifetimeStatic(M_List1($3)); } ;
 lifetime_names := lifetime_name { $$ = M_List1($1); }
     | lifetime_names COMMA lifetime_name { M_ListAdd($1, $3); $$ = $1; } ;
 lifetime_name := name_token { $$ = $1; } ;
-lifetime_target := name_token { $$ = $1; }
-    | BORROW_RET { $$ = M_LifetimeRet(); } ;
+lifetime_target := name_token { $$ = M_LifetimeTarget($1); } ;
 
-/* 编译器指令，可以连写多条；接口名与组合合法性由语义层核对：
- *   `#NoAddReplace` 关掉 `Add` 的全部自动推导；
- *   `#NoRightAdd`  只关右向（右操作数当接收者）那一条。 */
-switch_directives := NO_REPLACE { $$ = M_List1($1); }
-    | NO_RIGHT { $$ = M_List1($1); }
-    | switch_directives NO_REPLACE { M_ListAdd($1, $2); $$ = $1; }
-    | switch_directives NO_RIGHT { M_ListAdd($1, $2); $$ = $1; } ;
+/* 编译期注解：关掉结构体运算符接口的自动推导；接口名与组合合法性由语义层核对：
+ *   `@OperatorDerive(Add)` 关掉 `Add` 的全部自动推导；
+ *   `@OperatorRight(Add)`  只关右向（右操作数当接收者）那一条。 */
+switch_directives := switch_directive { $$ = M_List1($1); }
+    | switch_directives switch_directive { M_ListAdd($1, $2); $$ = $1; } ;
+switch_directive := CT_OPERATOR_DERIVE LPAREN name_token RPAREN { $$ = M_OperatorSwitchDirective($3, 1); }
+    | CT_OPERATOR_RIGHT LPAREN name_token RPAREN { $$ = M_OperatorSwitchDirective($3, 2); } ;
 
 /* 不透明胶水对象显式绑定创建、销毁及可选复制方法。 */
 opcode_decl := OPCODE name_token LBRACE opcode_methods RBRACE
@@ -338,8 +337,8 @@ named_param_list := %empty { $$ = M_List(); }
 named_param_items := named_param { $$ = M_List1($1); }
   | named_param_items COMMA named_param { M_ListAdd($1, $3); $$ = $1; } ;
 named_param := param { $$ = $1; }
-  | MOVE_ONLY type name_token { $$ = M_ParameterPassing(M_Param($2, $3), 1); }
-  | COPY_ONLY type name_token { $$ = M_ParameterPassing(M_Param($2, $3), 0); } ;
+  | CT_MOVE_ONLY type name_token { $$ = M_ParameterPassing(M_Param($2, $3), 1); }
+  | CT_COPY_ONLY type name_token { $$ = M_ParameterPassing(M_Param($2, $3), 0); } ;
 
 /* ---- C++ 胶水声明 ---- */
 host_type_decl := TYPE_KW name_token ASSIGN type SEMI
@@ -356,7 +355,7 @@ host_func_decl := type name_token LPAREN named_param_list RPAREN SEMI
   | ptr_type YIELD LPAREN param_list RPAREN SEMI
     { $$ = M_ExternFunc($1, M_YieldName(), $4); } ;
 
-/* 单个 #abi 声明的签名；库路径、调用约定与符号名来自编译器指令。 */
+/* 单个 @Native 声明的签名；库路径、调用约定与符号名来自编译期注解。 */
 abi_func := UNSAFE abi_func { $$ = M_Unsafe($2); }
   | type name_token LPAREN param_list RPAREN SEMI
     { $$ = M_AbiFunc($1, $2, $4, -1); }
@@ -1023,8 +1022,7 @@ macro_generics := %empty { $$ = M_List(); }
 macro_generic_items := macro_generic { $$ = M_List1($1); }
     | macro_generic_items COMMA macro_generic { M_ListAdd($1, $3); $$ = $1; } ;
 macro_generic := name_token { $$ = M_MacroGeneric($1, -1); }
-    | name_token COLON name_token { $$ = M_MacroGeneric($1, $3); }
-    | name_token COLON MACRO_RESULT_SOURCE { $$ = M_MacroGeneric($1, -2); } ;
+    | name_token COLON name_token { $$ = M_MacroGeneric($1, $3); } ;
 macro_parameters := %empty { $$ = -1; }
     | macro_parameter_groups { $$ = $1; } ;
 macro_parameter_groups := macro_parameter_group { $$ = $1; }

@@ -111,7 +111,7 @@ MyBox<int64 fn(int64)> box;
 
 <!-- BEGIN GENERATED LEPUS EBNF -->
 
-以下 192 条产生式由 `source/lepus.gram` 导出，语义动作及解析优先级指令省略。
+以下 194 条产生式由 `source/lepus.gram` 导出，语义动作及解析优先级指令省略。
 
 ### 终结符登记
 
@@ -119,6 +119,14 @@ MyBox<int64 fn(int64)> box;
 | --- | --- |
 | `ANNOTATION` | `@annotation` |
 | `AT` | `@` |
+| `CT_MOVE_ONLY` | `@MoveOnly` |
+| `CT_COPY_ONLY` | `@CopyOnly` |
+| `CT_OPERATOR_DERIVE` | `@OperatorDerive` |
+| `CT_OPERATOR_RIGHT` | `@OperatorRight` |
+| `CT_BORROW` | `@Borrow` |
+| `CT_STATIC_SOURCE` | `@StaticSource` |
+| `CT_NATIVE` | `@Native` |
+| `CT_EXPORT` | `@Export` |
 | `MACRO_DEFINE` | `$macro` |
 | `MACRO_REPLACE` | `$replace` |
 | `MACRO_REPLACE_END` | `@!macroreplaceend` |
@@ -140,7 +148,6 @@ MyBox<int64 fn(int64)> box;
 | `MACRO_LET` | `$let` |
 | `MACRO_IF` | `$if` |
 | `MACRO_IS` | `is` |
-| `MACRO_RESULT_SOURCE` | `#res` |
 | `MACRO_EXPR` | `expr` |
 | `MACRO_IDENT` | `ident` |
 | `MACRO_BLOCK` | `block` |
@@ -154,9 +161,6 @@ MyBox<int64 fn(int64)> box;
 | `MACRO_PARSE_PATTERN` | `@!macroparse_pattern` |
 | `STRUCT` | `struct` |
 | `OPCODE` | `opcode` |
-| `NONCOPYABLE` | `#NonCopyable` |
-| `MOVE_ONLY` | `#MoveOnly` |
-| `COPY_ONLY` | `#CopyOnly` |
 | `ENUM` | `enum` |
 | `INT8` | `int8` |
 | `INT16` | `int16` |
@@ -181,8 +185,6 @@ MyBox<int64 fn(int64)> box;
 | `INLINE` | `inline` |
 | `IMPL` | `impl` |
 | `TYPE_KW` | `type` |
-| `ABI_DIRECTIVE` | `#abi` |
-| `EXPORT_DIRECTIVE` | `#export` |
 | `UNSAFE` | `unsafe` |
 | `MODULE` | `module` |
 | `IMPORT` | `import` |
@@ -203,9 +205,6 @@ MyBox<int64 fn(int64)> box;
 | `RETURN` | `return` |
 | `MATCH` | `match` |
 | `BREAK` | `break` |
-| `BORROW_KW` | `#borrow` |
-| `LIFETIME_STATIC` | `#static` |
-| `BORROW_RET` | `#ret` |
 | `YIELD` | `yield` |
 | `CONTINUE` | `continue` |
 | `DEFER` | `defer` |
@@ -278,8 +277,6 @@ MyBox<int64 fn(int64)> box;
 NUMBER = ? 正则 "[0-9]+" ? ;
 MACRO_NAME = ? 正则 "\\$[A-Za-z_][A-Za-z0-9_]*(::[A-Za-z_][A-Za-z0-9_]*)*(@![0-9]+)?" ? ;
 MACRO_FRAGMENT = ? 正则 "@!macrofragment[0-9]+_[0-9]+" ? ;
-NO_REPLACE = ? 正则 "#No[A-Za-z][A-Za-z0-9]*Replace" ? ;
-NO_RIGHT = ? 正则 "#NoRight[A-Za-z][A-Za-z0-9]*" ? ;
 FLIT = ? 正则 "[0-9]+(\\.[0-9]+([eE][-+]?[0-9]+)?|[eE][-+]?[0-9]+)[f]?|[0-9]+f" ? ;
 ULIT = ? 正则 "[0-9]+u" ? ;
 HEXLIT = ? 正则 "0[xX][A-Za-z0-9_]*" ? ;
@@ -315,7 +312,7 @@ top_decl = struct_decl, type_decl_end
     | macro_definition
     | macro_call, ";"
     | opcode_decl, type_decl_end
-    | "#NonCopyable", opcode_decl, type_decl_end
+    | "@MoveOnly", opcode_decl, type_decl_end
     | switch_directives, struct_decl, type_decl_end
     | "module", module_name, ";"
     | "import", module_name, ";"
@@ -324,18 +321,18 @@ top_decl = struct_decl, type_decl_end
     | func_def
     | "unsafe", func_def
     | "unsafe", host_func_decl
-    | "#export", "(", STRING, ")", func_def
+    | "@Export", "(", STRING, ")", func_def
     | "inline", func_def
     | "inline", "unsafe", func_def
     | "export", func_def
-    | lifetime_directives, func_def
-    | lifetime_directives, "inline", func_def
-    | lifetime_directives, "export", func_def
-    | lifetime_directives, "#abi", "(", STRING, ",", STRING, ",", STRING, ")", abi_func
-    | lifetime_directives, "inline", "#abi", "(", STRING, ",", STRING, ",", STRING, ")", abi_func
+    | ct_annotations, func_def
+    | ct_annotations, "inline", func_def
+    | ct_annotations, "export", func_def
+    | ct_annotations, "@Native", "(", STRING, ",", STRING, ",", STRING, ")", abi_func
+    | ct_annotations, "inline", "@Native", "(", STRING, ",", STRING, ",", STRING, ")", abi_func
     | host_func_decl
-    | "#abi", "(", STRING, ",", STRING, ",", STRING, ")", abi_func
-    | "inline", "#abi", "(", STRING, ",", STRING, ",", STRING, ")", abi_func
+    | "@Native", "(", STRING, ",", STRING, ",", STRING, ")", abi_func
+    | "inline", "@Native", "(", STRING, ",", STRING, ",", STRING, ")", abi_func
     | host_type_decl
     | host_impl_decl
     | operator_def
@@ -344,25 +341,25 @@ top_decl = struct_decl, type_decl_end
 type_decl_end = ""
     | ";" ;
 
-lifetime_directives = lifetime_directive
-    | lifetime_directives, lifetime_directive ;
+ct_annotations = ct_annotation
+    | ct_annotations, ct_annotation ;
 
-lifetime_directive = "#borrow", "(", lifetime_target, ",", lifetime_name, ")"
-    | "#borrow", "(", lifetime_target, ",", "[", lifetime_names, "]", ")"
-    | "#static", "(", lifetime_name, ")" ;
+ct_annotation = "@Borrow", "(", lifetime_target, ",", lifetime_name, ")"
+    | "@Borrow", "(", lifetime_target, ",", "[", lifetime_names, "]", ")"
+    | "@StaticSource", "(", lifetime_name, ")" ;
 
 lifetime_names = lifetime_name
     | lifetime_names, ",", lifetime_name ;
 
 lifetime_name = name_token ;
 
-lifetime_target = name_token
-    | "#ret" ;
+lifetime_target = name_token ;
 
-switch_directives = NO_REPLACE
-    | NO_RIGHT
-    | switch_directives, NO_REPLACE
-    | switch_directives, NO_RIGHT ;
+switch_directives = switch_directive
+    | switch_directives, switch_directive ;
+
+switch_directive = "@OperatorDerive", "(", name_token, ")"
+    | "@OperatorRight", "(", name_token, ")" ;
 
 opcode_decl = "opcode", name_token, "{", opcode_methods, "}" ;
 
@@ -554,8 +551,8 @@ named_param_items = named_param
     | named_param_items, ",", named_param ;
 
 named_param = param
-    | "#MoveOnly", type, name_token
-    | "#CopyOnly", type, name_token ;
+    | "@MoveOnly", type, name_token
+    | "@CopyOnly", type, name_token ;
 
 host_type_decl = "type", name_token, "=", type, ";"
     | "type", name_token, "=", ptr_type, ";" ;
@@ -870,6 +867,7 @@ cast_expr = "(", builtin_type, ")", unary
     | "(", band_expr, "&", ")", unary
     | "(", ptr_type, ")", unary
     | "cast", "<", type, ">", "(", expr, ")"
+    | VARIABLE, "is", macro_category
     | postfix ;
 
 closure_type_arguments = closure_type_argument
@@ -947,7 +945,6 @@ interpolated_string = "__lepus_fstring", "(", call_args, ")" ;
 
 name_token = VARIABLE
     | "copy"
-    | "is"
     | "expr"
     | "ident"
     | "block"
@@ -1111,8 +1108,7 @@ macro_generic_items = macro_generic
     | macro_generic_items, ",", macro_generic ;
 
 macro_generic = name_token
-    | name_token, ":", name_token
-    | name_token, ":", "#res" ;
+    | name_token, ":", name_token ;
 
 macro_parameters = ""
     | macro_parameter_groups ;
@@ -1165,9 +1161,15 @@ macro_control = macro_let
     | "$for", "(", name_token, "in", name_token, ")", "{", macro_template, "}"
     | "$for", "(", name_token, "in", macro_metadata_source, ")", "{", macro_template, "}"
     | "$for", "(", "(", macro_zip_names, ")", "in", "(", macro_zip_names, ")", ")", "{", macro_template, "}"
-    | "$match", "(", name_token, "is", macro_category, ")", "{", macro_template, "}", macro_brace_match_tail
+    | "$match", "(", name_token, ")", "{", macro_match_branch_list, "}"
     | "$regex", "(", name_token, "is", STRING, ")", "{", macro_template, "}", macro_brace_regex_else
     | "$if", "(", expr, ")", "{", macro_template, "}", macro_brace_else ;
+
+macro_match_branch_list = macro_match_branch
+    | macro_match_branch_list, macro_match_branch ;
+
+macro_match_branch = macro_category, "=>", "{", macro_template, "}"
+    | "_", "=>", "{", macro_template, "}" ;
 
 macro_metadata_source = macro_call
     | name_token, ".", macro_metadata_member
@@ -1194,10 +1196,6 @@ macro_elif = "$elif"
 macro_brace_else = ""
     | "$else", "{", macro_template, "}"
     | macro_elif, "(", expr, ")", "{", macro_template, "}", macro_brace_else ;
-
-macro_brace_match_tail = ""
-    | "$else", "{", macro_template, "}"
-    | "$else", "(", "is", macro_category, ")", "{", macro_template, "}", macro_brace_match_tail ;
 
 macro_brace_regex_else = ""
     | "$else", "{", macro_template, "}" ;

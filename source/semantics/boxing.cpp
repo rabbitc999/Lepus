@@ -520,7 +520,7 @@ bool IsStandardLibraryModule(const Memory::String &module)
 /**
  * @brief 这个调用标签是不是"纯宿主函数"（`T name(...);`，实现从 NativeRegistry 取）。
  *
- * `#abi("C", "库", "符号")` 里的签名也走 `ExternFuncDecl`，但实现由链接进来的 C ABI 提供、
+ * `@Native("C", "库", "符号")` 里的签名也走 `ExternFuncDecl`，但实现由链接进来的 C ABI 提供、
  * 不在注册表里，所以用 `abiLibrary` 排除掉。
  */
 bool IsRegistryHostFunctionLabel(const Memory::String &label)
@@ -3048,7 +3048,7 @@ ast::NodePtr LowerUncheckedExpr(int id)
     {
         const auto callee = N(node.kids[0]);
         const bool noArguments = N(node.kids[1]).kids.empty();
-        /* `#static(a)` 是给调用方的要求：a 的实参必须真是 'static 来源。 */
+        /* `@StaticSource(a)` 是给调用方的要求：a 的实参必须真是 'static 来源。 */
         if (!IsIntrinsicDropCall(id))
             CheckLifetimeStaticArguments(id, CallSymbol(callee), N(node.kids[1]).kids, g_reductionLine);
         if (IsIntrinsicDropCall(id))
@@ -3594,7 +3594,7 @@ ast::NodePtr LowerStmtImpl(int id)
         {
             g_borrowFacts.push_back({ lepus_borrow_checker::Fact::Return, BorrowSourceDepth(node.kids[0]), 0u,
                                       g_reductionLine, "（" + Describe(g_returnType) + "，所属类型 " + g_owner + "，来源 " + NameOfExpr(node.kids[0]) + "）" });
-            /* `#borrow(#ret, [...])`：逐条核对返回值到底借了谁。 */
+            /* `@Borrow(ret, [...])`：逐条核对返回值到底借了谁。 */
             CheckLifetimeReturn(node.kids[0], g_reductionLine);
         }
         /* 返回值先算出来（字符串：`return "字面量"` 也先复制成堆串），再释放本函数里
@@ -4700,7 +4700,7 @@ ast::Function LowerFunction(const Memory::String &name, const Memory::String &ow
     g_returnType = result; /* `return 2;` → `return 2.0;` */
     function.result = LowerType(result, "");
     PushScope();
-    /* 生命周期契约必须在形参登记之前生效：`#static(a)` 要把 a 的借用深度压到 0。 */
+    /* 生命周期契约必须在形参登记之前生效：`@StaticSource(a)` 要把 a 的借用深度压到 0。 */
     LifetimeFunctionGuard lifetimeGuard(g_lifetimePendingFunction);
     const Memory::String savedOwner = g_owner;
     const Memory::String savedModule = g_currentModule;

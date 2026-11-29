@@ -35,7 +35,7 @@ struct Holder
     Counter b;
 };
 
-#NonCopyable
+@MoveOnly
 opcode UniqueCounter
 {
     new = __std_bint_from_int;

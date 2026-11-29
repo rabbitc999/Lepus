@@ -69,9 +69,9 @@ def main():
                 ROOT / 'tests/fixtures/c_api_owned_callback.c', '-o', provider)
             source = work / 'library.lep'
             source.write_text('import std::parse;\n'
-                '#abi("C", ' + json.dumps(provider.as_posix()) + ', "owned_after")\n'
+                '@Native("C", ' + json.dumps(provider.as_posix()) + ', "owned_after")\n'
                 'String ownedAfter(int64 fn(int64) callback,int64 value) ["release_owned"];\n'
-                '#export("calculate")\n'
+                '@Export("calculate")\n'
                 'int64 calculate(int64 input){int64 offset=2;'
                 'let callback=int64 fn copy(int64 value){return value+offset;};'
                 'String text=ownedAfter(callback,input);'

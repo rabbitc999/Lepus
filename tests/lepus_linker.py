@@ -116,7 +116,7 @@ def main():
              '--out', product, *backend], work)
         run([product], work)
         consumer = work/'consumer.lep'
-        consumer.write_text('#abi("C","@link","first") int32 first();\nvoid main(){println("linked {}",first());}\n', encoding='utf-8')
+        consumer.write_text('@Native("C","@link","first") int32 first();\nvoid main(){println("linked {}",first());}\n', encoding='utf-8')
         run([compiler, 'build', consumer, '--emit-obj', '--out', work/'consumer', *backend], work)
         language_object = work/'consumer.o'
         language_output = work/('language.exe' if os.name == 'nt' else 'language')

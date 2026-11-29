@@ -1,4 +1,4 @@
-#NonCopyable
+@MoveOnly
 opcode Unique {
     new = __std_bint_from_int;
     drop = __std_bint_drop;

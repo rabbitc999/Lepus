@@ -26,7 +26,7 @@ String、BigInteger、BigDecimal、File、Process、List、Map、Set 由语言�
 
 `opcode` 声明体通过 `new = 创建函数`、`drop = 销毁函数`、`copy = 复制函数` 绑定宿主操作。复制函数应返回独立记录，不能仅复制内部拥有指针。
 
-不可复制类型使用 `#NonCopyable` 并省略复制协议。编译器拒绝复制初始化、赋值、按值传参与返回复制；`move value` 按类型协议转移拥有关系。实现 `Closeable` 的结构体同样遵守对应的不可复制约束，见[声明与派生](29-declaration-sugars.md#closeable-与运算符推导开关)。
+不可复制类型使用 `@MoveOnly` 并省略复制协议。编译器拒绝复制初始化、赋值、按值传参与返回复制；`move value` 按类型协议转移拥有关系。实现 `Closeable` 的结构体同样遵守对应的不可复制约束，见[声明与派生](29-declaration-sugars.md#closeable-与运算符推导开关)。
 
 普通字段由语言保存、复制和销毁，不描述宿主对象的内存布局。结构体可以包含多个 opcode 字段，清理覆盖各自拥有的资源。
 

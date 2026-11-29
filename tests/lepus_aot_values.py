@@ -50,17 +50,17 @@ API int64_t resource_get(int64_t h) { if (!values[h]) abort(); return values[h];
 API int64_t resource_live(void) { return live; }
 '''
 
-SOURCE = '''#abi("C", "@LIB@", "resource_new")
+SOURCE = '''@Native("C", "@LIB@", "resource_new")
 int64 resource_new();
-#abi("C", "@LIB@", "resource_copy")
+@Native("C", "@LIB@", "resource_copy")
 int64 resource_copy(int64 handle);
-#abi("C", "@LIB@", "resource_drop")
+@Native("C", "@LIB@", "resource_drop")
 void resource_drop(int64 handle);
-#abi("C", "@LIB@", "resource_set")
+@Native("C", "@LIB@", "resource_set")
 void resource_set(int64 handle, int64 value);
-#abi("C", "@LIB@", "resource_get")
+@Native("C", "@LIB@", "resource_get")
 int64 resource_get(int64 handle);
-#abi("C", "@LIB@", "resource_live")
+@Native("C", "@LIB@", "resource_live")
 int64 resource_live();
 opcode Resource
 {
@@ -72,7 +72,7 @@ opcode Resource
     int64 read() { return resource_get(self.opcode); }
     void write(int64 value) { resource_set(self.opcode, value); }
 };
-#NonCopyable
+@MoveOnly
 opcode Unique
 {
     new = resource_new;

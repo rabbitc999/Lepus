@@ -15,7 +15,7 @@ Push-Location build/lepus-turtle-winapi
 Pop-Location
 ```
 
-程序在当前目录保存 `turtle.bmp`。自动验收时运行 `./demo.exe close`，绘制并保存后直接关闭窗口。[`tests/lepus_desktop.py`](../../../tests/lepus_desktop.py)完成 C11 DLL 和默认 LLVM O3 原生产物的构建，并清除旧画布后检查本次输出；示例使用逐函数 `#abi` 声明，DLL 必须与测试复制的 demo.lep 及生成的 exe 位于同一目录。
+程序在当前目录保存 `turtle.bmp`。自动验收时运行 `./demo.exe close`，绘制并保存后直接关闭窗口。[`tests/lepus_desktop.py`](../../../tests/lepus_desktop.py)完成 C11 DLL 和默认 LLVM O3 原生产物的构建，并清除旧画布后检查本次输出；示例使用逐函数 `@Native` 声明，DLL 必须与测试复制的 demo.lep 及生成的 exe 位于同一目录。
 
 ## 边界和绘图语义
 

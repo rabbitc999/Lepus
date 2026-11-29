@@ -323,7 +323,7 @@ inline int run(int argc, char **argv)
             if (!parameters.empty()) parameters += ", ";
             parameters += mapped + " " + name;
         }
-        functions += "#abi(\"C\", " + lepus_abi_import::quoted(library) + ", " + lepus_abi_import::quoted(function[2]) + ")\n" + result + " c_" + function[2].str() + "(" + parameters + ");\n";
+        functions += "@Native(\"C\", " + lepus_abi_import::quoted(library) + ", " + lepus_abi_import::quoted(function[2]) + ")\n" + result + " c_" + function[2].str() + "(" + parameters + ");\n";
     }
     std::ofstream file(std::filesystem::u8path(output), std::ios::binary);
     file << "/* 由 C 头文件生成；指针、宏、位域、联合体和可变参数须手写包装。 */\n"

@@ -325,7 +325,7 @@ String __sqlOwnerError(int64 owner);
 void __sqlOwnerUpdate(int64 owner, String text, int64 affected);
 
 /** 独占数据库连接；借用可观察同一状态，普通赋值或传参不能复制连接。 */
-#NonCopyable
+@MoveOnly
 opcode Database {
     new = std::sql::__sqlOwnerNew;
     drop = std::sql::__sqlOwnerDrop;

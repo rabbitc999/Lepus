@@ -1,4 +1,4 @@
-"""验证显式 #res 结果来源与实参来源混合推导，推导不执行实参。"""
+"""验证显式 res 结果来源与实参来源混合推导，推导不执行实参。"""
 from pathlib import Path
 import argparse
 import os
@@ -8,7 +8,7 @@ from project_temp import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFINITION = '''
-$macro Example<T:#res, U:b>(a, b) -> {
+$macro Example<T:res, U:b>(a, b) -> {
 {
     T left = cast<T>(a);
     U right = b;
@@ -31,15 +31,15 @@ int32 returned(){return $Example((int64)5,(int16)6);}
 int32 consume(int32 value){return value;}
 interface Value { int64 get(); }
 struct Box: Value { int64 get(){return 42;} }
-$macro Wrap<T:#res, U:b>(a,b) -> {
+$macro Wrap<T:res, U:b>(a,b) -> {
 {
     T result=b;
     yield result;
 }
 }
 T genericReturn<T>(int64 a,int16 b){return $Example(a,b);}
-$replace Inline<T:#res, U:b>(a,b) cast<T>(a)+cast<T>(b)
-$macro Forward<T:#res, U:b>(a,b) -> {
+$replace Inline<T:res, U:b>(a,b) cast<T>(a)+cast<T>(b)
+$macro Forward<T:res, U:b>(a,b) -> {
     $Example<T,U>(a,b)
 }
 $macro Nested(a,b) -> {
@@ -68,7 +68,7 @@ void main(){
         ('$macro Bad<T:missing>(a) -> {\ncast<T>(a)\n}\nvoid main(){int64 x=$Bad(1);}', '推导来源不是形参'),
         ('''interface Expected { int64 get(); }
 struct Unrelated { int64 value; }
-$macro Wrap<T:#res,U:b>(a,b) -> {
+$macro Wrap<T:res,U:b>(a,b) -> {
 { T result=b; yield result; }
 }
 void main(){Unrelated source;Expected result=$Wrap(0,source);}
@@ -87,7 +87,7 @@ void main(){Unrelated source;Expected result=$Wrap(0,source);}
                 assert (result.returncode, result.stdout, result.stderr) == (0, '', ''), result
             else:
                 assert result.returncode != 0 and diagnostic in result.stderr, result
-    print('#res and argument inference: initialization, assignment, return, argument, nesting, explicit types and single evaluation passed')
+    print('res and argument inference: initialization, assignment, return, argument, nesting, explicit types and single evaluation passed')
 
 
 if __name__ == '__main__':

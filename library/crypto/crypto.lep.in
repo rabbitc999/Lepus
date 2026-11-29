@@ -1,12 +1,12 @@
 module std::crypto;
 
-#abi("C", "./@LIBRARY@", "lepus_crypto_random")
+@Native("C", "./@LIBRARY@", "lepus_crypto_random")
 String __random_hex(int64 count) ["lepus_crypto_free"];
-#abi("C", "./@LIBRARY@", "lepus_crypto_sha256")
+@Native("C", "./@LIBRARY@", "lepus_crypto_sha256")
 String __sha256(String input, int64 length) ["lepus_crypto_free"];
-#abi("C", "./@LIBRARY@", "lepus_crypto_hmac")
+@Native("C", "./@LIBRARY@", "lepus_crypto_hmac")
 String __hmac(String input, int64 length, String key, int64 key_length) ["lepus_crypto_free"];
-#abi("C", "./@LIBRARY@", "lepus_crypto_verify")
+@Native("C", "./@LIBRARY@", "lepus_crypto_verify")
 bool __verify(String input, int64 length, String public_key, String signature);
 
 /** 生成 count 个安全随机字节，以小写十六进制返回。 */

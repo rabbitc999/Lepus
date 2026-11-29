@@ -556,7 +556,7 @@ bool OpcodeNonCopyable(const std::shared_ptr<MType> &type)
 /**
  * @brief 查询一个直接对象类型是否禁止值复制。
  *
- * 两类来源：`#NonCopyable opcode`（宿主句柄）与实现 `Closeable`（含经接口继承）的
+ * 两类来源：`@MoveOnly opcode`（宿主句柄）与实现 `Closeable`（含经接口继承）的
  * 结构体 —— 后者持有外部句柄，复制一份就等于两份所有权，`close()` 会跑两遍。
  * `move`、返回局部拥有值与借用不受影响。
  *
@@ -866,7 +866,7 @@ ast::NodePtr FunctionPointerValue(const Memory::String &label)
         std::any_of(signature->second.params.begin(), signature->second.params.end(),
                     [](const MParam &param) { return ParameterPassing(param) != MParameterPassing::Default; }))
     {
-        Fail("带 #MoveOnly 或 #CopyOnly 的函数须直接调用：" + label);
+        Fail("带 @MoveOnly 或 @CopyOnly 的函数须直接调用：" + label);
         return ast::Node::i(0);
     }
     for (const auto &declaration : g_functionDecls)

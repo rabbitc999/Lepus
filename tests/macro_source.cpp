@@ -30,7 +30,7 @@ int main()
     if (!lepus_macro::markReplacementBoundaries(replacement, error)) return 12;
     if (replacement.find("$replace ADD<T:a>(a, b)  @!macrobody a + b  @!macroreplaceend // comment") == Memory::String::npos) return 13;
     if (replacement.find("\"https://example\" @!macroreplaceend") == Memory::String::npos) return 14;
-    Memory::String resultSource = "$replace Example<T: #res, U:b>(a,b) cast<T>(a) + cast<T>(b)\n";
+    Memory::String resultSource = "$replace Example<T: res, U:b>(a,b) cast<T>(a) + cast<T>(b)\n";
     if (!lepus_macro::markReplacementBoundaries(resultSource, error)) return 15;
     if (resultSource.find("(a,b)  @!macrobody cast<T>(a)") == Memory::String::npos) return 16;
     Memory::String categorySource = "$replace Inline(x:expr) x+x\n";

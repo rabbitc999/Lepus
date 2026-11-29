@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def fixture():
     """生成完整类型矩阵源码；只验证程序，不参与生产 LLVM 生成。"""
-    source = '''#export("numeric_list_fill")
+    source = '''@Export("numeric_list_fill")
 int64 numericFill(int64 seed){
     List<int64> values;int64 i=0;
     while(i<257){values.push(seed+i);i=i+1;}

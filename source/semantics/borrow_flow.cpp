@@ -1069,7 +1069,7 @@ struct MBorrowFlowBuilder
             const auto exit = cleanup(functionExit, 0);
             if (node.kids.empty()) return exit;
             const auto check = add(MBorrowFlowNode::Nop, {}, {}, exit, id);
-            contractChecks.push_back({ check, "#ret", place(node.kids[0]), node.kids[0] });
+            contractChecks.push_back({ check, lepus_lifetime::RetName(), place(node.kids[0]), node.kids[0] });
             return expression(node.kids[0], check);
         }
         if (node.kind == MNode::Defer)

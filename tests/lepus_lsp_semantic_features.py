@@ -112,14 +112,14 @@ def main():
             assert category_signature['label'][begin:end] == 'b', category_help
             category_preview = server.query('lepus/expandMacro', dict(textDocument=dict(uri=uri)))
             assert category_preview['text'] and not category_preview['diagnostics'], category_preview
-            result_macro = '''$macro Example<T:#res,U:b>(a,b) -> {
+            result_macro = '''$macro Example<T:res,U:b>(a,b) -> {
     cast<T>(a) + cast<T>(b)
 }
     void main(){ int32 value=$Example((int64)1,(int16)2); }
     '''
             open_text(result_macro)
             result_help = query('signatureHelp', result_macro, result_macro.index('((int64)1,') + 1)
-            assert '#res' in result_help['signatures'][0]['label'], result_help
+            assert 'T:res' in result_help['signatures'][0]['label'], result_help
             result_preview = server.query('lepus/expandMacro', dict(textDocument=dict(uri=uri)))
             assert result_preview['text'] and not result_preview['diagnostics'], result_preview
             macro = '''$macro example(...A)(...B) -> {

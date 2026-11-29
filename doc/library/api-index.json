@@ -12574,7 +12574,7 @@
     "examples": [],
     "sourceLanguage": "zh",
     "source": "source/lepus_generic.cpp",
-    "line": 2283,
+    "line": 2291,
     "page": "std-core.md",
     "anchor": "api-159"
   },
@@ -12620,7 +12620,7 @@
     "examples": [],
     "sourceLanguage": "zh",
     "source": "source/lepus_generic.cpp",
-    "line": 2291,
+    "line": 2299,
     "page": "std-core.md",
     "anchor": "api-160"
   },
@@ -12658,7 +12658,7 @@
     "examples": [],
     "sourceLanguage": "zh",
     "source": "source/lepus_generic.cpp",
-    "line": 2306,
+    "line": 2314,
     "page": "std-core.md",
     "anchor": "api-161"
   },
@@ -12685,7 +12685,7 @@
     ],
     "sourceLanguage": "zh",
     "source": "source/lepus_generic.cpp",
-    "line": 2512,
+    "line": 2520,
     "page": "std-core.md",
     "anchor": "api-162"
   },
@@ -12712,7 +12712,7 @@
     ],
     "sourceLanguage": "zh",
     "source": "source/lepus_generic.cpp",
-    "line": 2520,
+    "line": 2528,
     "page": "std-core.md",
     "anchor": "api-163"
   },
@@ -13262,7 +13262,7 @@
     "examples": [],
     "sourceLanguage": "zh",
     "source": "source/lepus_generic.cpp",
-    "line": 2220,
+    "line": 2228,
     "page": "std-core.md",
     "anchor": "api-181"
   },
@@ -13294,7 +13294,7 @@
     "examples": [],
     "sourceLanguage": "zh",
     "source": "source/lepus_generic.cpp",
-    "line": 2226,
+    "line": 2234,
     "page": "std-core.md",
     "anchor": "api-182"
   },
@@ -16053,7 +16053,7 @@
     "examples": [],
     "sourceLanguage": "zh",
     "source": "source/lepus_generic.cpp",
-    "line": 2203,
+    "line": 2211,
     "page": "std-core.md",
     "anchor": "api-268"
   },
@@ -40402,7 +40402,7 @@
     "examples": [],
     "sourceLanguage": "zh",
     "source": "source/lepus_generic.cpp",
-    "line": 2333,
+    "line": 2341,
     "page": "std-algorithms.md",
     "anchor": "api-0"
   },
@@ -40440,7 +40440,7 @@
     "examples": [],
     "sourceLanguage": "zh",
     "source": "source/lepus_generic.cpp",
-    "line": 2342,
+    "line": 2350,
     "page": "std-algorithms.md",
     "anchor": "api-1"
   },
@@ -40484,7 +40484,7 @@
     "examples": [],
     "sourceLanguage": "zh",
     "source": "source/lepus_generic.cpp",
-    "line": 2362,
+    "line": 2370,
     "page": "std-algorithms.md",
     "anchor": "api-2"
   },
@@ -40522,7 +40522,7 @@
     "examples": [],
     "sourceLanguage": "zh",
     "source": "source/lepus_generic.cpp",
-    "line": 2376,
+    "line": 2384,
     "page": "std-algorithms.md",
     "anchor": "api-3"
   },
@@ -40560,7 +40560,7 @@
     "examples": [],
     "sourceLanguage": "zh",
     "source": "source/lepus_generic.cpp",
-    "line": 2406,
+    "line": 2414,
     "page": "std-algorithms.md",
     "anchor": "api-4"
   },
@@ -40598,7 +40598,7 @@
     "examples": [],
     "sourceLanguage": "zh",
     "source": "source/lepus_generic.cpp",
-    "line": 2411,
+    "line": 2419,
     "page": "std-algorithms.md",
     "anchor": "api-5"
   },
@@ -40642,7 +40642,7 @@
     "examples": [],
     "sourceLanguage": "zh",
     "source": "source/lepus_generic.cpp",
-    "line": 2424,
+    "line": 2432,
     "page": "std-algorithms.md",
     "anchor": "api-6"
   },
@@ -40686,7 +40686,7 @@
     "examples": [],
     "sourceLanguage": "zh",
     "source": "source/lepus_generic.cpp",
-    "line": 2434,
+    "line": 2442,
     "page": "std-algorithms.md",
     "anchor": "api-7"
   },
@@ -40724,7 +40724,7 @@
     "examples": [],
     "sourceLanguage": "zh",
     "source": "source/lepus_generic.cpp",
-    "line": 2446,
+    "line": 2454,
     "page": "std-algorithms.md",
     "anchor": "api-8"
   },
@@ -40762,7 +40762,7 @@
     "examples": [],
     "sourceLanguage": "zh",
     "source": "source/lepus_generic.cpp",
-    "line": 2458,
+    "line": 2466,
     "page": "std-algorithms.md",
     "anchor": "api-9"
   },
@@ -40806,7 +40806,7 @@
     "examples": [],
     "sourceLanguage": "zh",
     "source": "source/lepus_generic.cpp",
-    "line": 2470,
+    "line": 2478,
     "page": "std-algorithms.md",
     "anchor": "api-10"
   },
@@ -40846,7 +40846,7 @@
     "examples": [],
     "sourceLanguage": "zh",
     "source": "source/lepus_generic.cpp",
-    "line": 2481,
+    "line": 2489,
     "page": "std-algorithms.md",
     "anchor": "api-11"
   },

@@ -48,9 +48,9 @@
 | 控制流 | `if` `elif` `else` `while` `for` `in` `loop` `match` `break` `continue` `return` `yield` `defer` `scope` |
 | 内存与资源 | `new` `drop` `unsafe` `cast` |
 | 函数值 | `fn` |
-| 编译期指令 | `#abi` `#export` `#NonCopyable` `#No<接口>Replace` `#NoRight<接口>` |
-| 生命周期契约 | `#borrow` `#static` `#ret` | 写在函数声明前；`#ret` 指返回值 |
-| 宏语法词 | `$macro` `$replace` `$match` `$else` `$elif` `$else_if` `$regex` `$for` `$while` `$loop` `$break` `$continue` `$let` `$set` `$if` `$implement`，匹配类别 `is` `expr` `ident` `type` `block` `stmt` `pattern` |
+| 编译期注解 | `@Native` `@Export` `@MoveOnly` `@CopyOnly` `@OperatorDerive(接口)` `@OperatorRight(接口)` |
+| 生命周期契约 | `@Borrow` `@StaticSource` 保留名 `ret` | 写在函数声明前；保留名 `ret` 指返回值 |
+| 宏语法词 | `$macro` `$replace` `$match` `$else` `$elif` `$else_if` `$regex` `$for` `$while` `$loop` `$break` `$continue` `$let` `$set` `$if` `$implement`，匹配类别 `is` `expr` `ident` `type` `block` `stmt` `pattern`；宏泛型推导来源保留名 `res` |
 
 约定：
 
@@ -87,11 +87,11 @@
 | 结构体 | `struct 名字 { … }`，尾分号可选 | 定义时写 `struct`，引用类型时只写名字 |
 | 枚举 | `enum 名字 { 变体, 变体(类型) }` | 带载荷变体用括号 |
 | 接口 | `interface 名字 { 函数声明; }`，可 `: 基接口` | 字段声明被拒绝 |
-| 不透明对象 | `opcode 名字 { new = 模块符号; }` | `#NonCopyable` 写在 `opcode` 前 |
+| 不透明对象 | `opcode 名字 { new = 模块符号; }` | `@MoveOnly` 写在 `opcode` 前 |
 | 透明类型别名 | `type alias 名称<T> = 类型;` | 模块层声明，泛型参数可省略 |
 | 宿主类型 / 函数 | `type 名字 = 类型;` / `返回类型 名字(形参);` | 只有声明，没有函数体 |
-| C ABI 导入 | `#abi("C", "库", "符号") 返回类型 名字(形参);` | 可选释放函数写为 `["释放符号"]`，数组另需长度形参 |
-| C ABI 导出 | `#export("符号") 返回类型 名字(形参) { … }` | 构建命令指定输出库 |
+| C ABI 导入 | `@Native("C", "库", "符号") 返回类型 名字(形参);` | 可选释放函数写为 `["释放符号"]`，数组另需长度形参 |
+| C ABI 导出 | `@Export("符号") 返回类型 名字(形参) { … }` | 构建命令指定输出库 |
 | 接口绑定 | `impl 类型 : 接口 = 符号;` | 宿主实现登记 |
 | 函数 | `返回类型 名字(形参) { … }`，可 `inline` 或 `export` | 运算符重载写 `返回类型 operator+(左, 右) { … }` |
 | 函数（fn 前缀） | `fn 名字(形参) -> 返回类型 { … }`、`fn 名字(形参) { … }`（返回 `void`） | 与前置写法等价；泛型写 `fn 名字<T>(形参) -> 返回类型`，返回闭包写 `-> (T fn(T v))`、`-> fn(T v) -> T` 或 `-> (fn(T v) -> T)`。后置函数类型只在返回类型位置（括号可加可不加），后置写法的形参名会被擦掉；`fn` 后直接跟 `(` 是 lambda |
@@ -108,8 +108,8 @@
 | match 分支 | `模式 => { … }`，`_` 兜底，`|` 连接备选模式 | 不穿透、不写 `break` |
 | 值表达式 | `if` / `match` / `loop` / 块可作表达式，用 `yield` 出值 | `yield (a, b);` 产生元组 |
 | 宏定义 | `$macro 名字(组…) -> { ... }` | 参数组分 `()` `[]` `{}` 三种，组内可写变长片段；内部宏体标记由工具链生成 |
-| 编译期指令 | `#NoAddReplace`、`#NoRightAdd` | 写在类型声明前 |
-| 生命周期契约 | `#borrow(out, in)`、`#borrow(out, [in1, in2, in3])`、`#static(a)`、`#borrow(#ret, [a, b])` | 写在函数声明前，可连写多条；名字指本函数的形参与局部变量 |
+| 编译期指令 | `@OperatorDerive(Add)`、`@OperatorRight(Add)` | 写在类型声明前 |
+| 生命周期契约 | `@Borrow(out, in)`、`@Borrow(out, [in1, in2, in3])`、`@StaticSource(a)`、`@Borrow(ret, [a, b])` | 写在函数声明前，可连写多条；名字指本函数的形参与局部变量 |
 
 ## 6 改语法时必须同步的地方
 

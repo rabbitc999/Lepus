@@ -24,9 +24,9 @@ When the target enum and its arguments are known, returns, initialization, assig
 
 ## D.3 Borrow contracts across functions
 
-`#borrow(a,b)` means target a borrows from source b. Use #ret for the return target and a source list for multiple sources. Contracts support generic and cross-module direct calls; concrete instances and call sites are checked. Contracts describe origin relationships and do not extend object lifetime or promise dynamic liveness.
+`@Borrow(a,b)` means target a borrows from source b. Use the reserved name ret for the return target and a source list for multiple sources. Contracts support generic and cross-module direct calls; concrete instances and call sites are checked. Contracts describe origin relationships and do not extend object lifetime or promise dynamic liveness.
 
-Functions with #borrow or #static contracts cannot become ordinary function values, because function-value types do not retain those contracts. Keep a direct call or an explicit entry point with a suitable contract. Synchronous callbacks and stored asynchronous callbacks have different lifetime requirements; a local borrow cannot satisfy a static-source registration contract.
+Functions with @Borrow or @StaticSource contracts cannot become ordinary function values, because function-value types do not retain those contracts. Keep a direct call or an explicit entry point with a suitable contract. Synchronous callbacks and stored asynchronous callbacks have different lifetime requirements; a local borrow cannot satisfy a static-source registration contract.
 
 Storage checks cover assignment, rebinding, known receiver aliases, container reference-element writes, Any.set, and calls with explicit output borrow contracts. Arbitrary container writes inside callees without declared contracts are not fully proved across functions. Raw pointers, host interfaces, and erased types retain their trust boundaries. See [resources and lifetimes](../../en/22-resource-lifetime.md).
 

@@ -15,7 +15,7 @@ def render():
     # 宏片段类别为上下文名称；与普通流程控制分开着色。
     categories = {'expr','ident','block','stmt','pattern','is'}
     controls = {word for word in words-types-categories-{'true','false'} if not word.startswith('__lepus_')}
-    directives = {word for word in literals if word.startswith(('$','#')) or word == '@annotation'}
+    directives = {word for word in literals if word.startswith(('$', '@'))}
     directives |= {'$fields','$variants','$methods','$interfaces','$member','$compile_assert','$compile_error','$stringify','$concat','$line','$file','$module','$count','$argc','$typecheck'}
     library = {'String','List','Map','Set','Option','Result','Value','None','Ok','Fail','Any','Drop','Closeable','Copy','Error','self'}
     def group(index,values):

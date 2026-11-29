@@ -29,13 +29,13 @@ def generate():
     sections = re.split(r'(?=^## )', reference, flags=re.M)
     groups = {
         '2.': 'int8 int16 int32 int64 uint8 uint16 uint32 uint64 float32 float64 bool char void true false',
-        '3.': 'let const static type', '4.': 'return new move export #export', '5.': 'cast',
-        '6.': 'struct', '7.': 'enum match _', '8.': 'interface',
+        '3.': 'let const static type', '4.': 'return new move export @Export', '5.': 'cast',
+        '5.': 'cast OperatorDerive OperatorRight @OperatorDerive @OperatorRight', '6.': 'struct', '7.': 'enum match _', '8.': 'interface',
         '10.': 'if elif else while do for loop continue in',
         '12.': 'module import inline', '13.': 'mut',
-        '15.': '@annotation', '16.': '#abi #export opcode #NonCopyable unsafe null __rawSize __rawAlign', 'fn 捕获': 'fn copy move',
-        '返回控制表达式': 'return', '具名函数声明': 'fn mut copy move', '#borrow 与 #static 生命周期契约': '#borrow #static #ret',
-        '按值形参的传参约定': '#MoveOnly #CopyOnly',
+        '15.': '@annotation', '16.': '@Native opcode @MoveOnly unsafe null __rawSize __rawAlign', 'fn 捕获': 'fn copy move',
+        '返回控制表达式': 'return', '具名函数声明': 'fn mut copy move', '生命周期契约': '@Borrow @StaticSource',
+        '运算符推导开关': '@OperatorDerive @OperatorRight', '按值形参的传参约定': '@MoveOnly @CopyOnly',
         'for-in 整数': 'for let in', '带值退出': 'break yield',
         '按标签退出循环': 'break', '块表达式': 'break',
     }

@@ -11,7 +11,7 @@ def public_declarations():
         source = path.read_text(encoding='utf-8')
         match = re.search(r'\bmodule\s+([\w:]+)\s*;', source)
         if match and match[1] not in modules:
-            source = re.sub(r'^#abi\([^\n]*\)', '', source, flags=re.M)
+            source = re.sub(r'^@Native\([^\n]*\)', '', source, flags=re.M)
             modules[match[1]] = declarations(path, source)
     return modules
 

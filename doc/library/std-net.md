@@ -116,8 +116,8 @@ response ok=1 status=200 reason=OK len=5 type=text/plain body=hello
 | 模块 | <a id="symbol-363"></a>`const int64 NET_TIMEOUT = 2` | 模块公开的只读常量。 |
 | 模块 | <a id="symbol-364"></a>`const int64 NET_ERROR = 3` | 模块公开的只读常量。 |
 | 模块 | <a id="symbol-365"></a>`const int64 NET_PENDING = 4` | 非阻塞操作尚未就绪，调用方可用 std::thread::sleepFor 有界暂停后继续轮询。 |
-| 模块 | <a id="symbol-366"></a>`#NonCopyable opcode TcpSocket` | 独占 TCP 连接；复制被拒绝，显式 move 转移所有权。 |
-| 模块 | <a id="symbol-367"></a>`#NonCopyable opcode TcpListener` | 独占 TCP 监听器；端口为零时由系统分配。 |
+| 模块 | <a id="symbol-366"></a>`@MoveOnly opcode TcpSocket` | 独占 TCP 连接；复制被拒绝，显式 move 转移所有权。 |
+| 模块 | <a id="symbol-367"></a>`@MoveOnly opcode TcpListener` | 独占 TCP 监听器；端口为零时由系统分配。 |
 | 模块 | <a id="symbol-368"></a>`struct Url` | 拆开的 HTTP 地址。 |
 | Url | <a id="symbol-369"></a>`bool ok` | 当前解析或请求是否成功。 |
 | Url | <a id="symbol-370"></a>`String host` | URL 中的主机名。 |

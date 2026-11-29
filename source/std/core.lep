@@ -752,7 +752,7 @@ struct MessageError : Error {
 };
 
 // LEPUS_MCU_OMIT_BEGIN
-#NonCopyable
+@MoveOnly
 opcode File {
     new = __std_file_open;
     drop = __std_file_drop;
@@ -771,7 +771,7 @@ opcode File {
         return __fileWrite(self, text + "\n");
     }
 };
-#NonCopyable
+@MoveOnly
 opcode Process {
     new = std::process::__processRun;
     drop = std::process::__processDrop;

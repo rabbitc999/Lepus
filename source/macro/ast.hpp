@@ -157,7 +157,7 @@ int M_MacroCall(int name, int arguments);
 /**
  * @brief 保存宏泛型名称及可选的实参类型推导来源。
  * @param name 泛型名称池编号。
- * @param source 来源形参名称，-1 表示隐式结果上下文，-2 表示显式 #res。
+ * @param source 来源形参名称，-1 表示隐式结果上下文，`res` 表示显式结果来源。
  * @return 泛型参数节点。
  */
 int M_MacroGeneric(int name, int source);

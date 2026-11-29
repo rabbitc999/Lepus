@@ -58,15 +58,15 @@ bool CheckUserName(const Memory::String &name)
 }
 
 /**
- * @brief 登记结构体声明上的运算符开关（`#No<接口>Replace` / `#NoRight<接口>`）。
+ * @brief 登记结构体声明上的运算符开关（`@OperatorDerive(接口)` / `@OperatorRight(接口)`）。
  *
  * 两类开关都只关闭**自动推导**，直接写出与实现匹配的运算符不受影响：
- * - `#NoAddReplace`：换边（交换律）与对偶 / 取反（比较与相等）两处全部关掉；
- * - `#NoRightAdd`：只关「右操作数当接收者」那一条（交换律换边、右向推导）。
+ * - `@OperatorDerive(Add)`：换边（交换律）与对偶 / 取反（比较与相等）两处全部关掉；
+ * - `@OperatorRight(Add)`：只关「右操作数当接收者」那一条（交换律换边、右向推导）。
  *
  * 因此只有当前确实有对应推导可取消的接口才允许出现在指令里 —— 写
- * `#NoSubtractReplace` 会被拦下，因为 `-` 本来就没有自动推导可取消，
- * 右向要显式实现 `RightSubtract`；`#NoRightSubtract` 同理。
+ * `@OperatorDerive(Subtract)` 会被拦下，因为 `-` 本来就没有自动推导可取消，
+ * 右向要显式实现 `RightSubtract`；`@OperatorRight(Subtract)` 同理。
  *
  * @param top 结构体声明节点。
  * @param definition 正在登记的结构体定义。
@@ -84,26 +84,26 @@ bool RegisterOperatorSwitches(const MNode &top, MStructDef &definition)
     {
         const MOperatorInterfaceSpec *spec = findSpec(name);
         if (spec == nullptr)
-            return Fail("不认识的运算符接口：" + name + "（#No<接口>Replace 里的接口名写作 Add、Multiply、Less、LessOrEqual 等）");
+            return Fail("不认识的运算符接口：" + name + "（@OperatorDerive(接口) 里的接口名写作 Add、Multiply、Less、LessOrEqual 等）");
         if (spec->unary)
-            return Fail("一元运算符没有自动推导：#No" + name + "Replace（`-x` / `~x` / `+x` 只能直接实现 " + spec->leftInterface + "）");
+            return Fail("一元运算符没有自动推导：@OperatorDerive(" + name + ")（`-x` / `~x` / `+x` 只能直接实现 " + spec->leftInterface + "）");
         bool derivable = spec->symmetric;
         for (const MOperatorDerivation &derivation : OperatorDerivations())
             if (!derivable && name == Memory::String(derivation.via)) derivable = true;
         if (!derivable)
-            return Fail("#No" + name + "Replace 没有可取消的自动推导：`" + spec->op + "` 不满足交换律，也没有对偶写法（需要右向请显式实现 " + spec->rightInterface + "）");
+            return Fail("@OperatorDerive(" + name + ") 没有可取消的自动推导：`" + spec->op + "` 不满足交换律，也没有对偶写法（需要右向请显式实现 " + spec->rightInterface + "）");
         if (!definition.noReplace.insert(name).second)
-            return Fail("重复声明运算符推导开关：#No" + name + "Replace");
+            return Fail("重复声明运算符推导开关：@OperatorDerive(" + name + ")");
     }
     for (const Memory::String &name : top.noRight)
     {
         const MOperatorInterfaceSpec *spec = findSpec(name);
         if (spec == nullptr)
-            return Fail("不认识的运算符接口：" + name + "（#NoRight<接口> 里的接口名写作 Add、Less、LessOrEqual 等）");
+            return Fail("不认识的运算符接口：" + name + "（@OperatorRight(接口) 里的接口名写作 Add、Less、LessOrEqual 等）");
         if (spec->unary || spec->rightInterface == nullptr || spec->rightInterface[0] == '\0')
-            return Fail("#NoRight" + name + " 没有可关闭的右向推导：`" + spec->op + "` 是" + (spec->unary ? "一元运算符" : "内建运算符") + "，不存在右操作数当接收者的写法");
+            return Fail("@OperatorRight(" + name + ") 没有可关闭的右向推导：`" + spec->op + "` 是" + (spec->unary ? "一元运算符" : "内建运算符") + "，不存在右操作数当接收者的写法");
         if (!definition.noRight.insert(name).second)
-            return Fail("重复声明运算符开关：#NoRight" + name);
+            return Fail("重复声明运算符开关：@OperatorRight(" + name + ")");
     }
     return true;
 }
@@ -403,9 +403,9 @@ bool ResolveImportedTypeNames(bool registerOpcodes = true, const std::shared_ptr
         if (definition.create.empty() || definition.destroy.empty())
             return Fail("opcode 必须声明 new 和 drop 胶水方法：" + node.s);
         if (definition.nonCopyable && !definition.copy.empty())
-            return Fail("#NonCopyable opcode 不能声明 copy 方法：" + node.s);
+            return Fail("@MoveOnly opcode 不能声明 copy 方法：" + node.s);
         if (!definition.nonCopyable && definition.copy.empty())
-            return Fail("opcode 必须声明 copy 方法，或使用 #NonCopyable：" + node.s);
+            return Fail("opcode 必须声明 copy 方法，或使用 @MoveOnly：" + node.s);
         if (!g_opcodeTypes.emplace(node.s, definition).second)
             return Fail("opcode 类型重复声明：" + node.s);
         if (definition.aggregate)
@@ -1082,7 +1082,7 @@ bool RegisterTop()
         }
     }
 
-    /* ---- 2.4 实现 Closeable 的结构体自动获得 #NonCopyable ----
+    /* ---- 2.4 实现 Closeable 的结构体自动获得 @MoveOnly ----
      * 这类值持有外部句柄（文件、连接、宿主资源），复制一份就是两份所有权，`close()` 会跑两遍。
      * 接口继承（`interface Channel : Closeable`）同样算数，所以等全部接口与结构体登记完再统一判定。 */
     for (auto &item : g_structs)
@@ -1115,7 +1115,7 @@ bool RegisterTop()
             for (const auto &interfaceName : item.second.interfaces)
                 if (!InheritedInterfaceWithPrefix(interfaceName, "Copy__").empty()
                     || !InheritedInterfaceWithPrefix(interfaceName, "std::core::Copy__").empty())
-                    return Fail("Copy<T> 与 #NonCopyable 不能同时使用：" + item.first);
+                    return Fail("Copy<T> 与 @MoveOnly 不能同时使用：" + item.first);
 
     /* 旧 operator+ 自由函数已由左右方向的运算符接口取代。 */
     for (const int topId : g_top)
@@ -1368,7 +1368,7 @@ bool RegisterTop()
         if (TypeNonCopyable(owner)
             && (!InheritedInterfaceWithPrefix(top.s2, "Copy__").empty()
                 || !InheritedInterfaceWithPrefix(top.s2, "std::core::Copy__").empty()))
-            return Fail("Copy<T> 与 #NonCopyable 不能同时使用：" + Describe(owner));
+            return Fail("Copy<T> 与 @MoveOnly 不能同时使用：" + Describe(owner));
         if (interfaceIt->second.empty())
             return Fail("宿主 impl 的接口没有方法：" + top.s2);
         for (const MHostInterfaceImpl &old : g_hostInterfaceImpls)
@@ -1435,13 +1435,13 @@ bool RegisterTop()
             const auto passing = ParameterPassing(param);
             if (passing == MParameterPassing::Default) continue;
             if (top.kind != MNode::FuncDef || declaration.exported)
-                return Fail("宿主声明和原生导出函数的形参不支持 #MoveOnly 或 #CopyOnly：" + param.source);
+                return Fail("宿主声明和原生导出函数的形参不支持 @MoveOnly 或 @CopyOnly：" + param.source);
             if (passing == MParameterPassing::CopyOnly && HasNonCopyableValue(param.type))
-                return Fail("声明 #CopyOnly 形参需要可复制类型：" + param.source);
+                return Fail("声明 @CopyOnly 形参需要可复制类型：" + param.source);
             if (passing == MParameterPassing::MoveOnly && param.type->kind != MType::Struct &&
                 param.type->kind != MType::Int && param.type->kind != MType::Double &&
                 param.type->kind != MType::Bool && param.type->kind != MType::Char)
-                return Fail("声明 #MoveOnly 形参需要具体聚合或基础标量类型：" + param.source);
+                return Fail("声明 @MoveOnly 形参需要具体聚合或基础标量类型：" + param.source);
             if (param.type->kind == MType::Ptr || param.type->kind == MType::Void || IsInterfaceType(param.type))
                 return Fail("传参约定需要具体按值形参：" + param.source);
         }
@@ -1516,10 +1516,10 @@ bool RegisterTop()
             if (!(std::isalpha(static_cast<unsigned char>(symbol[0])) || symbol[0] == '_')
                 || !std::all_of(symbol.begin(), symbol.end(), [](unsigned char c) { return std::isalnum(c) || c == '_'; })
                 || symbol.rfind("lepus_", 0) == 0 || symbol.rfind("__lepus", 0) == 0)
-                return Fail("#export 需要非保留的 C 符号名");
+                return Fail("@Export 需要非保留的 C 符号名");
             for (const auto &previous : g_functionDecls)
                 if (!previous.exportSymbol.empty() && previous.exportSymbol == symbol)
-                    return Fail("#export 原生符号重复：" + symbol);
+                    return Fail("@Export 原生符号重复：" + symbol);
             const auto allowed = [&](const std::shared_ptr<MType> &type, bool result) {
                 if (!type || BarePointerElement(type)) return false;
                 const auto base = CAbiUnderlying(type);
@@ -1529,10 +1529,10 @@ bool RegisterTop()
                 return base->kind == MType::Int || base->kind == MType::Double || base->kind == MType::Bool || base->kind == MType::Char;
             };
             if (declaration.external || !allowed(declaration.signature.result, true))
-                return Fail("#export 实现的返回值必须为 C 标量或无资源纯值结构体");
+                return Fail("@Export 实现的返回值必须为 C 标量或无资源纯值结构体");
             for (const auto &parameter : declaration.signature.params)
                 if (parameter.variadic || !allowed(parameter.type, false))
-                    return Fail("#export 参数必须为固定 C 标量或无资源纯值结构体");
+                    return Fail("@Export 参数必须为固定 C 标量或无资源纯值结构体");
         }
         declaration.bodyId = declaration.external ? -1 : static_cast<int>(top.kids[1]);
         // 旧语法包把不安全函数的隐式权限存在函数体根节点上。

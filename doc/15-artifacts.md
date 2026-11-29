@@ -28,7 +28,7 @@ Lepus 只有一条执行路径：语义检查后的 AST 直接生成 LLVM 代码
 .lepus/build-唯一编号/
   app.ll           LLVM IR
   app.llvm.log     后端诊断
-  app.abi.cpp      `#abi` 桥接源码（用到外部符号时才生成）
+  app.abi.cpp      `@Native` 桥接源码（用到外部符号时才生成）
   app.h            导出头（带 `--export` 时生成，属交付物）
 ```
 
@@ -54,8 +54,8 @@ Lepus 只有一条执行路径：语义检查后的 AST 直接生成 LLVM 代码
 
 `build` 产物是原生可执行文件，**运行时不需要 Lepus 编译器**。Windows 标准交付静态链接运行库；Linux 目标还应核对 sysroot 所用的系统运行库版本。应用自己的依赖包括：
 
-- 程序用了 `#abi` 外部库：动态库要和产物放在同一目录（Windows 加载器按 exe 目录和 `PATH` 找库），
-  相对路径按 `#abi` 声明所在的源文件目录解析；
+- 程序用了 `@Native` 外部库：动态库要和产物放在同一目录（Windows 加载器按 exe 目录和 `PATH` 找库），
+  相对路径按 `@Native` 声明所在的源文件目录解析；
 - 交付 `--shared` 内核：连同生成的 `.h` 与运行时一起给对方，接口约定见[宿主集成](08-host-integration.md)。
 
 其余情况只交付那一个可执行文件；`.lepus/` 不用带，也不该带。

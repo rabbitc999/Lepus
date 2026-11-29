@@ -62,10 +62,16 @@ bool readSignature(const Memory::String &source, Signature &signature, Memory::S
         for (const auto &item : signature.generics)
         {
             const auto colon = item.find(':');
+            const auto name = lepus_syntax::trim(item.substr(0, colon));
             const auto source = colon == Memory::String::npos ? Memory::String() : lepus_syntax::trim(item.substr(colon + 1));
-            if (!signatureIdentifier(lepus_syntax::trim(item.substr(0, colon))) || (colon != Memory::String::npos && source != "#res" && !signatureIdentifier(source)))
+            if (name == "res")
             {
-                error = "宏类型参数应写为 T 或 T:参数名";
+                error = "res 是宏定义内的保留名（指预期结果类型），不能用作宏类型参数名";
+                return false;
+            }
+            if (!signatureIdentifier(name) || (colon != Memory::String::npos && !signatureIdentifier(source)))
+            {
+                error = "宏类型参数应写为 T 或 T:参数名（来源写 res 表示从预期结果类型推导）";
                 return false;
             }
         }

@@ -1,5 +1,5 @@
 // 泛型引用来源在分支、循环、提前返回及值表达式中保持一致。
-#borrow(#ret,[a,b])
+@Borrow(ret,[a,b])
 T mut& choose<T>(T mut& a, T mut& b, int64 mode) {
     if (mode == 0) { return a; }
     for (int64 i in range(0, 3)) {
@@ -8,7 +8,7 @@ T mut& choose<T>(T mut& a, T mut& b, int64 mode) {
     return a;
 }
 
-#borrow(#ret,a)
+@Borrow(ret,a)
 T mut& merge<T>(T mut& a, T mut& b, int64 mode) {
     T mut& selected = b;
     if (mode > 0) {
@@ -19,12 +19,12 @@ T mut& merge<T>(T mut& a, T mut& b, int64 mode) {
     return selected;
 }
 
-#borrow(#ret,[a,b])
+@Borrow(ret,[a,b])
 T mut& expression<T>(T mut& a, T mut& b, bool first) {
     return if (first) { a } else { b };
 }
 
-#borrow(out,b)
+@Borrow(out,b)
 T store<T>(T mut& a, T mut& b) {
     T mut& out = b;
     return out;

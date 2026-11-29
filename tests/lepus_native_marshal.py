@@ -73,31 +73,31 @@ def main():
         declarations = []
         statements = []
         for name, _, language, initial, expected, sentinel in cases:
-            declarations.append('#abi("C",' + json.dumps(library.as_posix()) + ',"bump_' + name + '")\n'
+            declarations.append('@Native("C",' + json.dumps(library.as_posix()) + ',"bump_' + name + '")\n'
                                 f'{language} bump_{name}({language}[] left,{language}[] right);\n')
-            declarations.append('#abi("C",' + json.dumps(library.as_posix()) + ',"values_' + name + '")\n'
+            declarations.append('@Native("C",' + json.dumps(library.as_posix()) + ',"values_' + name + '")\n'
                                 f'{language}[] values_{name}(int32 count)[count];\n')
             statements.append(f'{language} a_{name}[]=values_{name}((int32)2);'
                               f'a_{name}[0]={initial};a_{name}[1]={sentinel};'
                               f'assert(bump_{name}(a_{name},a_{name})=={expected});'
                               f'assert(a_{name}[0]=={expected});assert(a_{name}[1]=={sentinel});\n')
-        declarations.append('#abi("C",' + json.dumps(library.as_posix()) + ',"mixed")\n'
+        declarations.append('@Native("C",' + json.dumps(library.as_posix()) + ',"mixed")\n'
                             'int64 mixed(int64 fn(uint8,float32,uint64) callback);\n')
         declarations.append('type HostText=String;\n'
-                            '#abi("C",' + json.dumps(library.as_posix()) + ',"owned_alias")\n'
+                            '@Native("C",' + json.dumps(library.as_posix()) + ',"owned_alias")\n'
                             'HostText ownedAlias()["release_alias"];\n'
-                            '#abi("C",' + json.dumps(library.as_posix()) + ',"alias_releases")\n'
+                            '@Native("C",' + json.dumps(library.as_posix()) + ',"alias_releases")\n'
                             'int64 aliasReleases();\n')
         statements.append('ownedAlias();assert(aliasReleases()==1);\n')
         for symbol, signature in (
             ('special_zero','float64 negativeZero()'),('special_nan','float64 payloadNaN()'),
             ('special_bits','uint64 bitPattern(float64 value)'),('special_min','int64 minimum()')):
-            declarations.append('#abi("C",'+json.dumps(library.as_posix())+',"'+symbol+'")\n'+signature+';\n')
+            declarations.append('@Native("C",'+json.dumps(library.as_posix())+',"'+symbol+'")\n'+signature+';\n')
         statements.append('assert(bitPattern(negativeZero())==((uint64)1<<63));'
                           'float64 nan=payloadNaN();assert(nan!=nan);'
                           'assert(bitPattern(nan)==(uint64)0x7ff8000000000042);'
                           'assert(minimum()==(-9223372036854775807-1));\n')
-        declarations.append('#abi("C",'+json.dumps(library.as_posix())+',"floating_callback")\n'
+        declarations.append('@Native("C",'+json.dumps(library.as_posix())+',"floating_callback")\n'
                             'float64 floatingCallback(float64 fn(float64) callback);\n')
         statements.append('let floating=float64 fn(float64 value){assert(value==1.25);return negativeZero();};'
                           'assert(bitPattern(floatingCallback(floating))==((uint64)1<<63));\n')

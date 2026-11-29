@@ -94,7 +94,7 @@ void CheckLifetimeFlow(const MBorrowFlowBuilder &builder, const Memory::Vector<l
     {
         if (!reachable[check.node]) continue;
         const Memory::Vector<Memory::String> *declared = nullptr;
-        if (check.target == "#ret")
+        if (check.target == lepus_lifetime::RetName())
         {
             if (!contract.hasRet || contract.retInvalid) continue;
             const auto type = builder.capture.types.find(check.expression);
@@ -156,7 +156,7 @@ void CheckLifetimeFlow(const MBorrowFlowBuilder &builder, const Memory::Vector<l
             if (!listed.empty()) listed += "、";
             listed += name;
         }
-        const auto code = check.target == "#ret" ? "[LEP1211] 返回值" : "[LEP1212] " + check.target;
+        const auto code = check.target == lepus_lifetime::RetName() ? "[LEP1211] 返回值" : "[LEP1212] " + check.target;
         LifetimeReport(code + Memory::String("借用了契约未声明的来源 ") + listed + "；当前契约为 "
                            + LifetimeContractText(check.target, *declared),
                        builder.graph.nodes[check.node].line);

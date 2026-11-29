@@ -22,7 +22,7 @@ lepus build app.lep --out build/app
 
 `build` is unchecked native compilation: same `default<O3>`, runtime checks removed, and the output is a self-contained executable (`.exe` on Windows). Copy it to the target machine together with any dynamic libraries and data files the program uses. `--debug` switches to `default<O0>,globaldce` and keeps debug information for troubleshooting. `--debug-optimized` retains DWARF while keeping O3; see [native debugging](43-native-debugging.md).
 
-Startup no longer needs a host to register glue, reserve the data area or set an instruction budget — those were runtime-era interfaces. To call an external C function, declare it with `#abi("C", "library path", "symbol")`; the path resolves relative to the declaring source file, and the library must sit next to the artifact.
+Startup no longer needs a host to register glue, reserve the data area or set an instruction budget — those were runtime-era interfaces. To call an external C function, declare it with `@Native("C", "library path", "symbol")`; the path resolves relative to the declaring source file, and the library must sit next to the artifact.
 
 ## Embed in an existing host
 

@@ -303,6 +303,15 @@ bool ValidateAnnotations()
                 return AnnotationFail(node, "注解与反射功能未开启，请使用支持该能力的工具链及 --reflection");
             }
             if (g_annotationDeclarations.count(name)) return AnnotationFail(node, "注解不可重新声明：" + name);
+            /* 编译期注解是编译器保留名，不可被用户注解声明遮蔽。 */
+            {
+                static const Memory::Set<Memory::String> reservedContract{
+                    "MoveOnly", "CopyOnly", "OperatorDerive", "OperatorRight",
+                    "Borrow", "StaticSource", "Native", "Export" };
+                const auto bare = name.substr(name.rfind("::") == Memory::String::npos ? 0u : name.rfind("::") + 2u);
+                if (reservedContract.count(name) || reservedContract.count(bare))
+                    return AnnotationFail(node, "注解名称与编译期注解冲突：" + name + "（编译期注解是编译器保留名）");
+            }
             // 类型冲突检查覆盖后续声明，避免登记顺序让类型和注解共享身份。
             if (types.count(name) || BuiltinTypeByName(name) >= 0 || name == "List" || name == "Set" || name == "Map")
                 return AnnotationFail(node, "注解名称与类型冲突：" + name);

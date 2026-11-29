@@ -29,7 +29,7 @@ Library plus header:
 lepus build src/lib.lep --shared --export add --out build/lib
 ```
 
-The second command produces `build/lib.dll` (`.so` on Linux) and `build/lib.h`; the host calls `lepus_init()`, then `f_add(...)`, then `lepus_finish()`. On Windows the loader searches the executable's directory and `PATH`, so libraries referenced by `#abi` must be placed next to the artifact.
+The second command produces `build/lib.dll` (`.so` on Linux) and `build/lib.h`; the host calls `lepus_init()`, then `f_add(...)`, then `lepus_finish()`. On Windows the loader searches the executable's directory and `PATH`, so libraries referenced by `@Native` must be placed next to the artifact.
 
 To inspect the intermediate form only, run `lepus build src/main.lep --emit-llvm --out build/app`. It generates `.ll` directly from the AST without generating quadruples, linking, or executing.
 

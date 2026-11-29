@@ -127,14 +127,14 @@ int main()
     require(canonicalTypeInModule("int64", "program", error) == "int64" && error.empty(), "成功调用未清除上一轮错误");
 
     preprocess::Result switchSource;
-    switchSource.text = "#NoEqualReplace\nstruct AuditSwitch<T>{T value;};\n";
+    switchSource.text = "@OperatorDerive(Equal)\nstruct AuditSwitch<T>{T value;};\n";
     for (std::size_t line = 0; line < 2; ++line)
         switchSource.lineMap.push_back({ "switches.lep", 200u + line });
     require(run(switchSource, error), error.c_str());
-    require(session.generics.at("AuditSwitch").operatorSwitches.find("#NoEqualReplace") != Memory::String::npos, "泛型运算符开关未保留");
+    require(session.generics.at("AuditSwitch").operatorSwitches.find("@OperatorDerive(Equal)") != Memory::String::npos, "泛型运算符开关未保留");
     generated.clear();
     origins.clear();
     require(instantiate("AuditSwitch", { "int64" }, generated, error, &origins), error.c_str());
-    require(generated.find("#NoEqualReplace") != Memory::String::npos, "泛型实例丢失运算符开关");
+    require(generated.find("@OperatorDerive(Equal)") != Memory::String::npos, "泛型实例丢失运算符开关");
     std::puts("generic monomorphization unit tests OK");
 }

@@ -9,6 +9,18 @@
 %token ANNOTATION "@annotation"
 %token AT "@"
 
+/* 编译期注解（编译器保留名）：取代原 `#` 前缀编译器指令。这些名字不可被
+ * 用户 `@annotation` 声明遮蔽；`res`（宏泛型推导来源）与 `ret`（@Borrow 目标）
+ * 属于各自上下文的保留名，由语义层核对。词法按最长匹配先于 `AT` 登记。 */
+%token CT_MOVE_ONLY "@MoveOnly"
+%token CT_COPY_ONLY "@CopyOnly"
+%token CT_OPERATOR_DERIVE "@OperatorDerive"
+%token CT_OPERATOR_RIGHT "@OperatorRight"
+%token CT_BORROW "@Borrow"
+%token CT_STATIC_SOURCE "@StaticSource"
+%token CT_NATIVE "@Native"
+%token CT_EXPORT "@Export"
+
 /* 编译期 AST 宏：关键字单独登记，调用名保留美元前缀。 */
 %token MACRO_DEFINE "$macro"
 %token MACRO_REPLACE "$replace"
@@ -31,7 +43,6 @@
 %token MACRO_LET "$let"
 %token MACRO_IF "$if"
 %token MACRO_IS "is"
-%token MACRO_RESULT_SOURCE "#res"
 %token MACRO_EXPR "expr"
 %token MACRO_IDENT "ident"
 %token MACRO_BLOCK "block"
@@ -50,15 +61,6 @@
 
 %token STRUCT "struct"
 %token OPCODE "opcode"
-%token NONCOPYABLE "#NonCopyable"
-%token MOVE_ONLY "#MoveOnly"
-%token COPY_ONLY "#CopyOnly"
-/* 编译器指令：`#NoAddReplace` / `#NoLessReplace` … 关掉该结构体对应运算符接口的自动推导。
- * 接口名由语义层核对（`Add` / `Multiply` / `Less` …），词法只负责整串识别。 */
-%token regex NO_REPLACE "#No[A-Za-z][A-Za-z0-9]*Replace"
-/* 同族指令：`#NoRightAdd` 只关「右操作数当接收者」这一条路（交换律换边 / 右向推导），
- * 直接写出的左向调用不受影响。接口名同样由语义层核对。 */
-%token regex NO_RIGHT "#NoRight[A-Za-z][A-Za-z0-9]*"
 %token ENUM "enum"
 %token INT8 "int8"
 %token INT16 "int16"
@@ -83,8 +85,6 @@
 %token INLINE "inline"
 %token IMPL "impl"
 %token TYPE_KW "type"
-%token ABI_DIRECTIVE "#abi"
-%token EXPORT_DIRECTIVE "#export"
 %token UNSAFE "unsafe"
 %token MODULE "module"
 %token IMPORT "import"
@@ -105,10 +105,6 @@
 %token RETURN "return"
 %token MATCH "match"
 %token BREAK "break"
-/* 生命周期契约指令；`#` 一并进记号。 */
-%token BORROW_KW "#borrow"
-%token LIFETIME_STATIC "#static"
-%token BORROW_RET "#ret"
 %token YIELD "yield"
 %token CONTINUE "continue"
 %token DEFER "defer"

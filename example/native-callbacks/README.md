@@ -21,7 +21,7 @@ gcc -shared -O2 -o example/native-callbacks/host.dll example/native-callbacks/ho
 callbacks: named inline copy move float32 bool void reference higher-order reentry OK
 ```
 
-`#abi("C", "./host.dll", "hostApply")` 的路径按**源文件所在目录**解析，产物也要和动态库放在同一
+`@Native("C", "./host.dll", "hostApply")` 的路径按**源文件所在目录**解析，产物也要和动态库放在同一
 目录：Windows 加载器在进程启动时按 exe 目录和 `PATH` 找库。Linux 上把库名换成 `host.so`、
 去掉 exe 后缀即可：
 

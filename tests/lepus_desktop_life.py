@@ -26,9 +26,9 @@ def main():
     (out / 'std/gui.lep').write_text(render_gui_module(template, '../lepus_desktop.dll'), encoding='utf-8')
     source = (ROOT / 'example/desktop-gui/life.lep').read_text(encoding='utf-8')
     source = source.replace(', 1));', ', 2));', 1)
-    source = source.replace('void main() {', '''#abi("C", "./lepus_desktop.dll", "lepus_gui_test_capture")
+    source = source.replace('void main() {', '''@Native("C", "./lepus_desktop.dll", "lepus_gui_test_capture")
 bool capture(String path);
-#abi("C", "./lepus_desktop.dll", "lepus_gui_test_input")
+@Native("C", "./lepus_desktop.dll", "lepus_gui_test_input")
 bool inject(int32 kind, int32 a, int32 b);
 void main() {''', 1)
     source = source.replace('    std::gui::run(void fn mut() {', '''    int64 frames = 0;

@@ -166,14 +166,14 @@ fields=2
 
 ## Closeable and operator derivation switches
 
-Two conventions live in compiler directives: a struct that implements `Closeable` is
-automatically `#NonCopyable`, and `#No<Interface>Replace` before a declaration removes that
+Two conventions live in compile-time annotations: a struct that implements `Closeable` is
+automatically `@MoveOnly`, and `@OperatorDerive(interface)` before a declaration removes that
 interface's automatic derivation.
 
 ```lepus
 struct Handle : Closeable { int64 id; void close() { println("close {}", self.id); } }
 
-#NoAddReplace
+@OperatorDerive(Add)
 struct Chain : Add<int64, int64> {
     int64 v;
     int64 leftAdd(int64 other) { return self.v + other; }
@@ -181,58 +181,57 @@ struct Chain : Add<int64, int64> {
 ```
 
 ```text
-switch_directives := NO_REPLACE | NO_RIGHT | switch_directives NO_REPLACE | switch_directives NO_RIGHT
+switch_directive := "CT_OPERATOR_DERIVE" "(" interface ")"
+                 | "CT_OPERATOR_RIGHT" "(" interface ")"
 top_decl := switch_directives struct_decl type_decl_end
-NO_REPLACE := "#No" [A-Za-z][A-Za-z0-9]* "Replace"
-NO_RIGHT   := "#NoRight" [A-Za-z][A-Za-z0-9]*
 ```
 
-`#No<Interface>Replace` fills `noReplace`, `#NoRight<Interface>` fills `noRight`. The semantic
+`@OperatorDerive(interface)` fills `noReplace`, `@OperatorRight(interface)` fills `noRight`. The semantic
 layer checks that the interface exists, is binary, and really has derivation to cancel
 (swap / duality / negation for the first, a right-hand form for the second); a typo, a
 duplicate or an interface without derivation is an error. `FindOperator` consults them:
 
 ```text
 FindOperator(op, left, right):
-    direct match               -> use it (directives never affect direct calls)
+    direct match               -> use it (annotations never affect direct calls)
     right-direction (RightXxx) -> unchanged
-    symmetry swap              -> only if the receiver has no #No<Interface>Replace
-    duality / negation         -> only if the via interface has no #No<Interface>Replace
+    symmetry swap              -> only if the receiver has no @OperatorDerive(interface)
+    duality / negation         -> only if the via interface has no @OperatorDerive(interface)
 ```
 
-`#NoRightXxx` therefore closes only the right-hand direction, while `#NoAddReplace` closes all
-derivation for that interface; both are compiler directives placed before the declaration. Generic templates keep their directives during
+`@OperatorRight(Xxx)` therefore closes only the right-hand direction, while `@OperatorDerive(Add)` closes all
+derivation for that interface; both are compile-time annotations placed before the declaration. Generic templates keep their annotations during
 `collectGenericDerives` and paste them back in front of every instantiation.
 
 ## Lifetime contract directives
 
-Lifetime contracts can be written in a row before a function declaration. `#borrow(out, in)` means
-`out` borrows from `in`; the list form `#borrow(out, [in1, in2, in3])` means it borrows from each
-of them. `#ret` denotes the return value, so `#borrow(#ret, [a, b])` has the same shape as Rust's
-`fn f<'a, 'b>(a: &'a T, b: &'b T) -> &'a T`. `#static(a)` treats a's origin as `'static`. Grammar:
+Lifetime contracts can be written in a row before a function declaration. `@Borrow(out, in)` means
+`out` borrows from `in`; the list form `@Borrow(out, [in1, in2, in3])` means it borrows from each
+of them. 保留名 `ret` denotes the return value, so `@Borrow(ret, [a, b])` has the same shape as Rust's
+`fn f<'a, 'b>(a: &'a T, b: &'b T) -> &'a T`. `@StaticSource(a)` treats a's origin as `'static`. Grammar:
 
 ```text
-lifetime_directive := "#borrow" "(" lifetime_target "," lifetime_name ")"
-                    | "#borrow" "(" lifetime_target "," "[" lifetime_names "]" ")"
-                    | "#static" "(" lifetime_name ")"
-lifetime_target := identifier | "#ret"
+lifetime_target := identifier | reserved name "ret"
 lifetime_names := identifier { "," identifier }
-top_decl := lifetime_directives func_def
-          | lifetime_directives "inline" func_def
-          | lifetime_directives "export" func_def
+ct_annotation := "CT_BORROW" "(" lifetime_target "," lifetime_name ")"
+              | "CT_BORROW" "(" lifetime_target "," "[" lifetime_names "]" ")"
+              | "CT_STATIC_SOURCE" "(" lifetime_name ")"
+top_decl := ct_annotations func_def
+          | ct_annotations "inline" func_def
+          | ct_annotations "export" func_def
 ```
 
 Directives are registered together with the function declaration, before the body is analyzed —
 return checks happen inside the body, and call-site propagation has to consult this table from
 inside other bodies. Semantics verify four things: the name exists (it is a parameter or local of
-this function), `#ret` sources can only be parameters, `#static` cannot target a local, and a call
-site passing to a `#static` parameter must use an argument with source depth 0. Two obligations
-remain: a function that declares `#borrow(#ret, [...])` must return only borrow roots inside the
-declared sources, and `out` of `#borrow(out, [...])` may only store references from them.
+this function), 保留名 `ret` sources can only be parameters, `@StaticSource` cannot target a local, and a call
+site passing to a `@StaticSource` parameter must use an argument with source depth 0. Two obligations
+remain: a function that declares `@Borrow(ret, [...])` must return only borrow roots inside the
+declared sources, and `out` of `@Borrow(out, [...])` may only store references from them.
 
 Without a contract, a call site conservatively takes the maximum over all reference argument
 origins, so the result of `first(&x, &local)` counts as borrowing `&local` too. With
-`#borrow(#ret, [a])`, only `a` propagates, and `outer` can return it.
+`@Borrow(ret, [a])`, only `a` propagates, and `outer` can return it.
 
 - Sample: [lifetime contracts](../../example/samples/lifetime_contract.lep); error samples [`lifetime_return_source.lep`](../../example/samples-error/lifetime_return_source.lep), [`lifetime_unknown_name.lep`](../../example/samples-error/lifetime_unknown_name.lep), [`lifetime_static_argument.lep`](../../example/samples-error/lifetime_static_argument.lep), [`lifetime_store_source.lep`](../../example/samples-error/lifetime_store_source.lep), [`lifetime_static_local.lep`](../../example/samples-error/lifetime_static_local.lep).
 - See [resource lifetimes and borrow control flow](22-resource-lifetime.md).

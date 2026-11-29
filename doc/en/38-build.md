@@ -42,7 +42,7 @@ All applicable native compilation optimizations are enabled by default. External
 
 The product includes memory, string, list, printing and panic services and does not depend on the compiler, a runtime library or LLVM dynamic libraries. Basic numeric operations, branches, loops, direct calls, recursion and fixed arrays are supported. Lists support creation, length, push, insert, indexed reads and writes, remove, pop, clear, search, value copying and for-in references. Elements include integers, floating-point values, String, nested lists and structs with supported leaf layouts. Copies own independent storage, structural changes are rejected while element references are active, and list bounds and object lifetime validation always run.
 
-Language `opcode` creation, copying, moving and destruction use the calls lowered by the frontend. Member fields, owning aggregate fields and static `#NonCopyable` restrictions are preserved. User `new/drop/copy` bindings may target reachable Lepus functions or C functions explicitly declared through `abi`; resource handles are never cast to machine function pointers. Strings, lists and other standard library calls reuse the shared runtime heap, object store and glue registrations, while language function bodies execute LLVM-generated machine code. Capturing closures, function values and synchronous standard library callbacks use the shared invocation protocol; results preserve integer, floating-point and object-handle slot types. Isolated threads reuse the shared message, channel, event and task-control services. Scalar C ABI calls use matching LLVM types and explicit conversions. Structs, references, arrays, optional references and synchronous C callbacks use the shared typed glue, preserving narrow scalar widths, aliases, copy-back, returned-data copying and release contracts. Shared-library headers declare initialization, cleanup and exported signatures.
+Language `opcode` creation, copying, moving and destruction use the calls lowered by the frontend. Member fields, owning aggregate fields and static `@MoveOnly` restrictions are preserved. User `new/drop/copy` bindings may target reachable Lepus functions or C functions explicitly declared through `abi`; resource handles are never cast to machine function pointers. Strings, lists and other standard library calls reuse the shared runtime heap, object store and glue registrations, while language function bodies execute LLVM-generated machine code. Capturing closures, function values and synchronous standard library callbacks use the shared invocation protocol; results preserve integer, floating-point and object-handle slot types. Isolated threads reuse the shared message, channel, event and task-control services. Scalar C ABI calls use matching LLVM types and explicit conversions. Structs, references, arrays, optional references and synchronous C callbacks use the shared typed glue, preserving narrow scalar widths, aliases, copy-back, returned-data copying and release contracts. Shared-library headers declare initialization, cleanup and exported signatures.
 
 Exporting complex C ABI signatures also requires a GNU C++17 compiler compatible with the embedded host runtime; g++ is the default and LEPUS_ABI_CXX selects another path. It compiles only host marshalling adapters; language functions still lower directly to LLVM instructions. Adapter headers are embedded, so no source checkout is required. This host dependency also applies to the static LLVM variant. Scalar-only ABI programs and programs without ABI declarations skip this step. Native products need no C++ compiler at runtime, but their declared dynamic libraries must be provided.
 
@@ -77,7 +77,7 @@ Native compilation does not reuse compiled outputs with `--incremental`, so ABI 
 Place `export` before a function definition to expose it to native callers:
 
 ```lepus
-#export("f_add")
+@Export("f_add")
 int64 add(int64 left, int64 right)
 {
     return left + right;
@@ -189,7 +189,7 @@ The static variant uses LLVM MC in process without clang and rejects `--llvm`; t
 
 `build` accepts repeated `--asm FILE.s` and `--asm-include DIR` options. Every object uses the same target and CPU as the language unit and participates in the final link. Use the established C ABI declaration to reference an assembly symbol; the assembly must follow that target's calling convention. These inputs require executable/shared-library output and cannot be combined with `--emit-asm`, `--emit-obj` or `--emit-llvm`. Assembling a cross-target object does not verify executable deployment on that target.
 
-Declare a linked scalar C function as `#abi("C", "@link", "asm_add") int64 asm_add(int64 a, int64 b);`. The object or archive supplied to the linker provides the symbol. Signatures with structures, references, buffers or callbacks use a compatible dynamic library and the [C ABI marshalling rules](41-unsafe-abi.md).
+Declare a linked scalar C function as `@Native("C", "@link", "asm_add") int64 asm_add(int64 a, int64 b);`. The object or archive supplied to the linker provides the symbol. Signatures with structures, references, buffers or callbacks use a compatible dynamic library and the [C ABI marshalling rules](41-unsafe-abi.md).
 
 
 ## Standalone linking and static archives

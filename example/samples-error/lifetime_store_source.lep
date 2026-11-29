@@ -1,5 +1,5 @@
-/* #borrow(refs, [a]) 只允许往 refs 里放来自 a 的引用 */
-#borrow(refs, [a])
+/* @Borrow(refs, [a]) 只允许往 refs 里放来自 a 的引用 */
+@Borrow(refs, [a])
 void collect(int64 mut& a, int64 mut& b) {
     List<int64 mut&> refs;
     refs.push(&b);

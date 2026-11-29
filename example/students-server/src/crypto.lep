@@ -5,17 +5,17 @@ module crypto;
 struct Bytes32 { uint64 a; uint64 b; uint64 c; uint64 d; };
 
 /** 从系统首选随机数提供器填充 32 字节。 */
-#abi("C", "C:/Windows/System32/bcrypt.dll", "BCryptGenRandom")
+@Native("C", "C:/Windows/System32/bcrypt.dll", "BCryptGenRandom")
 int32 nativeRandom(int64 provider, Bytes32 mut& bytes, uint32 size, uint32 flags);
 /** 打开指定的 HMAC 算法提供器。 */
-#abi("C", "C:/Windows/System32/bcrypt.dll", "BCryptOpenAlgorithmProvider")
+@Native("C", "C:/Windows/System32/bcrypt.dll", "BCryptOpenAlgorithmProvider")
 int32 nativeOpen(int64 mut& handle, uint16[] algorithm, int64 implementation, uint32 flags);
 /** 根据密码与盐派生固定长度密钥。 */
-#abi("C", "C:/Windows/System32/bcrypt.dll", "BCryptDeriveKeyPBKDF2")
+@Native("C", "C:/Windows/System32/bcrypt.dll", "BCryptDeriveKeyPBKDF2")
 int32 nativeDerive(int64 provider, String password, uint32 passwordSize, String salt, uint32 saltSize,
     uint64 iterations, Bytes32 mut& result, uint32 resultSize, uint32 flags);
 /** 关闭算法提供器。 */
-#abi("C", "C:/Windows/System32/bcrypt.dll", "BCryptCloseAlgorithmProvider")
+@Native("C", "C:/Windows/System32/bcrypt.dll", "BCryptCloseAlgorithmProvider")
 int32 nativeClose(int64 provider, uint32 flags);
 
 /** 将一个小端字的八个字节转换成十六进制。 */

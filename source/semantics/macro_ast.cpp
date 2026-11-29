@@ -48,10 +48,12 @@ int M_MacroParameterGroups(int groups, int group)
  * @brief 将宏形参名称保存为占位声明节点。
  * @param name 名称池编号。
  * @param variadic 是否接收本参数组余下的片段。
- * @return 参数节点。
+ * @return 参数节点；`res` 是宏定义内的保留名（指预期结果类型），不能用作宏形参名。
  */
 int M_MacroParameter(int name, bool variadic)
 {
+    if (g_names[static_cast<std::size_t>(name)] == "res")
+        return M_New(MNode::ParseBad, "res 是宏定义内的保留名（指预期结果类型），不能用作宏参数名");
     return M_New(MNode::MacroParameter, g_names[name], variadic ? 1 : 0);
 }
 
@@ -302,15 +304,16 @@ int M_MacroCall(int name, int arguments)
 
 /**
  * @brief 保存泛型推导来源，空来源表示外部期望类型。
- * @param name 泛型参数名。
- * @param source 推导来源参数名，-1 表示隐式结果上下文，-2 表示显式 #res。
+ * @param name 泛型参数名；`res` 是宏定义内的保留名，不能用作类型参数名。
+ * @param source 推导来源参数名，`res` 表示从预期结果类型推导。
  * @return 泛型参数节点。
  */
 int M_MacroGeneric(int name, int source)
 {
+    if (g_names[static_cast<std::size_t>(name)] == "res")
+        return M_New(MNode::ParseBad, "res 是宏定义内的保留名（指预期结果类型），不能用作宏类型参数名");
     const int id = M_New(MNode::MacroGeneric, g_names[name]);
-    if (source >= 0) g_nodes[id].s2 = g_names[source];
-    else if (source == -2) g_nodes[id].s2 = "#res";
+    if (source >= 0) g_nodes[id].s2 = g_names[static_cast<std::size_t>(source)];
     return id;
 }
 

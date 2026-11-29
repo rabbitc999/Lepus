@@ -123,7 +123,7 @@ def main():
             result = command([compiler,'build',source,left,right,'--out',work/'invalid'],work,expected=2)
             assert '只能选择一种' in result.stderr
         abi_source = work / 'abi.lep'
-        abi_source.write_text('struct Packet{int64 value;};\n#abi("C","missing_native.dll","transform") Packet transform(Packet value);\nvoid main(){Packet p;p.value=7;let result=transform(p);println("{}",result.value);}',encoding='utf-8')
+        abi_source.write_text('struct Packet{int64 value;};\n@Native("C","missing_native.dll","transform") Packet transform(Packet value);\nvoid main(){Packet p;p.value=7;let result=transform(p);println("{}",result.value);}',encoding='utf-8')
         command([compiler,'build',abi_source,'--emit-asm','--out',work/'abi',*backend],work,
                 environment={'LEPUS_ABI_CXX':str(work/'missing-cxx'), 'LEPUS_ABI_NO_CACHE':'1'})
         assert (work/'abi.s').is_file() and (work/'abi.abi.cpp').stat().st_size > 0

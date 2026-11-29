@@ -12,7 +12,7 @@ Prepare `public.lep` and an existing native archive. An interface may declare a 
 
 ```lepus
 module example::math;
-#abi("C", "@link", "add")
+@Native("C", "@link", "add")
 int64 add(int64 a, int64 b);
 ```
 

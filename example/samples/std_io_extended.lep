@@ -1,6 +1,6 @@
 import std::io;
 void main(){
-    String root="build/std-io-extended";assert(createDirectories(root).isOk());
+    String root="tmp/std-io-extended";assert(createDirectories(root).isOk());
     String path=root+"/bytes.bin";List<uint8> bytes;bytes.push((uint8)0);bytes.push((uint8)10);bytes.push((uint8)255);bytes.push((uint8)13);
     assert(writeAllBytes(path,bytes).unwrap()==4);
     List<uint8> read=readAllBytes(path).unwrap();assert(read.len()==4 && read[0]==(uint8)0 && read[2]==(uint8)255);

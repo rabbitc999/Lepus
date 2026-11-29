@@ -1,5 +1,5 @@
 /** 多个同时存活的分配交错访问，覆盖多项地址视图的命中及轮换。 */
-#export("address_probe")
+@Export("address_probe")
 int64 addressProbe(int64 seed) {
     int64 a[8]; int64 b[8]; int64 c[8]; int64 d[8]; int64 e[8];
     int64 i=0;

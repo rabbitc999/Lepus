@@ -184,7 +184,7 @@ T choiceValue<T>(std::core::List<T> items, uint64 seed);
 choiceValue(items, seed);
 ```
 
-**源码**：[source/lepus_generic.cpp:2333](../../source/lepus_generic.cpp#L2333)。
+**源码**：[source/lepus_generic.cpp:2341](../../source/lepus_generic.cpp#L2341)。
 
 **完整示例**：[example/samples/std_algorithms_extra.lep](../../example/samples/std_algorithms_extra.lep)。
 
@@ -223,7 +223,7 @@ Fisher-Yates 洗牌，返回**打乱后的副本**（原表不动）。 从后�
 shuffleValue(items, seed);
 ```
 
-**源码**：[source/lepus_generic.cpp:2342](../../source/lepus_generic.cpp#L2342)。
+**源码**：[source/lepus_generic.cpp:2350](../../source/lepus_generic.cpp#L2350)。
 
 **完整示例**：[example/samples/std_algorithms_extra.lep](../../example/samples/std_algorithms_extra.lep)。
 
@@ -263,7 +263,7 @@ Fisher-Yates 洗牌的**引用形式**：直接在 `data` 里 `count` 个元素�
 shuffleReference<T>(data, count, seed);
 ```
 
-**源码**：[source/lepus_generic.cpp:2362](../../source/lepus_generic.cpp#L2362)。
+**源码**：[source/lepus_generic.cpp:2370](../../source/lepus_generic.cpp#L2370)。
 
 **完整示例**：[example/samples/std_algorithms_extra.lep](../../example/samples/std_algorithms_extra.lep)。
 
@@ -304,7 +304,7 @@ Pair corresponding elements; excess elements in the longer list are ignored.
 zipValue(left, right);
 ```
 
-**源码**：[source/lepus_generic.cpp:2376](../../source/lepus_generic.cpp#L2376)。
+**源码**：[source/lepus_generic.cpp:2384](../../source/lepus_generic.cpp#L2384)。
 
 **完整示例**：[example/samples/std_algorithms_extra.lep](../../example/samples/std_algorithms_extra.lep)。
 
@@ -343,7 +343,7 @@ void sortReference<T>(T mut& data, int64 count);
 sortReference<T>(data, count);
 ```
 
-**源码**：[source/lepus_generic.cpp:2406](../../source/lepus_generic.cpp#L2406)。
+**源码**：[source/lepus_generic.cpp:2414](../../source/lepus_generic.cpp#L2414)。
 
 **完整示例**：[example/samples/std_algorithms_extra.lep](../../example/samples/std_algorithms_extra.lep)。
 
@@ -382,7 +382,7 @@ void reverseReference<T>(T mut& data, int64 count);
 reverseReference<T>(data, count);
 ```
 
-**源码**：[source/lepus_generic.cpp:2411](../../source/lepus_generic.cpp#L2411)。
+**源码**：[source/lepus_generic.cpp:2419](../../source/lepus_generic.cpp#L2419)。
 
 **完整示例**：[example/samples/std_algorithms_extra.lep](../../example/samples/std_algorithms_extra.lep)。
 
@@ -422,7 +422,7 @@ int64 findReference<T>(T const& data, int64 count, T value);
 findReference<T>(data, count, value);
 ```
 
-**源码**：[source/lepus_generic.cpp:2424](../../source/lepus_generic.cpp#L2424)。
+**源码**：[source/lepus_generic.cpp:2432](../../source/lepus_generic.cpp#L2432)。
 
 **完整示例**：[example/samples/std_algorithms_extra.lep](../../example/samples/std_algorithms_extra.lep)。
 
@@ -462,7 +462,7 @@ int64 binarySearchReference<T>(T const& data, int64 count, T value);
 binarySearchReference<T>(data, count, value);
 ```
 
-**源码**：[source/lepus_generic.cpp:2434](../../source/lepus_generic.cpp#L2434)。
+**源码**：[source/lepus_generic.cpp:2442](../../source/lepus_generic.cpp#L2442)。
 
 **完整示例**：[example/samples/std_algorithms_extra.lep](../../example/samples/std_algorithms_extra.lep)。
 
@@ -501,7 +501,7 @@ Option<T mut&> minReference<T>(T mut& data, int64 count);
 minReference<T>(data, count);
 ```
 
-**源码**：[source/lepus_generic.cpp:2446](../../source/lepus_generic.cpp#L2446)。
+**源码**：[source/lepus_generic.cpp:2454](../../source/lepus_generic.cpp#L2454)。
 
 **完整示例**：[example/samples/std_algorithms_extra.lep](../../example/samples/std_algorithms_extra.lep)。
 
@@ -540,7 +540,7 @@ Option<T mut&> maxReference<T>(T mut& data, int64 count);
 maxReference<T>(data, count);
 ```
 
-**源码**：[source/lepus_generic.cpp:2458](../../source/lepus_generic.cpp#L2458)。
+**源码**：[source/lepus_generic.cpp:2466](../../source/lepus_generic.cpp#L2466)。
 
 **完整示例**：[example/samples/std_algorithms_extra.lep](../../example/samples/std_algorithms_extra.lep)。
 
@@ -580,7 +580,7 @@ int64 countReference<T>(T const& data, int64 count, T value);
 countReference<T>(data, count, value);
 ```
 
-**源码**：[source/lepus_generic.cpp:2470](../../source/lepus_generic.cpp#L2470)。
+**源码**：[source/lepus_generic.cpp:2478](../../source/lepus_generic.cpp#L2478)。
 
 **完整示例**：[example/samples/std_algorithms_extra.lep](../../example/samples/std_algorithms_extra.lep)。
 
@@ -620,7 +620,7 @@ T sumReference<T>(T mut& data, int64 count);
 sumReference<T>(data, count);
 ```
 
-**源码**：[source/lepus_generic.cpp:2481](../../source/lepus_generic.cpp#L2481)。
+**源码**：[source/lepus_generic.cpp:2489](../../source/lepus_generic.cpp#L2489)。
 
 **完整示例**：[example/samples/std_algorithms_extra.lep](../../example/samples/std_algorithms_extra.lep)。
 

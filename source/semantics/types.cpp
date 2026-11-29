@@ -325,7 +325,7 @@ struct MOperatorInterfaceSpec
      *
      * 类型只实现了左接口时，右操作数把该类型放右边也能算（自动交换两个操作数）；
      * 显式声明了 `RightXxx` 的类型不再走这层兜底（右向归作者自己负责），写了编译器
-     * 指令 `#NoRightXxx` 的类型则明令禁止 —— 两者都由 {@link RightDirectionOf} 判定。
+     * 注解 `@OperatorRight(Xxx)` 的类型则明令禁止 —— 两者都由 {@link RightDirectionOf} 判定。
      * 不对称的运算符（`-` / `/` / `%` / 大小比较 / 移位）不参与这层推导，必须显式写
      * `RightXxx`。
      */
@@ -558,7 +558,7 @@ bool TypeImplementsInterface(const Memory::String &owner, const Memory::String &
  * - `Open`：没表态 —— 推导照旧补（保持向后兼容）。
  * - `ExplicitRight`：声明了 `RightXxx` —— 右向由作者自己负责，形参接不上就报错，
  *   不再借左接口兜底。
- * - `Forbidden`：写了编译器指令 `#NoRightXxx` —— 明令禁止。
+ * - `Forbidden`：写了编译期注解 `@OperatorRight(Xxx)` —— 明令禁止。
  *
  * 判定的对象是**右操作数的类型**：`a + 5` 里右操作数是 `int64`，它没有运算符接口，
  * 所以照样开放；`5 + a` 里右操作数是那个 struct，它的表态才算数。
@@ -583,7 +583,7 @@ MOperatorRightDirection RightDirectionOf(const MOperatorInterfaceSpec &spec,
         return MOperatorRightDirection::Open;
     const Memory::String &owner = rightType->name;
     if (owner.empty()) return MOperatorRightDirection::Open;
-    /* 编译器指令 `#NoRightAdd` 挂在结构体定义上，按左接口名登记。 */
+    /* 编译期注解 `@OperatorRight(Add)` 挂在结构体定义上，按左接口名登记。 */
     const MStructDef *definition = FindStruct(owner);
     if (definition != nullptr && definition->noRight.count(spec.leftInterface) != 0u)
         return MOperatorRightDirection::Forbidden;
