@@ -4367,11 +4367,13 @@ bool IsRangePattern(const MNode &pattern, bool *loClosed, bool *hiClosed)
 int NormalizeMatchInterval(int patternId)
 {
     const MNode pattern = N(patternId);
+    /* 只处理二元组；普通元组模式不在 match 中支持，其他模式交给原校验路径。 */
     if (pattern.kind != MNode::Tuple || pattern.kids.size() != 2u) return patternId;
     int lo = pattern.kids[0];
     int hi = pattern.kids[1];
     bool loClosed = false;
     bool hiClosed = false;
+    /* `=端点` 会被解析成带 `=` 的一元节点；这里只剥离语义层认识的端点标记。 */
     const MNode left = N(lo);
     if (left.kind == MNode::Un && left.s == "=" && !left.kids.empty())
     {
@@ -4385,6 +4387,7 @@ int NormalizeMatchInterval(int patternId)
         hi = right.kids[0];
     }
     const int range = M_Range(lo, hi, loClosed ? 1 : 0, hiClosed ? 1 : 0);
+    /* 警告和错误要指向用户写的 `(a,=b)`，所以保留元组模式的源码位置。 */
     g_nodes[static_cast<std::size_t>(range)].sourceLine = pattern.sourceLine;
     g_nodes[static_cast<std::size_t>(range)].sourceColumn = pattern.sourceColumn;
     g_nodes[static_cast<std::size_t>(range)].module = pattern.module;
@@ -4501,6 +4504,8 @@ void CheckMatchIntegerOverlap(int patternId, const std::shared_ptr<MType> &subje
     const MNode pattern = N(patternId);
     MMatchIntegerRange current;
     bool loClosed = true;
+    /* 先算出主体类型的完整可表示区间；重叠判断只在这个闭包范围内进行。
+     * char 按 8 位无符号处理，uint64 需要保留完整范围，不能经由 int64 比较。 */
     const unsigned bits = subject->kind == MType::Char ? 8 : subject->bits;
     const bool unsignedSubject = subject->isUnsigned || subject->kind == MType::Char;
     const MMatchInteger minimum{ !unsignedSubject, unsignedSubject ? 0 : std::uint64_t(1) << (bits - 1) };
@@ -4699,12 +4704,15 @@ ast::NodePtr LowerSwitch(int id)
             hasDefault = true;
             continue;
         }
+        /* match 中仍可能出现标准库区间调用；这里先保留迁移诊断，再尝试把
+         * `(a,b)` 系语法归一成和 for-in 共用的内部区间节点。 */
         RewriteRangeCall(static_cast<int>(item.i), true);
         if (!g_error.empty()) return Bad();
         if (N(static_cast<int>(item.i)).kind == MNode::Range)
             return Fail("match 区间已改为 (a,b) / (a,=b) / (=a,b) / (=a,=b) 语法，不再支持 range / rangeEq 调用"), Bad();
         item.i = NormalizeMatchInterval(static_cast<int>(item.i));
-        g_nodes[static_cast<std::size_t>(caseId)].i = item.i; /* 后续生成阶段沿用归一后的区间节点。 */
+        /* Case 的 i 字段是唯一指向模式的编号，替换后生成阶段才能看到区间节点。 */
+        g_nodes[static_cast<std::size_t>(caseId)].i = item.i;
         const MNode pattern = N(static_cast<int>(item.i));
         bool loClosed = false;
         bool hiClosed = false;

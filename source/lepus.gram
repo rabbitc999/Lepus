@@ -670,7 +670,9 @@ allocation_type := name_token { $$ = $1; }
 
 /* ---- 表达式 ---- */
 /* `a..b` 产生左闭右开的整数迭代器，`a..=b` 产生闭区间迭代器；
- * 二者都是 Iterator<T>，可直接作为 for-in 的迭代源或独立赋值给 Iterator<T>。 */
+ * 二者都是 Iterator<T>，可直接作为 for-in 的迭代源。
+ * 端点用 assign_expr 是为了允许 `(=1+2,=5*3)` 中的 `=` 标记完整端点表达式，
+ * 而不是只标记紧邻的字面量或一元项。 */
 expr := assign_expr { $$ = M_CheckUpdates($1); }
      | assign_expr DOUBLE_DOT assign_expr { $$ = M_CheckUpdates(M_Range($1, $3, 1, 0)); }
      | assign_expr DOUBLE_DOT_ASSIGN assign_expr { $$ = M_CheckUpdates(M_Range($1, $3, 1, 1)); } ;
