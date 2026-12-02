@@ -2272,6 +2272,8 @@ bool run(preprocess::Result &result, Memory::String &error)
         algorithmIntrinsics.emplace(name, std::move(algorithm));
     }
 
+    /* 三段式 `range(start, stop, step)` 仍保留 `__Range`，支持正负步长；
+     * 二参数整数区间会被语义层归一为下面的 `__Interval_<T>` 惰性迭代器。 */
     const Memory::String rangeBuiltinRaw = R"LEPUS(
 module std::core;
 

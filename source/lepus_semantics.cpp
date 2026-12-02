@@ -990,7 +990,7 @@ int M_Un(const char *op, int operand)
 /**
  * @brief 构造 match 区间模式的包含端点标记 `=expr`。
  * @param operand 被标记的端点表达式。
- * @retval 带 `=` 运算符的一元节点；语义层识别模式时剥离该标记。
+ * @retval 带 `=` 运算符的一元节点；这是解析层临时形态，普通表达式位置会被拒绝。
  */
 int M_InclusiveEndpoint(int operand) { return M_Un("=", operand); }
 /**
@@ -1772,12 +1772,12 @@ int M_AssignTuple(int expressions)
     return id;
 }
 /**
- * @brief 建立区间节点，供 for-in 迭代器与 match 模式共用。
+ * @brief 建立统一的区间节点，供 for-in 迭代器与 match 模式共用。
  * @param lo 下界表达式。
  * @param hi 上界表达式。
  * @param loClosed 是否包含下界。
  * @param hiClosed 是否包含上界。
- * @return 区间节点；i 字段以 `loClosed * 2 + hiClosed` 编码四种子区间。
+ * @return 区间节点；i 字段以 `loClosed * 2 + hiClosed` 编码四种端点开闭组合。
  */
 int M_Range(int lo, int hi, int loClosed, int hiClosed)
 {

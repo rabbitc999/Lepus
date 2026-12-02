@@ -142,6 +142,8 @@
 %token OR "\|\|"
 %token NOT "!"
 %token ARROW "->"
+/* 区间字面量：`..=` 必须比 `..` 先作为一个完整 token 识别，
+ * 否则闭区间的 `=` 会被误读成赋值。 */
 %token ELLIPSIS "..."
 %token DOUBLE_DOT_ASSIGN "..="
 %token DOUBLE_DOT ".."

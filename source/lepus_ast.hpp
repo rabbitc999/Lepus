@@ -141,6 +141,8 @@ struct MNode
         Loop,
         Switch,
         Case,
+        /* 区间节点：kids = {下界, 上界}，i = `loClosed * 2 + hiClosed`。
+         * for-in 的 `a..b` / `a..=b` 和 match 的括号区间模式归一后共用它。 */
         Range,
         Return,
         ExprStmt,
@@ -209,6 +211,8 @@ struct MNode
         ModuleDecl,
         ImportDecl,
         /* `(a, b, ...)`：异构定长元组字面量；静态类型由各元素推导。 */
+        /* 元组字面量：kids 按元素顺序保存。match 模式位置的二元组
+         * 会在语义层归一为区间节点；普通表达式位置仍是普通元组。 */
         Tuple,
         TupleTypeItem,  ///< 共享元组语法中的显式类型项。
         /**

@@ -5025,6 +5025,8 @@ ast::NodePtr LowerInterval(int id)
                                                (unsignedElement ? value >= 0 && std::uint64_t(value) <= maximum : value >= minimum && value <= static_cast<long long>(maximum));
             if (!fits) return Fail(message), Bad();
         }
+        /* 先用 int64 / uint64 保存原始端点，再做收窄转换；
+         * 这样 `uint8 x in 0..=255` 这类端点在收窄前就能被完整检查。 */
         const auto raw = AllocateName("__lepus_interval_bound");
         const auto converted = AllocateName("__lepus_interval_value");
         const auto comparisonType = sourceUnsigned ? unsignedType : signedType;
@@ -5045,6 +5047,7 @@ ast::NodePtr LowerInterval(int id)
         prefix.push_back(Node::assign(converted, Node::cast(Node::var(raw), LowerType(element, converted))));
         bounds.push_back(converted);
     }
+    /* 静态端点可以直接判断反向区间；动态端点则在循环前做运行期 panic。 */
     if (constantBounds[0] && constantBounds[1])
     {
         const bool reverse = unsignedElement ? std::uint64_t(constants[0].integer) > std::uint64_t(constants[1].integer) :

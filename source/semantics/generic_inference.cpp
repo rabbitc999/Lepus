@@ -1345,6 +1345,7 @@ bool RewriteRangeCall(int id, bool pattern = false)
     if (name != "range" && name != "rangeEq") return false;
     const auto arguments = N(node.kids[1]).kids;
     if (arguments.size() != 2u) return false;
+    /* 显式 `<T>` 说明是自定义类型或固定宽度整数区间；无类型实参时从端点推导。 */
     std::shared_ptr<MType> element;
     if (typed)
     {
@@ -1386,6 +1387,8 @@ bool RewriteRangeCall(int id, bool pattern = false)
         else
             return Fail("range 两个端点的类型必须一致"), true;
     }
+    /* 整数和 char 直接落到内部惰性区间节点；`i` 的低位保存右端点是否包含。
+     * match 模式位置不走到这里：调用形式已被 LowerSwitch 的迁移诊断拦截。 */
     if (element->kind == MType::Int || element->kind == MType::Char)
     {
         auto &target = g_nodes[id];
@@ -1397,6 +1400,8 @@ bool RewriteRangeCall(int id, bool pattern = false)
         return true;
     }
     if (pattern) return Fail("match 区间已改为 (a,b) / (a,=b) / (=a,b) / (=a,=b) 语法，不再支持 range / rangeEq 调用"), true;
+    /* 非整数自定义类型保留为 `__customRange` / `__customRangeEq`，
+     * 后续通过 `NextValue<T>` 的前进协议驱动 for-in。 */
     auto &target = g_nodes[node.kids[0]];
     target.kind = MNode::EnumCtor;
     target.s = "std::core";
