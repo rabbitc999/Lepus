@@ -28,7 +28,7 @@ void iteration(int64 id) {
     match(packet) { Item(text) => { assert(text == "module"); } Empty => { assert(false); } }
 }
 void main() {
-    for (int64 i in range(0, 1024)) { iteration(i); }
+    for (int64 i in 0..1024) { iteration(i); }
     assert(closed == 5120 && deferred == 5120);
     println("enum payload ownership: closed=5120 deferred=5120 cross-module generic borrow");
 }

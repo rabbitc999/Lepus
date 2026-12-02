@@ -60,7 +60,7 @@ void main(){
     assert(Bits>>2==8 && Bits<128>>1 && Bits>0);
     Bits>>=1;
     assert(Bits==16 && "@<>>@>"=="@<>>@>");
-    for(int64 iteration in range(0,512)){
+    for(int64 iteration in 0..512){
         AuditTracked<String>::drops=0;
 
         AuditOuter<int64> a;a.item.first=7;a.item.second.value=9;

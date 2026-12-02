@@ -44,7 +44,7 @@ List<Hit> search(String text, String query, bool ignoreCase)
     {
         needle = Text::toLower(needle);
     }
-    for (int64 index in range(0, lines.len()))
+    for (int64 index in 0..lines.len())
     {
         String line = lines[index];
         if (index == lines.len() - 1 && line.isEmpty())

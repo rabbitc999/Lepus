@@ -17,7 +17,7 @@ void main() {
         assert(false);
     }
     labelTrace += 2;
-    c: for (let item in range(0, 3)) {
+    c: for (let item in 0..3) {
         LabelHandle value; value.id = 3;
         loop { break c; }
         assert(false);
@@ -25,7 +25,7 @@ void main() {
     labelTrace += 4;
     d: for (int64 i = 0; i < 3; i++) {
         LabelHandle value; value.id = 4;
-        for (let item in range(0, 3)) { break d; }
+        for (let item in 0..3) { break d; }
         assert(false);
     }
     labelTrace += 8;

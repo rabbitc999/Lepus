@@ -490,24 +490,26 @@ void show(Message message) {
 int64 grade(int64 score) {
     match (score) {
         100 => { return 3; }
-        rangeEq(90, 99) => { return 2; }
-        rangeEq(60, 89) => { return 1; }
+        (=90,=99) => { return 2; }
+        (=60,=89) => { return 1; }
         _ => { return 0; }
     }
     return 0;
 }
 ```
 
-Integer and `char` range patterns use standard calls:
+Integer and `char` range patterns use parenthesized intervals; a leading `=` means the endpoint is included:
 
 | Spelling | Meaning |
 | --- | --- |
-| `std::core::range<T>(a, b)` | `a <= x < b` |
-| `std::core::rangeEq<T>(a, b)` | `a <= x <= b` |
+| `(a,b)` | `a < x < b` |
+| `(a,=b)` | `a < x <= b` |
+| `(=a,b)` | `a <= x < b` |
+| `(=a,=b)` | `a <= x <= b` |
 
-`<T>` may be omitted when the endpoint types can be inferred. Range patterns support integers and `char`; ordered conditions on floats and String use guards. Custom values implementing `Equal<T>` can be match subjects, with branch values compared through that protocol. The subject is evaluated once and branches are tested in source order.
+`match` no longer accepts `range(a,b)` / `rangeEq(a,b)` calls as patterns. Range patterns support integers and `char`; ordered conditions on floats and String use guards. Custom values implementing `Equal<T>` can be match subjects, with branch values compared through that protocol. The subject is evaluated once and branches are tested in source order.
 
-Integer patterns with compile-time bounds are checked for overlapping coverage. `rangeEq(15,25)` and `rangeEq(10,20)`, or `15 =>` and `rangeEq(15,20)`, produce warning `LEP1601`. `range(10,15)` and `rangeEq(15,20)` do not overlap. Empty ranges are ignored. Comparisons preserve full int64/uint64 precision and consider only values representable by the subject. Constant-expression bounds are checked; runtime bounds are not inferred.
+Integer patterns with compile-time bounds are checked for overlapping coverage. `(=15,=25)` and `(=10,=20)`, or `15 =>` and `(=15,=20)`, produce warning `LEP1601`. `(=10,15)` and `(=15,=20)` do not overlap. Empty ranges are ignored. Comparisons preserve full int64/uint64 precision and consider only values representable by the subject. Constant-expression bounds are checked; runtime bounds are not inferred.
 
 Warnings do not prevent compilation or change branch order. Patterns are tested in source order, followed by their guards. Guarded patterns can also receive coverage warnings; this does not prove that a branch is unreachable. Duplicate unguarded single-value patterns remain compilation errors. CLI warnings include source locations, JSON uses `severity: "warning"`, and the editor displays warning severity.
 
@@ -1026,11 +1028,11 @@ support fields with concrete function signatures. Generic declarations such as `
 
 ## Ranges and the advancement protocol
 
-`for (let item in source)`, `for (item in source)` and explicitly typed bindings share the iteration protocol. `std::core::range(a, b)` excludes the upper endpoint; `std::core::rangeEq(a, b)` includes both endpoints. Either call accepts an explicit `<T>`.
+`for (let item in source)`, `for (item in source)` and explicitly typed bindings share the iteration protocol. `a..b` excludes the upper endpoint; `a..=b` includes both endpoints. Both are `Iterator<T>` values and can be used directly as iteration sources. For integers and char the element type comes from the binding or endpoint types; custom types still use `range<T>(a,b)` / `rangeEq<T>(a,b)`.
 
-The eight fixed-width integer types and `char` support direct range calculations. `for (uint8 x in std::core::rangeEq<uint8>(0, 255)) { ... }` yields 256 items; `range<uint8>` yields 255. Bounds are evaluated once each, from left to right, and both must fit T, including an exclusive upper endpoint. Foldable integer violations are rejected at compile time; dynamic endpoints are checked before iteration. Reversed ranges are errors. `range(a, a)` is empty; `rangeEq(a, a)` yields one item. A closed maximum endpoint terminates without calculating maximum plus one.
+The eight fixed-width integer types and `char` support direct range calculations. `for (uint8 x in 0..=255) { ... }` yields 256 items; `0..255` yields 255. Bounds are evaluated once each, from left to right, and both must fit T, including an exclusive upper endpoint. Foldable integer violations are rejected at compile time; dynamic endpoints are checked before iteration. Reversed ranges are errors. `a..a` is empty; `a..=a` yields one item. A closed maximum endpoint terminates without calculating maximum plus one.
 
-Other value types implement `NextValue<T>`, whose method is `Option<T> nextValue(T end, bool inclusive)`. A range independently owns its starting cursor and endpoint. Each step calls the method on the cursor; the implementation yields the next item, advances its receiver state and detects termination by returning None. Custom advancement supports iteration; match range patterns remain restricted to integers and char.
+Other value types implement `NextValue<T>`, whose method is `Option<T> nextValue(T end, bool inclusive)`. A range independently owns its starting cursor and endpoint. Each step calls the method on the cursor; the implementation yields the next item, advances its receiver state and detects termination by returning None. Custom advancement supports iteration; match `(a,b)` intervals remain restricted to integers and char.
 
 ## Loop value expressions with else
 
@@ -1039,7 +1041,7 @@ For-in and while can produce values in initializers, assignments, arguments and 
 ```lepus
 void main()
 {
-    int64 first = for (let value in range(1, 8))
+    int64 first = for (let value in 1..8)
     {
         if (value % 2 == 0)
         {

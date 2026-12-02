@@ -844,6 +844,7 @@ ast::NodePtr LowerUnary(const MNode &node)
 {
     const auto op = node.s;
     const int operandId = node.kids[0];
+    if (op == "=") return Fail("`=` 只能作为 match 区间模式的端点标记（如 (=a,=b)）"), Bad();
     if (op == "&")
     {
         const auto type = ExprType(operandId);
@@ -4354,6 +4355,43 @@ bool IsRangePattern(const MNode &pattern, bool *loClosed, bool *hiClosed)
 }
 
 /**
+ * @brief 把 match 模式里的二元组 `(a,b)` 归一成内部区间节点。
+ *
+ * 端点前的 `=` 由 `M_InclusiveEndpoint` 生成，表示包含该端点；没有 `=` 的端点
+ * 是开端点。四种写法分别是 `(a,b)`、`(a,=b)`、`(=a,b)`、`(=a,=b)`。
+ * 归一后就地替换 Case 的 pattern 编号，后续沿用区间校验与条件生成路径。
+ *
+ * @param patternId 模式节点编号。
+ * @retval 二元组归一后的区间节点编号，其它模式原样返回。
+ */
+int NormalizeMatchInterval(int patternId)
+{
+    const MNode pattern = N(patternId);
+    if (pattern.kind != MNode::Tuple || pattern.kids.size() != 2u) return patternId;
+    int lo = pattern.kids[0];
+    int hi = pattern.kids[1];
+    bool loClosed = false;
+    bool hiClosed = false;
+    const MNode left = N(lo);
+    if (left.kind == MNode::Un && left.s == "=" && !left.kids.empty())
+    {
+        loClosed = true;
+        lo = left.kids[0];
+    }
+    const MNode right = N(hi);
+    if (right.kind == MNode::Un && right.s == "=" && !right.kids.empty())
+    {
+        hiClosed = true;
+        hi = right.kids[0];
+    }
+    const int range = M_Range(lo, hi, loClosed ? 1 : 0, hiClosed ? 1 : 0);
+    g_nodes[static_cast<std::size_t>(range)].sourceLine = pattern.sourceLine;
+    g_nodes[static_cast<std::size_t>(range)].sourceColumn = pattern.sourceColumn;
+    g_nodes[static_cast<std::size_t>(range)].module = pattern.module;
+    return range;
+}
+
+/**
  * @brief 读取字符串模式常量；单引号在字符串模式中按文本解释。
  * @param id 模式或区间端点节点。
  * @param text 解码后的 UTF-8 文本。
@@ -4463,9 +4501,27 @@ void CheckMatchIntegerOverlap(int patternId, const std::shared_ptr<MType> &subje
     const MNode pattern = N(patternId);
     MMatchIntegerRange current;
     bool loClosed = true;
+    const unsigned bits = subject->kind == MType::Char ? 8 : subject->bits;
+    const bool unsignedSubject = subject->isUnsigned || subject->kind == MType::Char;
+    const MMatchInteger minimum{ !unsignedSubject, unsignedSubject ? 0 : std::uint64_t(1) << (bits - 1) };
+    const MMatchInteger maximum{ false, unsignedSubject ? (bits == 64 ? UINT64_MAX : (std::uint64_t(1) << bits) - 1) : (std::uint64_t(1) << (bits - 1)) - 1 };
     if (IsRangePattern(pattern, &loClosed, &current.hiClosed))
     {
         if (pattern.kids.size() != 2 || !ReadMatchInteger(pattern.kids[0], subject, &current.lo) || !ReadMatchInteger(pattern.kids[1], subject, &current.hi)) return;
+        if (!loClosed)
+        {
+            /* 左开端点归一为紧邻的下一个整数；已达类型最大值时该区间为空。 */
+            if (current.lo.negative)
+            {
+                --current.lo.magnitude;
+                if (current.lo.magnitude == 0) current.lo.negative = false;
+            }
+            else
+            {
+                if (current.lo.magnitude >= maximum.magnitude) return;
+                ++current.lo.magnitude;
+            }
+        }
     }
     else
     {
@@ -4484,10 +4540,6 @@ void CheckMatchIntegerOverlap(int patternId, const std::shared_ptr<MType> &subje
         }
         current.hiClosed = true;
     }
-    const unsigned bits = subject->kind == MType::Char ? 8 : subject->bits;
-    const bool unsignedSubject = subject->isUnsigned || subject->kind == MType::Char;
-    const MMatchInteger minimum{ !unsignedSubject, unsignedSubject ? 0 : std::uint64_t(1) << (bits - 1) };
-    const MMatchInteger maximum{ false, unsignedSubject ? (bits == 64 ? UINT64_MAX : (std::uint64_t(1) << bits) - 1) : (std::uint64_t(1) << (bits - 1)) - 1 };
     if (CompareMatchInteger(current.lo, minimum) < 0) current.lo = minimum;
     if (CompareMatchInteger(current.hi, maximum) > 0) current.hi = maximum;
     if (CompareMatchInteger(current.lo, current.hi) > 0) return;
@@ -4635,7 +4687,7 @@ ast::NodePtr LowerSwitch(int id)
     Memory::Vector<MMatchIntegerRange> integerRanges;
     for (const int caseId : cases)
     {
-        const MNode item = N(caseId);
+        MNode item = N(caseId);
         if (item.i < 0)
         {
             if (item.guard >= 0) continue;
@@ -4649,14 +4701,16 @@ ast::NodePtr LowerSwitch(int id)
         }
         RewriteRangeCall(static_cast<int>(item.i), true);
         if (!g_error.empty()) return Bad();
+        if (N(static_cast<int>(item.i)).kind == MNode::Range)
+            return Fail("match 区间已改为 (a,b) / (a,=b) / (=a,b) / (=a,=b) 语法，不再支持 range / rangeEq 调用"), Bad();
+        item.i = NormalizeMatchInterval(static_cast<int>(item.i));
+        g_nodes[static_cast<std::size_t>(caseId)].i = item.i; /* 后续生成阶段沿用归一后的区间节点。 */
         const MNode pattern = N(static_cast<int>(item.i));
-        if (pattern.kind == MNode::Tuple)
-            return Fail("match 区间使用 std::core::range<T>(a,b) 或 std::core::rangeEq<T>(a,b)"), Bad();
         bool loClosed = false;
         bool hiClosed = false;
         if (IsRangePattern(pattern, &loClosed, &hiClosed)
             && subjectType->kind != MType::Int && subjectType->kind != MType::Char)
-            return Fail("match 的 range 和 rangeEq 模式只支持整数或 char"), Bad();
+            return Fail("match 区间模式只支持整数或 char"), Bad();
         if (equality)
         {
             const auto patternType = ExprType(static_cast<int>(item.i));
@@ -4687,7 +4741,7 @@ ast::NodePtr LowerSwitch(int id)
         {
             if (pattern.kids.size() != 2u)
             {
-                Fail("区间模式需要两个端点：std::core::range(a,b) 或 std::core::rangeEq(a,b)");
+                Fail("区间模式需要两个端点：(a,b)");
                 return Bad();
             }
             for (const int endpoint : pattern.kids)
@@ -4724,7 +4778,7 @@ ast::NodePtr LowerSwitch(int id)
         long long caseValue = 0;
         if (!ReadSwitchConstant(static_cast<int>(item.i), &caseIsBool, &caseValue))
         {
-            Fail("match 分支必须是整数、char、浮点、bool 常量，或 std::core::range / rangeEq 区间模式");
+            Fail("match 分支必须是整数、char、浮点、bool 常量，或 (a,b) 区间模式");
             return Bad();
         }
         const bool subjectIsBool = subjectType->kind == MType::Bool;
@@ -4797,8 +4851,6 @@ ast::NodePtr LowerSwitch(int id)
             continue;
         }
         const MNode pattern = N(static_cast<int>(item.i));
-        if (pattern.kind == MNode::Tuple)
-            return Fail("match 区间使用 std::core::range<T>(a,b) 或 std::core::rangeEq<T>(a,b)"), Bad();
         bool loClosed = false;
         bool hiClosed = false;
         ast::NodePtr condition;

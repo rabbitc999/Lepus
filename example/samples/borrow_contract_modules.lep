@@ -12,7 +12,7 @@ int64 mut& rightSource(int64 mut& stable) {
 void main() {
     int64 stable = 3;
     assert(leftSource(&stable) == 3 && rightSource(&stable) == 3);
-    for (int64 i in range(0, 512)) {
+    for (int64 i in 0..512) {
         int64 local = 2;
         assert(borrow_sources::left::pickGeneric(&stable, &local, i % 2 == 0) == 3);
         assert(borrow_sources::right::pickGeneric(&local, &stable) == 3);

@@ -17,7 +17,7 @@ void showMode(int64 gtype) {
     }
 }
 void main() {
-    for (int64 i in range(0, 5)) {
+    for (int64 i in 0..5) {
         showMode(i);
     }
 }

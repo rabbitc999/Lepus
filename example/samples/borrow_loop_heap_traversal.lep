@@ -6,7 +6,7 @@ struct Link<T> : Closeable {
 }
 Option<Link<T> mut&> make<T>(T seed, int64 count) {
     Option<Link<T> mut&> head = None;
-    for (int64 i in range(0, count)) {
+    for (int64 i in 0..count) {
         Link<T> mut& node = new Link<T>;
         node.value = seed;
         node.next = head;
@@ -34,7 +34,7 @@ void clearWhile<T>(Option<Link<T> mut&> head) {
 }
 void clearFor<T>(Option<Link<T> mut&> head) {
     Option<Link<T> mut&> cursor = head;
-    for (int64 step in range(0, count(head))) {
+    for (int64 step in 0..count(head)) {
         Link<T> mut& node = cursor.unwrap();
         cursor = node.next;
         node.drop();

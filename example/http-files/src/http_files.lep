@@ -61,7 +61,7 @@ Result<List<Asset>, Error> loadAssets(String root)
 /** 检查头部字节，避免控制字节进入状态行、字段名或请求目标。 */
 bool validHeadBytes(String head)
 {
-    for (int64 index in range(0, head.length()))
+    for (int64 index in 0..head.length())
     {
         int64 byte = (int64)head.byteAt(index).unwrap();
         if (byte == 0 || byte == 127 || (byte < 32 && byte != 9 && byte != 10 && byte != 13))
@@ -104,7 +104,7 @@ Request parseRequest(String head)
     }
     int64 hosts = 0;
     int64 lengths = 0;
-    for (int64 index in range(1, lines.len()))
+    for (int64 index in 1..lines.len())
     {
         String line = lines[index];
         if (line.isEmpty())
@@ -117,7 +117,7 @@ Request parseRequest(String head)
             return request;
         }
         String rawName = line.substring(0, colon);
-        for (int64 letter in range(0, rawName.length()))
+        for (int64 letter in 0..rawName.length())
         {
             char ch = rawName[letter];
             if (!((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9') || ch == '-'))
@@ -288,7 +288,7 @@ void serve(TcpListener mut& listener, List<Asset> const& assets, int64 acceptLim
             {
                 accepted += 1;
                 int64 slot = -1;
-                for (int64 index in range(0, 8))
+                for (int64 index in 0..8)
                 {
                     if (!connections[index].socket.isOpen() && slot < 0)
                     {
@@ -311,7 +311,7 @@ void serve(TcpListener mut& listener, List<Asset> const& assets, int64 acceptLim
             }
         }
         int64 active = 0;
-        for (int64 index in range(0, 8))
+        for (int64 index in 0..8)
         {
             if (connections[index].socket.isOpen())
             {

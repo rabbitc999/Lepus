@@ -1316,7 +1316,7 @@ bool RewriteMapGetOption(int id)
 /**
  * @brief 将标准区间调用归一为整数区间节点或自定义前进协议工厂。
  * @param id 待归一的调用表达式。
- * @param pattern 是否处于 match 模式位置；该位置只允许整数和 char 区间。
+ * @param pattern 是否处于 match 模式位置；该位置已改用 (a,b) 系区间，此处仅用于给出迁移提示。
  * @return 是标准区间调用时返回 true，其他表达式返回 false。
  */
 bool RewriteRangeCall(int id, bool pattern = false)
@@ -1396,7 +1396,7 @@ bool RewriteRangeCall(int id, bool pattern = false)
         target.i = name == "rangeEq" ? 3 : 2;
         return true;
     }
-    if (pattern) return Fail("match 的 range 和 rangeEq 模式只支持整数或 char"), true;
+    if (pattern) return Fail("match 区间已改为 (a,b) / (a,=b) / (=a,b) / (=a,=b) 语法，不再支持 range / rangeEq 调用"), true;
     auto &target = g_nodes[node.kids[0]];
     target.kind = MNode::EnumCtor;
     target.s = "std::core";

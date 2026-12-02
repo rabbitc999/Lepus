@@ -4,7 +4,7 @@
 **English** · [简体中文](../17-capabilities.md)
 <!-- END LANGUAGE NAVIGATION -->
 
-Loops use `while`, `loop`, and `for (... in ...)`. Both `for-in` and `while` support value expressions with `else` and `yield`. List literals use `[a, b, c]`; Set literals use `{a, b, c}`. Intervals use `std::core::range(a, b)` (half open) and `rangeEq(a, b)` (inclusive). Integers and char support intervals directly; custom iteration types implement `NextValue<T>`. Interval match patterns accept integers and char, while ordinary custom value patterns use `Equal<T>`.
+Loops use `while`, `loop`, and `for (... in ...)`. Both `for-in` and `while` support value expressions with `else` and `yield`. List literals use `[a, b, c]`; Set literals use `{a, b, c}`. Intervals use `a..b` (half open) and `a..=b` (inclusive). Integers and char support intervals directly; custom iteration types implement `NextValue<T>`. Interval match patterns accept integers and char, while ordinary custom value patterns use `Equal<T>`.
 
 [Documentation index](README.md) · [中文](17-capabilities.md)
 

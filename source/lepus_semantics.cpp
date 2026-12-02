@@ -988,6 +988,12 @@ int M_Un(const char *op, int operand)
     return id;
 }
 /**
+ * @brief 构造 match 区间模式的包含端点标记 `=expr`。
+ * @param operand 被标记的端点表达式。
+ * @retval 带 `=` 运算符的一元节点；语义层识别模式时剥离该标记。
+ */
+int M_InclusiveEndpoint(int operand) { return M_Un("=", operand); }
+/**
  * @brief 构造并登记显式类型转换表达式。
  * @param typeId 类型池中的类型编号。
  * @param value 值表达式或字面量的语义值。
@@ -1766,16 +1772,15 @@ int M_AssignTuple(int expressions)
     return id;
 }
 /**
- * @brief 建立左闭区间模式。
- * @param lo 下界。
- * @param hi 上界。
- * @param loClosed 必须为真。
+ * @brief 建立区间节点，供 for-in 迭代器与 match 模式共用。
+ * @param lo 下界表达式。
+ * @param hi 上界表达式。
+ * @param loClosed 是否包含下界。
  * @param hiClosed 是否包含上界。
- * @return 区间节点或语义错误。
+ * @return 区间节点；i 字段以 `loClosed * 2 + hiClosed` 编码四种子区间。
  */
 int M_Range(int lo, int hi, int loClosed, int hiClosed)
 {
-    if (!loClosed) return M_ParseBad("match 区间仅支持 [a,b) 和 [a,b]，不支持左开区间");
     const int id = M_New(MNode::Range, "", loClosed * 2 + hiClosed);
     g_nodes[static_cast<std::size_t>(id)].kids = { lo, hi };
     return id;

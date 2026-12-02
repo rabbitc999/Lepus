@@ -121,7 +121,7 @@ struct ThreadPool : Drop {
     static ThreadPool create(int64 workers, int64 capacity) {
         if (workers < 1 || workers > 1024) { panic("线程池工作线程数须为 1..1024"); }
         self.jobs = Channel<void fn()>::create(capacity);
-        for (int64 i in range(0, workers)) { self.group.add(createWith<Channel<void fn()>>(__poolWorker, self.jobs)); }
+        for (int64 i in 0..workers) { self.group.add(createWith<Channel<void fn()>>(__poolWorker, self.jobs)); }
     }
     int64 submitFor(void fn() task, int64 millis) {
         if (self.closed) { return std::concurrency::CLOSED; }

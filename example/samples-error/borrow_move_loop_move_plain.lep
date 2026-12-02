@@ -4,5 +4,5 @@ struct Handle : Closeable {
     void close() { closed = closed * 10 + self.id; }
 }
 void consume(Handle value) { assert(value.id > 0); }
-void test(bool flag) { Handle h; h.id = 1; for (i in range(0, 2)) { consume(move h); } }
+void test(bool flag) { Handle h; h.id = 1; for (i in 0..2) { consume(move h); } }
 void main() { test(true); }

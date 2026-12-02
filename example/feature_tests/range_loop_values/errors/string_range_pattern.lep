@@ -1,1 +1,1 @@
-void main(){match("b"){range("a","c")=>{} _=>{}}}
+void main(){match("b"){("a","c")=>{} _=>{}}}

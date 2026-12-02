@@ -26,7 +26,7 @@ void main() {
     assert(intIter(3, 3).count() == 0);
     assert(intIter(5, 1).count() == 0);
     int64 total = 0;
-    for (int64 item in range(1, 4)) { total += item; }
+    for (int64 item in 1..4) { total += item; }
     assert(total == 6);
     println("intIter OK");
 }

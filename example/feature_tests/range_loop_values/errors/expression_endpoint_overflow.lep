@@ -1,1 +1,1 @@
-void main(){for(let item in rangeEq<int64>(0,18446744073709551615+0)){}}
+void main(){for(let item in 0..=18446744073709551615+0){}}

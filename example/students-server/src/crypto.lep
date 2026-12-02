@@ -23,7 +23,7 @@ String hexWord(uint64 value)
 {
     String digits = "0123456789abcdef";
     String result = "";
-    for (int64 index in range(0, 8))
+    for (int64 index in 0..8)
     {
         int64 item = (int64)((value >> (index * 8)) & (uint64)255);
         int64 high = item >> 4;
@@ -85,7 +85,7 @@ bool equalDigest(String left, String right)
 {
     if (len(left) != 64 || len(right) != 64) { return false; }
     int64 difference = 0;
-    for (int64 index in range(0, 64))
+    for (int64 index in 0..64)
     {
         difference = difference | ((int64)left[index] ^ (int64)right[index]);
     }

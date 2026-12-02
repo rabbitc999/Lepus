@@ -53,7 +53,7 @@ void main() {
     metrics.add(high);
     metrics.add(low);
     Metric first = metrics.at(0);
-    for (int64 index in range(0, metrics.len())) {
+    for (int64 index in 0..metrics.len()) {
         Metric item = metrics.at(index);
         if (item.amount < first.amount) { first = item; }
     }

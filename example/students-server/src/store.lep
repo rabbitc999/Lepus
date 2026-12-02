@@ -34,7 +34,7 @@ Config defaultConfig()
 bool validDatabaseName(String name)
 {
     if (len(name) < 1 || len(name) > 64) { return false; }
-    for (int64 index in range(0, len(name)))
+    for (int64 index in 0..len(name))
     {
         char item = name[index];
         if (!((item >= 'a' && item <= 'z') || (item >= 'A' && item <= 'Z') || (item >= '0' && item <= '9') || item == '_')) { return false; }

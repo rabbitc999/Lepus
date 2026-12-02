@@ -38,13 +38,13 @@ void main() {
 
     /* for-in 的四种绑定形式，无括号与带括号各走一遍。 */
     int64 sum = 0;
-    for x in range(1, 4) { sum += (int64)x; }
-    for (let y in range(1, 4)) { sum += (int64)y; }
+    for x in 1..4 { sum += (int64)x; }
+    for (let y in 1..4) { sum += (int64)y; }
     int64 typed = 0;
-    for int64 z in rangeEq(1, 3) { typed += z; }
-    for (int64 w in rangeEq(1, 3)) { typed += w; }
+    for int64 z in 1..=3 { typed += z; }
+    for (int64 w in 1..=3) { typed += w; }
     assert(sum == 12 && typed == 12);
-    int64 last = for x in range(0, 3) {} else { (int64)x };
+    int64 last = for x in 0..3 {} else { (int64)x };
     assert(last == 2);
 
     /* loop 与三段式 for 的原有写法不变。 */

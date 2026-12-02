@@ -57,6 +57,6 @@ IR 指四元式。日常构建、运行和部署使用 LLVM `O3` 加完整 LTO�
 
 循环结构为 `while`、`loop`、`for (... in ...)` 和三段式 `for (init; condition; update)`。三段式初始化声明只在循环中可见，continue 先执行更新段；独立 loop 可省略分号。两种 for 的 else 保留循环变量作用域，for-in 的空输入使用普通值默认值；无有效来源的引用不得读取，借用元素的后备副本要求可复制。`for-in` / `while` 的值表达式必须包含 `else`，以 `yield` 产生结果；仅含一个值的分支可省略分号。无结果结束或普通 `break` 进入后备分支，`continue` 继续下一轮。
 
-`std::core::range<T>(a, b)` 为左闭右开，`rangeEq<T>(a, b)` 为闭区间。整数和 char 直接支持；其他类型实现 `NextValue<T>`，契约为 `Option<T> nextValue(T end, bool inclusive)`。`match` 区间仅支持整数和 char，普通自定义值模式使用 `Equal<T>`。
+`a..b` 为左闭右开，`a..=b` 为闭区间，二者都是 `Iterator<T>`。整数和 char 直接支持；其他类型实现 `NextValue<T>`，契约为 `Option<T> nextValue(T end, bool inclusive)`。`match` 区间写 `(a,b)`，端点前的 `=` 表示包含该端点，仅支持整数和 char；普通自定义值模式使用 `Equal<T>`。
 
 List 字面量使用 `[a, b, c]`，Set 使用 `{a, b, c}`，Map 使用 `{key: value}`。空 `[]` 需要 List 上下文，空 `{}` 需要 Set 或 Map 上下文。字符串、数组与容器保持值语义。 List 使用 ArrayList；Map/Set 在键具有 Hash 时使用哈希存储，否则使用数组存储。自定义键仍需 Equal；Map/Set 的遍历、按位置访问及默认文本不保证顺序。

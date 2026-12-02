@@ -2,7 +2,7 @@
 @Borrow(ret,[a,b])
 T mut& choose<T>(T mut& a, T mut& b, int64 mode) {
     if (mode == 0) { return a; }
-    for (int64 i in range(0, 3)) {
+    for (int64 i in 0..3) {
         if (i == mode) { return b; }
     }
     return a;
@@ -43,7 +43,7 @@ Result<T, MessageError> propagate<T>(Result<T, MessageError> value, int64 mode) 
 }
 
 void main() {
-    for (int64 mode in range(0, 2048)) {
+    for (int64 mode in 0..2048) {
         int64 a = mode;
         int64 b = mode + 1;
         int64 mut& p = choose(&a, &b, mode % 4);

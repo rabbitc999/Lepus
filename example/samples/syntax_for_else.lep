@@ -40,9 +40,9 @@ void main() {
     else { assert(first == 5 && last == 5); }
     for (int64 i = 7; false; i++) { assert(false); }
     else { assert(i == 7); }
-    for (int64 x in range(3, 9)) { if (x == 5) { break; } }
+    for (int64 x in 3..9) { if (x == 5) { break; } }
     else { assert(x == 5); }
-    for (let x in range(3, 3)) { assert(false); }
+    for (let x in 3..3) { assert(false); }
     else { assert(x == 0); }
 
     int64 numbers[3]; numbers[0] = 4; numbers[1] = 5; numbers[2] = 6;
@@ -78,7 +78,7 @@ void main() {
         assert(elseCloses == 4);
     }
     assert(elseCloses == 5);
-    let found = for (let x in range(0, 5)) {
+    let found = for (let x in 0..5) {
         if (x == 2) { yield x; }
     } else { elseTrace++; yield x; };
     assert(found == 2 && elseTrace == 0);

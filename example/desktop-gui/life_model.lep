@@ -42,7 +42,7 @@ struct Board {
         if (self.at(x, y) == 0) { self.place(x, y); return; }
         self.live.remove(self.key(x, y));
         List<int64> nx; List<int64> ny;
-        for (int64 i in range(0, self.xs.len())) {
+        for (int64 i in 0..self.xs.len()) {
             if (self.xs[i] != x || self.ys[i] != y) { nx.push(self.xs[i]); ny.push(self.ys[i]); }
         }
         self.xs = nx; self.ys = ny;
@@ -52,9 +52,9 @@ struct Board {
      */
     void step() {
         Map<String, int64> counts; List<int64> cx; List<int64> cy;
-        for (int64 i in range(0, self.xs.len())) {
-            for (int64 dy in range(-1, 2)) {
-                for (int64 dx in range(-1, 2)) {
+        for (int64 i in 0..self.xs.len()) {
+            for (int64 dy in -1..2) {
+                for (int64 dx in -1..2) {
                     if (dx != 0 || dy != 0) {
                         int64 x = self.xs[i] + dx; int64 y = self.ys[i] + dy;
                         String k = self.key(x, y); int64 n = counts.getOption(k).unwrapOr(0);
@@ -65,7 +65,7 @@ struct Board {
             }
         }
         List<int64> nx; List<int64> ny; Map<String, int64> next;
-        for (int64 i in range(0, cx.len())) {
+        for (int64 i in 0..cx.len()) {
             String k = self.key(cx[i], cy[i]); int64 n = counts[k];
             if (n == 3 || (n == 2 && self.at(cx[i], cy[i]) == 1)) {
                 nx.push(cx[i]); ny.push(cy[i]); next.put(k, 1);

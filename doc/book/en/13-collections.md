@@ -59,9 +59,9 @@ Initialize a two-dimensional array, then copy it and modify the copy. Each index
 void main()
 {
     int64 matrix[2][3];
-    for (int64 row in range(0, 2))
+    for (int64 row in 0..2)
     {
-        for (int64 column in range(0, 3))
+        for (int64 column in 0..3)
         {
             matrix[row][column] = row * 10 + column;
         }

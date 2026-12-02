@@ -97,14 +97,14 @@ The later assignment to odd tests evenness, fails and enters else. That block de
 
 ## 5.3 Loops and ranges
 
-For-in traverses a range or iterator protocol. Range excludes its upper bound, while rangeEq includes it. While tests before each iteration; loop relies on exits in its body. Define endpoints and state updates before counting iterations.
+For-in traverses a range or iterator protocol. `a..b` excludes its upper bound, while `a..=b` includes it. While tests before each iteration; loop relies on exits in its body. Define endpoints and state updates before counting iterations.
 
 <!-- verify-book -->
 ```lepus
 void main()
 {
     int64 total = 0;
-    for (int64 k in range(0, 5))
+    for (int64 k in 0..5)
     {
         total = total + k;
     }
@@ -116,7 +116,7 @@ void main()
 10
 ```
 
-Total is initialized outside the loop so every iteration updates the same accumulator. `range(0, 5)` yields 0, 1, 2, 3 and 4, excluding five. Each yielded value is added to total.
+Total is initialized outside the loop so every iteration updates the same accumulator. `0..5` yields 0, 1, 2, 3 and 4, excluding five. Each yielded value is added to total.
 
 The successive totals are 0, 1, 3, 6 and 10. Println runs once after iteration, not once per element. Moving the declaration inside would reset the accumulator each time. Whether an interval includes its upper endpoint comes from the API contract rather than an informal reading of “to five.”
 
@@ -134,8 +134,8 @@ void main() {
         if (i == 2) { continue; }
         total += i;
     } else { assert(i == 5); }
-    for (let last in range(1, 4)) {} else { assert(last == 3); }
-    for (let empty in range(0, 0)) {} else { assert(empty == 0); }
+    for (let last in 1..4) {} else { assert(last == 3); }
+    for (let empty in 0..0) {} else { assert(empty == 0); }
     int64 rounds = 0;
     loop {
         rounds++;
@@ -161,7 +161,7 @@ A value-producing loop uses yield. An else branch handles completion without suc
 ```lepus
 void main()
 {
-    int64 found = for (int64 value in range(0, 10))
+    int64 found = for (int64 value in 0..10)
     {
         if (value > 5)
         {
@@ -244,7 +244,7 @@ After skipping a negative value, the loop still processes later elements.
 ```lepus
 void main() {
     int64 total = 0;
-    for (value in range(-1, 3)) {
+    for (value in -1..3) {
         if (value < 0) {
             continue;
         }

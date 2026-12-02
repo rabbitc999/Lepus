@@ -160,7 +160,7 @@ Result<DateTimeOffset,Error> parseOffset(String text) {
         return Result<DateTimeOffset,Error>::Fail(DateTimeError::InvalidFormat);
     }
     List<uint8> bytes = stringBytes(text);
-    for (int64 index in range(20,25)) {
+    for (int64 index in 20..25) {
         if (index != 22 && (bytes[index] < (uint8)48 || bytes[index] > (uint8)57)) {
             return Result<DateTimeOffset,Error>::Fail(DateTimeError::InvalidFormat);
         }

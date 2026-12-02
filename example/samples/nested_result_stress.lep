@@ -82,7 +82,7 @@ Result<String, Error> mixedRun(int64 kind) {
     return Ok((mixed(kind)?)?);
 }
 void main() {
-    for (int64 kind in range(0, 3)) {
+    for (int64 kind in 0..3) {
         match(mixedRun(kind)) {
             Ok(text) => { assert(kind == 2 && text == "mixed-ok"); }
             MessageError(error) => { assert(kind == 1 && error.toString() == "mixed-inner"); }
@@ -91,7 +91,7 @@ void main() {
         }
     }
     let callback = Result<String, Error> fn(int64 kind) { return direct(kind); };
-    for (int64 i in range(0, 2000)) {
+    for (int64 i in 0..2000) {
         int64 kind = i % 5;
         verify(direct(kind), kind);
         verify(macroRun(kind), kind);

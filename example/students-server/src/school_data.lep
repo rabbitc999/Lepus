@@ -83,11 +83,11 @@ String rowFilter(String entity, User user)
 String rowsJson(ResultSet const& rows)
 {
     String result = "[";
-    for (int64 row in range(0, rows.rowCount()))
+    for (int64 row in 0..rows.rowCount())
     {
         if (row > 0) { result += ","; }
         result += "{";
-        for (int64 column in range(0, rows.colCount()))
+        for (int64 column in 0..rows.colCount())
         {
             if (column > 0) { result += ","; }
             result += std::reflect::__serdeQuote(rows.columnName(column)) + ":";

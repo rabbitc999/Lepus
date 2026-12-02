@@ -59,8 +59,8 @@ int64 classify(int64 x) {
 
 int64 matchClassify(int64 x) {
     match (x) {
-        range(0, 10) => { return 1; }
-        range(10, 20) => { return 2; }
+        (=0,10) => { return 1; }
+        (=10,20) => { return 2; }
         _ => { return 0; }
     }
 }

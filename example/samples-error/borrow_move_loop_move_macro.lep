@@ -7,5 +7,5 @@ void consume(Handle value) { assert(value.id > 0); }
 $macro TAKE(mut &x) -> stmt {
 consume(move x);
 }
-void test(bool flag) { Handle h; h.id = 1; for (i in range(0, 2)) { $TAKE(h); } }
+void test(bool flag) { Handle h; h.id = 1; for (i in 0..2) { $TAKE(h); } }
 void main() { test(true); }

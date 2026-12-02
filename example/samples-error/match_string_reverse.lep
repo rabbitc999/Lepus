@@ -1,1 +1,1 @@
-void main() { match ("a") { std::core::rangeEq("z", "a") => { } _ => { } } }
+void main() { match ("a") { (="z",="a") => { } _ => { } } }

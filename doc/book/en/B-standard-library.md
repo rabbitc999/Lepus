@@ -39,10 +39,10 @@ sum=10
 
 The imports support three tasks: math supplies square root, text supplies case conversion and iter supplies range traversal. Qualified names identify each operation's module. Sqrt(144.0) yields twelve, and toUpper converts lepus to LEPUS for their respective outputs.
 
-Range(1,5) yields one through four. Sum lives outside the loop and accumulates ten. Math and text results are printed directly, whereas the range is reduced by iteration. Importing makes a module available rather than executing its business operations automatically. Consult input types, results and failure behavior when choosing APIs.
+`1..5` yields one through four. Sum lives outside the loop and accumulates ten. Math and text results are printed directly, whereas the range is reduced by iteration. Importing makes a module available rather than executing its business operations automatically. Consult input types, results and failure behavior when choosing APIs.
 
 
-range(1, 5) includes 1 through 4. Check endpoint and error conventions separately for other APIs.
+1..5 includes 1 through 4. Check endpoint and error conventions separately for other APIs.
 
 ## B.2 Core facilities
 

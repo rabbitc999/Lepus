@@ -54,7 +54,7 @@ Result<String, Error> encodeRows(ResultSet const& rows)
 {
     let fields = getStructInfo<Student>().unwrap().fields;
     List<String> records;
-    for (int64 row in range(0, rows.rowCount()))
+    for (int64 row in 0..rows.rowCount())
     {
         List<String> values;
         for (let field in fields)

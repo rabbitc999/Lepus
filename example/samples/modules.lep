@@ -3,7 +3,7 @@ import math::ops;
 
 void main() {
     List<int64> values;
-    for (int64 value in range(1, 5)) {
+    for (int64 value in 1..5) {
         values.push(twice(value));
     }
     bool first = true;

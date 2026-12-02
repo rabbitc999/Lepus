@@ -1,7 +1,7 @@
 void main()
 {
     int64 visited = 0;
-    outer: for (item in range(0, 3)) {
+    outer: for (item in 0..3) {
         inner: while (true) {
             loop {
                 visited++;

@@ -43,8 +43,8 @@ int64 sumInterval(int64 total, int64 value)
 
 void main()
 {
-    assert(std::core::range(1, 5).intoIter().fold(0, sumInterval) == 10);
-    let narrow = std::core::rangeEq<uint8>(254, 255).intoIter();
+    assert((1..5).intoIter().fold(0, sumInterval) == 10);
+    let narrow = (254..=255).intoIter();
     assert(narrow.next().unwrap() == 254);
     assert(narrow.next().unwrap() == 255);
     assert(narrow.next().isNone());
@@ -62,7 +62,7 @@ void main()
     copy[0] = 9;
     assert(list[0] == 3);
 
-    int64 found = for (int64 item in std::core::range(1, 5))
+    int64 found = for (int64 item in 1..5)
     {
         if (item < 3)
         {
@@ -72,7 +72,7 @@ void main()
     }
     else { -1 };
     assert(found == 3);
-    int64 missing = for (let item in std::core::range(2, 2)) { item } else { 42 };
+    int64 missing = for (let item in 2..2) { item } else { 42 };
     assert(missing == 42);
     int64 current = 0;
     int64 selected = while (current < 5)
@@ -87,23 +87,23 @@ void main()
     assert(selected == 3 && current == 3);
     int64 immediate = while (false) { 1 } else { 7 };
     assert(immediate == 7);
-    String text = for (let item in std::core::range(1, 2)) { format("n{}", item) } else { "empty" };
+    String text = for (let item in 1..2) { format("n{}", item) } else { "empty" };
     assert(text == "n1");
 
     int64 sum = 0;
-    for (char item in std::core::rangeEq<char>('a', 'c'))
+    for (char item in 'a'..='c')
     {
         sum += (int64)item;
     }
     assert(sum == 294);
     int64 edgeCount = 0;
-    for (uint8 item in std::core::rangeEq<uint8>(254, 255))
+    for (uint8 item in 254..=255)
     {
         edgeCount += 1;
     }
     assert(edgeCount == 2);
     int64 total = 0;
-    for (let item in std::core::range(endpoint(1), endpoint(4)))
+    for (let item in endpoint(1)..endpoint(4))
     {
         total += item;
     }
@@ -125,13 +125,13 @@ void main()
 
     int64 character = match ('b')
     {
-        std::core::range<char>('a', 'c') => { 1 }
+        (='a','c') => { 1 }
         _ => { 0 }
     };
     int64 integer = match (5)
     {
-        std::core::range<int64>(1, 5) => { 1 }
-        std::core::rangeEq<int64>(5, 7) => { 2 }
+        (=1,5) => { 1 }
+        (=5,=7) => { 2 }
         _ => { 0 }
     };
     int64 equal = match (tick(2))
@@ -142,7 +142,7 @@ void main()
     };
     assert(character == 1 && integer == 2 && equal == 2);
     int64 minimumCount = 0;
-    for (let item in std::core::rangeEq<int64>(-9223372036854775808, -9223372036854775808))
+    for (let item in -9223372036854775808..=-9223372036854775808)
     {
         assert(item == (int64)0x8000000000000000);
         minimumCount += 1;
@@ -150,12 +150,12 @@ void main()
     assert(minimumCount == 1);
     int64 minimumPattern = match ((int64)0x8000000000000000)
     {
-        std::core::rangeEq<int64>(-9223372036854775808, -9223372036854775808) => { 1 }
+        (=(-9223372036854775808),=-9223372036854775808) => { 1 }
         _ => { 0 }
     };
     assert(minimumPattern == 1);
     int64 maximumCount = 0;
-    for (let item in std::core::rangeEq<uint64>(18446744073709551615u, 18446744073709551615u))
+    for (let item in 18446744073709551615u..=18446744073709551615u)
     {
         assert(item == 18446744073709551615u);
         maximumCount += 1;

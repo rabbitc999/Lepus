@@ -1,1 +1,1 @@
-语法错误：example/samples-error/extern_cast_forbidden.lep 第 2 行第 8 列：期望 标识符 / 注解声明(@annotation) / at(@) / CT_MOVE_ONLY 等 115 个之一，实际是 类型转换(cast)
+语法错误：example/samples-error/extern_cast_forbidden.lep 第 2 行第 8 列：期望 标识符 / 注解声明(@annotation) / at(@) / CT_MOVE_ONLY 等 117 个之一，实际是 类型转换(cast)

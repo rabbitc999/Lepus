@@ -49,7 +49,7 @@ void main() {
         typed = typed + value;
     }
     int64 ascending = 0;
-    for (int64 number in range(1, 6)) { ascending = ascending + number; }
+    for (int64 number in 1..6) { ascending = ascending + number; }
     int64 descending = 0;
     for (number in range(5, 0, -2)) { descending = descending + number; }
     int64 mismatched = 0;

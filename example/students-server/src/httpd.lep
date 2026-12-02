@@ -43,7 +43,7 @@ int64 contentLength(String head)
             found = true;
             String number = Text::trim(line[15:]);
             if (len(number) == 0 || len(number) > 7) { return -1; }
-            for (int64 index in range(0, len(number)))
+            for (int64 index in 0..len(number))
             {
                 char item = number[index];
                 if (item < '0' || item > '9') { return -1; }

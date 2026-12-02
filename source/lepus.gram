@@ -522,7 +522,9 @@ match_item := match_patterns IF expr FATARROW if_block
             | WILDCARD FATARROW if_block
                 { $$ = M_CaseBlock(-1, -1, $3); } ;
 
-/* 模式位置的 | 表示备选模式；普通表达式中的 | 仍是位或。 */
+/* 模式位置的 | 表示备选模式；普通表达式中的 | 仍是位或。
+ * 二元素元组 `(a,b)` 在模式位置解释为区间：端点前的 `=` 表示包含该端点。
+ * 即 `(a,b)` 开区间、`(a,=b)` 左开右闭、`(=a,b)` 左闭右开、`(=a,=b)` 闭区间。 */
 match_patterns := match_pattern { $$ = M_List1($1); }
                 | match_patterns PIPE match_pattern { M_ListAdd($1, $3); $$ = $1; } ;
 match_pattern := bxor_expr { $$ = $1; }
@@ -657,7 +659,8 @@ for_in_stmt := FOR LPAREN name_token IN for_in_source RPAREN if_block
   | FOR ptr_type name_token IN for_in_source if_block
                   { $$ = M_Foreach($2, $3, -1, $5, $6); } ;
 
-/* 区间作为内部 Iterator<T>，和普通迭代源共用 for-in。 */
+/* `a..b` / `a..=b` 与 range(a,b) 一样是内部 Iterator<T>，共用 for-in；
+ * 显式类型仍可用 `range<T>(a,b)` / `rangeEq<T>(a,b)` 或由循环变量类型推导。 */
 for_in_source := expr { $$ = $1; } ;
 
 /* 显式分配类型。 */
@@ -666,9 +669,15 @@ allocation_type := name_token { $$ = $1; }
 
 
 /* ---- 表达式 ---- */
-expr := assign_expr { $$ = M_CheckUpdates($1); } ;
+/* `a..b` 产生左闭右开的整数迭代器，`a..=b` 产生闭区间迭代器；
+ * 二者都是 Iterator<T>，可直接作为 for-in 的迭代源或独立赋值给 Iterator<T>。 */
+expr := assign_expr { $$ = M_CheckUpdates($1); }
+     | assign_expr DOUBLE_DOT assign_expr { $$ = M_CheckUpdates(M_Range($1, $3, 1, 0)); }
+     | assign_expr DOUBLE_DOT_ASSIGN assign_expr { $$ = M_CheckUpdates(M_Range($1, $3, 1, 1)); } ;
 
 assign_expr := or_expr                    { $$ = $1; }
+             /* match 区间端点的包含标记，作用到完整表达式（如 `=1+2`）。 */
+             | ASSIGN assign_expr         { $$ = M_InclusiveEndpoint($2); }
              | unary ASSIGN assign_expr   { $$ = M_Assign($1, $3); }
              | unary ADD_ASSIGN assign_expr { $$ = M_CompoundAssign(8, $1, $3); }
              | unary SUB_ASSIGN assign_expr { $$ = M_CompoundAssign(9, $1, $3); }

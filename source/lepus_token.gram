@@ -143,6 +143,7 @@
 %token NOT "!"
 %token ARROW "->"
 %token ELLIPSIS "..."
+%token DOUBLE_DOT_ASSIGN "..="
 %token DOUBLE_DOT ".."
 %token DOT "."
 %token LPAREN "("

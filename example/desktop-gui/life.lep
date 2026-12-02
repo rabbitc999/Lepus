@@ -41,8 +41,8 @@ void main() {
     grid.onDraw(void fn(Rect bounds) {
         drawRectangle(bounds, (uint32)0x1b293bff);
         int64 left = (int64)(-pan_x / 18) - 1; int64 top = (int64)(-pan_y / 16) - 1;
-        for (int64 y in range(top, top + 31)) {
-            for (int64 x in range(left, left + 51)) {
+        for (int64 y in top..top + 31) {
+            for (int64 x in left..left + 51) {
                 uint32 color = (uint32)0x142033ff; if (board.at(x, y) == 1) { color = (uint32)0x55dfb2ff; }
                 drawRectangle(Rect::at(bounds.x + pan_x + x * 18 + 1, bounds.y + pan_y + y * 16 + 1, 16, 14), color);
             }

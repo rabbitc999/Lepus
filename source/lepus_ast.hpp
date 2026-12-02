@@ -500,6 +500,12 @@ int M_Slice(int base, int begin, int end);
 int M_Var(int nameId);
 int M_Bin(const char *op, int left, int right);
 int M_Un(const char *op, int operand);
+/**
+ * @brief 构造 match 区间模式的包含端点标记 `=expr`。
+ * @param operand 被标记的端点表达式。
+ * @retval 带 `=` 运算符的一元节点；语义层识别模式时剥离该标记。
+ */
+int M_InclusiveEndpoint(int operand);
 int M_Cast(int typeId, int value);
 int M_Index(int base, int position);
 int M_Member(int base, int fieldName);

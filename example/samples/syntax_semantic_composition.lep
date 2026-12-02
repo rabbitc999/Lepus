@@ -50,7 +50,7 @@ void main() {
     assert(!(false && tick()) && (true || tick()) && effects == 0);
     int64 total = 0;
     int64 errors = 0;
-    for (int64 i in range(0, 512)) {
+    for (int64 i in 0..512) {
         match(compute(i)) {
             Ok(value) => { total += value; }
             MessageError(error) => { assert(error.toString() == "outer" || error.toString() == "inner"); errors += 1; }

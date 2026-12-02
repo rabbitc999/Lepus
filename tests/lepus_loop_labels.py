@@ -29,7 +29,7 @@ void main() {
     int64 key = 7;
     Map<int64, int64> map = {key: 9};
     assert(map[key] == 9);
-    outer: for (item in range(0, 2)) {
+    outer: for (item in 0..2) {
         inner: while (true) {
             defer record(2);
             loop {
