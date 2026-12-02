@@ -9,6 +9,7 @@
 
 ## 1.0.0 — Lepus 首个正式版本
 
+- match 区间模式改为 (a,b)/(a,=b)/(=a,b)/(=a,=b) 端点显式写法（端点前的 = 表示包含该端点），for-in 支持 a..b 与 a..=b 区间字面量；新增布尔区间判断 `x in (a,b)` 系四种写法，等价于把左侧求值一次后做两次端点比较，可直接用于 if、while、assert 与 match 守卫，括号里也接受 a..b / a..=b 区间字面量；常量反向区间在编译期报错。同步文档与书稿。
 - 编译器指令统一为编译期注解：`#borrow`/`#static`/`#ret` 改为 `@Borrow`/`@StaticSource`（返回值目标用保留名 `ret`），`#No<接口>Replace`/`#NoRight<接口>` 改为 `@OperatorDerive(接口)`/`@OperatorRight(接口)`，`#NonCopyable` 改为 `@MoveOnly`，形参 `#MoveOnly`/`#CopyOnly` 改为 `@MoveOnly`/`@CopyOnly`，`#abi`/`#export` 改为 `@Native`/`@Export`，宏泛型结果来源 `T:#res` 改为 `T:res`（`res` 在宏定义内为保留名）。旧 `#` 指令语法不再支持；原生 LSP 与 Python LSP 提供编译期注解补全，VS Code 高亮同步更新。
 - 修复 VS Code 首次打开时的语义着色刷新，完善模块限定宏的着色、补全和悬停，并同步构建目标选择与书稿。
 - 扩展 Linux 交叉编译目标至 i686、ARMv7 硬浮点、RV32GC、RV64GC、MIPS32 小端和 MIPS64 小端，同步运行时 SDK、目标汇编、原生对象校验和 VS Code 目标选择。

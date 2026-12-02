@@ -61,7 +61,7 @@ T name = value 声明有明确类型的变量，let name = value 推导类型，
 
 if、elif、else 选择分支，else if 与 elif 等价。条件的圆括号可写可不写：`if cond { }`、`while cond { }`、`for x in src { }` 与对应的带括号写法等价，条件读到分支或循环体的左花括号为止。while cond 在每轮前检查条件；loop 直接开始下一轮，适合没有条件的重复，独立语句可省略分号。三段式 `for (int64 i = 0; i < n; i++)` 仍要求圆括号，把计数变量限定在循环内，continue 先执行更新段；三段可空，初始化和更新表达式支持逗号顺序执行。
 
-for T value in sequence 通过迭代协议取值（写成 `for (T value in sequence)` 同样合法）。`a..b` 的上界不包含在内，`a..=b` 包含；match 区间写 `(a,b)`，端点前加 `=` 表示包含。match 按枚举变体、常量、区间、接口具体类型或联合模式选择分支，通配写 _，需要保留值时可绑定变量。
+for T value in sequence 通过迭代协议取值（写成 `for (T value in sequence)` 同样合法）。`a..b` 的上界不包含在内，`a..=b` 包含；match 区间写 `(a,b)`，端点前加 `=` 表示包含。布尔判断 `x in (a,b)` 系四种写法等价于把 x 求值一次后做两次端点比较（如 `a < x && x < b`），结果恒为 bool，可用于 if / while / assert 与 match 守卫；括号里也可以直接写区间字面量 `x in (1..=8)`。match 按枚举变体、常量、区间、接口具体类型或联合模式选择分支，通配写 _，需要保留值时可绑定变量。
 
 break 与 continue 默认影响最近循环；break 另外支持 level 指定层数和 all 退出全部循环，continue 不提供层数标注。循环的 else 为未取得结果的路径提供值；带值退出与 yield 要按所在结构区分。return 总是针对当前函数，不能把块的 yield 当作函数返回。
 

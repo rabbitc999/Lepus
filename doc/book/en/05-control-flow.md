@@ -120,6 +120,8 @@ Total is initialized outside the loop so every iteration updates the same accumu
 
 The successive totals are 0, 1, 3, 6 and 10. Println runs once after iteration, not once per element. Moving the declaration inside would reset the accumulator each time. Whether an interval includes its upper endpoint comes from the API contract rather than an informal reading of “to five.”
 
+Intervals also serve as boolean tests: `x in (a,b)` is equivalent to `a < x && x < b`, and `x in (a,=b)`, `x in (=a,b)`, `x in (=a,=b)` use a leading `=` on an endpoint to include it. The left side is evaluated once; the test fits directly into if and while conditions, assertions and match guards. See the syntax quick reference in appendix C.
+
 
 ### C-style for and standalone loop
 

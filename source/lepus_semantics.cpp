@@ -769,7 +769,9 @@ int M_BinOp(int kind, int left, int right)
 {
     static const char *const table[] = { "||", "&&", "==", "!=", "<", "<=", ">",
                                          ">=", "+", "-", "*", "/", "%",
-                                         "&", "|", "^", "<<", ">>" };
+                                         "&", "|", "^", "<<", ">>",
+                                         /* 18：`in` 布尔区间判断，语义层脱糖为两次端点比较。 */
+                                         "in" };
     const int count = static_cast<int>(sizeof(table) / sizeof(table[0]));
     const int id = M_New(MNode::Bin, (kind >= 0 && kind < count) ? table[kind] : "+");
     g_nodes[static_cast<std::size_t>(id)].kids = { left, right };

@@ -1359,6 +1359,9 @@ std::shared_ptr<MType> RawExprType(int id)
     }
     case MNode::Bin:
     {
+        /* `in` 是布尔区间判断（右侧是 (a,b) 系区间字面量），不参与运算符重载，
+         * 结果恒为 bool；合法性由降级阶段的 LowerInExpr 统一检查。 */
+        if (node.s == "in") return T(M_TypeBool());
         if ((node.s == "==" || node.s == "!=") && (N(node.kids[0]).kind == MNode::Null || N(node.kids[1]).kind == MNode::Null))
             return T(M_TypeBool());
         /* 未定型的整数字面量先向**另一侧**的类型看齐（两侧都试一次，`1 + x` 与 `x + 1`

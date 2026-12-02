@@ -364,6 +364,35 @@ void main() {
 Precedence follows C: unary > multiplicative > additive > shift > relational > equality > bitwise AND >
 bitwise XOR > bitwise OR > logical AND > logical OR. When in doubt, parenthesise.
 
+### in: boolean interval test
+
+`x in (a,b)` and its three siblings are boolean membership tests, equivalent to evaluating `x` once and then performing two endpoint comparisons:
+
+| Form | Equivalent condition |
+| --- | --- |
+| `x in (a,b)` | `a < x && x < b` |
+| `x in (a,=b)` | `a < x && x <= b` |
+| `x in (=a,b)` | `a <= x && x < b` |
+| `x in (=a,=b)` | `a <= x && x <= b` |
+
+A leading `=` on an endpoint means that endpoint is included, matching the match interval patterns and `..=`. The left expression and each endpoint are evaluated once; a range literal may also appear inside the parentheses: `x in (1..=8)`. The subject and endpoints support integers (including `char`) and floats; mixing integer and float endpoints promotes them like ordinary comparisons. `in` does not participate in operator overloading and always yields `bool`, so it works directly in `if` / `while` / `assert` and match guards.
+
+A constant reversed interval (both endpoints are foldable integer constants and the lower bound exceeds the upper bound) is rejected at compile time; dynamic reversed endpoints are not an error — the interval is empty and the test is always false.
+
+```lepus
+void main() {
+    int64 x = 5;
+    if (x in (=0,=10)) { println("in range"); }
+    assert(x in (0,=10));
+    println("{}", x in (=0,4) || x in (=5,=10));
+}
+```
+
+```text
+in range
+1
+```
+
 Compound assignment `+=` `-=` `*=` `/=` `%=` `&=` `|=` `^=` `<<=` `>>=` all exist.
 
 `++` / `--` check actual storage targets. Within a full expression, an updated target cannot also be read or written by another operation.
@@ -507,7 +536,7 @@ Integer and `char` range patterns use parenthesized intervals; a leading `=` mea
 | `(=a,b)` | `a <= x < b` |
 | `(=a,=b)` | `a <= x <= b` |
 
-`match` no longer accepts `range(a,b)` / `rangeEq(a,b)` calls as patterns. Range patterns support integers and `char`; ordered conditions on floats and String use guards. Custom values implementing `Equal<T>` can be match subjects, with branch values compared through that protocol. The subject is evaluated once and branches are tested in source order.
+`match` no longer accepts `range(a,b)` / `rangeEq(a,b)` calls as patterns. Range patterns support integers and `char`; ordered conditions on floats and String use guards (boolean interval tests such as `x in (a,b)` work inside guards; see [Operators](#in-boolean-interval-test)). Custom values implementing `Equal<T>` can be match subjects, with branch values compared through that protocol. The subject is evaluated once and branches are tested in source order.
 
 Integer patterns with compile-time bounds are checked for overlapping coverage. `(=15,=25)` and `(=10,=20)`, or `15 =>` and `(=15,=20)`, produce warning `LEP1601`. `(=10,15)` and `(=15,=20)` do not overlap. Empty ranges are ignored. Comparisons preserve full int64/uint64 precision and consider only values representable by the subject. Constant-expression bounds are checked; runtime bounds are not inferred.
 

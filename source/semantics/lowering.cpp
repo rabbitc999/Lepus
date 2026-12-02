@@ -1178,6 +1178,11 @@ void CollectStringParts(int exprId, Memory::Vector<int> *out)
 }
 
 /**
+ * @brief 布尔区间判断：`x in (a,b)` 系四种写法的降级（定义见文件后部）。
+ */
+ast::NodePtr LowerInExpr(int leftId, int rightId);
+
+/**
  * @brief 二元运算：标量走内建运算，有 struct 操作数就必须有对应方向的重载。
  *
  * 重载是顶层自由函数，两个操作数都是普通实参：
@@ -1189,6 +1194,8 @@ void CollectStringParts(int exprId, Memory::Vector<int> *out)
 ast::NodePtr LowerBinary(const Memory::String &op, int leftId, int rightId,
                          int exprId = -1)
 {
+    /* `in` 是布尔区间判断，不是可重载的运算符：先于重载查找与内建运算分支处理。 */
+    if (op == "in") return LowerInExpr(leftId, rightId);
     const std::shared_ptr<MType> leftType = ExprType(leftId);
     const std::shared_ptr<MType> rightType = ExprType(rightId);
     if ((op == "==" || op == "!=") && (N(leftId).kind == MNode::Null || N(rightId).kind == MNode::Null))
@@ -4392,6 +4399,70 @@ int NormalizeMatchInterval(int patternId)
     g_nodes[static_cast<std::size_t>(range)].sourceColumn = pattern.sourceColumn;
     g_nodes[static_cast<std::size_t>(range)].module = pattern.module;
     return range;
+}
+
+/**
+ * @brief 布尔区间判断：`x in (a,b)` 系四种写法降级为两次端点比较。
+ *
+ * `x in (a,b)` 等价于 `a < x && x < b`；`=端点` 标记决定该端点用 `<` 还是 `<=`，
+ * 即 `x in (a,=b)` ≡ `a < x && x <= b`、`x in (=a,b)` ≡ `a <= x && x < b`、
+ * `x in (=a,=b)` ≡ `a <= x && x <= b`。左侧表达式只求值一次（先落进临时变量），
+ * 两个端点各求值一次。括号里的 `a..b` / `a..=b` 区间字面量共用同一节点形态，
+ * 端点开闭直接沿用其编码。常量反向区间在编译期报错，与 `a..b` / `a..=b` 规则一致；
+ * 动态端点反向不报错，此时区间为空、判断恒为假。
+ *
+ * @param leftId 左侧被判断的表达式。
+ * @param rightId 右侧区间（带 `=` 端点标记的二元组，或括号区间字面量）。
+ * @return bool 类型的比较条件。
+ */
+ast::NodePtr LowerInExpr(int leftId, int rightId)
+{
+    using ast::Node;
+    /* 复用 match 的区间归一：剥离端点的 `=` 标记并统一成内部区间节点。 */
+    const int rangeId = NormalizeMatchInterval(rightId);
+    if (N(rangeId).kind != MNode::Range)
+        return Fail("`in` 的右侧必须是区间：(a,b) / (a,=b) / (=a,b) / (=a,=b)"), Bad();
+    const auto range = N(rangeId);
+    const bool loClosed = (range.i & 2) != 0;
+    const bool hiClosed = (range.i & 1) != 0;
+    const auto subject = ExprType(leftId);
+    /* 比较条件由后端直接生成：整数（含 char）与浮点都支持；结构体等类型不参与。 */
+    if (!subject || (subject->kind != MType::Int && subject->kind != MType::Char && subject->kind != MType::Double))
+        return Fail("`in` 的左侧必须是整数、char 或浮点数，现在是 " + (subject ? Describe(subject) : Memory::String("?"))), Bad();
+    for (const int endpoint : range.kids)
+    {
+        const auto type = ExprType(endpoint);
+        if (!type || (type->kind != MType::Int && type->kind != MType::Char && type->kind != MType::Double))
+            return Fail("`in` 区间端点必须是整数、char 或浮点数"), Bad();
+    }
+    /* 常量端点可以直接判断反向区间；可折叠树里不含浮点字面量，浮点自然跳过。 */
+    MConstant constants[2];
+    bool constantBounds[2] = { false, false };
+    for (std::size_t index = 0; index < 2; ++index)
+    {
+        Memory::Set<int> active;
+        constantBounds[index] = IntervalConstantTree(range.kids[index], active);
+        if (!g_error.empty()) return Bad();
+        if (constantBounds[index] && !EvaluateConstant(range.kids[index], &constants[index])) return Bad();
+    }
+    if (constantBounds[0] && constantBounds[1])
+    {
+        const auto &left = ExprType(range.kids[0]);
+        const auto &right = ExprType(range.kids[1]);
+        const bool unsignedCompare = (left->isUnsigned || left->kind == MType::Char) ||
+                                     (right->isUnsigned || right->kind == MType::Char);
+        const bool reverse = unsignedCompare ? std::uint64_t(constants[0].integer) > std::uint64_t(constants[1].integer) :
+                                               constants[0].integer > constants[1].integer;
+        if (reverse) return Fail("`in` 区间下界不能大于上界"), Bad();
+    }
+    /* 左侧只求值一次：先落进临时变量，再在两次端点比较里引用它。 */
+    const auto value = AllocateName("__lepus_in_value");
+    Memory::Vector<ast::NodePtr> prefix;
+    prefix.push_back(Node::declare(value, LowerType(subject, value)));
+    prefix.push_back(Node::assign(value, LowerExpr(leftId)));
+    const auto lower = Node::binary(loClosed ? "<=" : "<", LowerExpr(range.kids[0]), Node::var(value));
+    const auto upper = Node::binary(hiClosed ? "<=" : "<", Node::var(value), LowerExpr(range.kids[1]));
+    return Node::sequence(std::move(prefix), Node::binary("&&", lower, upper));
 }
 
 /**

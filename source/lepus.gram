@@ -21,7 +21,11 @@
 
 %start program
 
-%expect 0
+/* 唯一放行的冲突：`for (x in ...` 处 `IN` 既可移进 for-in 产生式，也可在
+ * `x` 归约成表达式后走 `in` 成员判断。归约产生式 `primary -> name_token`
+ * 不含终结符、无法参与优先级消解，默认移进恰好选中 for-in 解释
+ * （三段式 for 的初始化段不可能以 `x in` 开头后接分号，语义上无歧义损失）。 */
+%expect 1
 
 program := top_list { M_SetProgram($1); $$ = $1; }
          | MACRO_PARSE_EXPR expr { $$ = $2; }
@@ -640,7 +644,8 @@ loop_else := for_stmt ELSE if_block { $$ = M_LoopElse($1, $3); }
     | for_in_stmt ELSE if_block { $$ = M_LoopElse($1, $3); } ;
 
 /* for-in：圆括号可选，`for (x in src)` 与 `for x in src` 等价。
- * `in` 不是表达式运算符，带括号与无括号写法各占一组产生式；
+ * 循环位置的 `in` 是独立语法关键字（不带括号写法各占一组产生式），
+ * 与表达式中的 `in` 布尔区间判断同名不同位；两者靠 for 的文法上下文区分。
  * 无括号写法的迭代源以循环体的左花括号收尾。 */
 for_in_stmt := FOR LPAREN name_token IN for_in_source RPAREN if_block
                   { $$ = M_Foreach(-1, $3, -1, $5, $7); }
@@ -724,6 +729,11 @@ rel_expr := rel_expr LT shift_expr { $$ = M_BinOp(4, $1, $3); }
           | rel_expr LE shift_expr { $$ = M_BinOp(5, $1, $3); }
           | rel_expr GT shift_expr { $$ = M_BinOp(6, $1, $3); }
           | rel_expr GE shift_expr { $$ = M_BinOp(7, $1, $3); }
+          /* 布尔成员判断：`x in (a,b)` 系四种区间写法，等价于把 x 求值一次后
+           * 做两次端点比较（如 `a < x && x < b`）。与比较运算同级、左结合，
+           * 可直接用于 if / while / assert 与 match 守卫等布尔位置。
+           * for-in 的 `in` 是独立语法关键字，不共用这条产生式。 */
+          | rel_expr IN shift_expr { $$ = M_BinOp(18, $1, $3); }
           | shift_expr             { $$ = $1; } ;
 
 /* 移位比加减低一级（与 C 一致） */
