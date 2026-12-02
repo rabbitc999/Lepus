@@ -6630,7 +6630,7 @@ __Range range(int64 start, int64 stop);
 range(start, stop);
 ```
 
-**源码**：[source/lepus_generic.cpp:2291](../../source/lepus_generic.cpp#L2291)。
+**源码**：[source/lepus_generic.cpp:2293](../../source/lepus_generic.cpp#L2293)。
 
 **完整示例**：[example/samples/std_collections_algorithms.lep](../../example/samples/std_collections_algorithms.lep)。
 
@@ -6671,7 +6671,7 @@ __Range range(int64 start, int64 stop, int64 step);
 range(start, stop, step);
 ```
 
-**源码**：[source/lepus_generic.cpp:2299](../../source/lepus_generic.cpp#L2299)。
+**源码**：[source/lepus_generic.cpp:2301](../../source/lepus_generic.cpp#L2301)。
 
 **完整示例**：[example/samples/std_collections_algorithms.lep](../../example/samples/std_collections_algorithms.lep)。
 
@@ -6712,7 +6712,7 @@ __Interval_int64 rangeEq(int64 start, int64 stop);
 rangeEq(start, stop);
 ```
 
-**源码**：[source/lepus_generic.cpp:2314](../../source/lepus_generic.cpp#L2314)。
+**源码**：[source/lepus_generic.cpp:2316](../../source/lepus_generic.cpp#L2316)。
 
 **完整示例**：[example/samples/std_collections_algorithms.lep](../../example/samples/std_collections_algorithms.lep)。
 
@@ -6748,7 +6748,7 @@ void drop();
 obj.drop();
 ```
 
-**源码**：[source/lepus_generic.cpp:2520](../../source/lepus_generic.cpp#L2520)。
+**源码**：[source/lepus_generic.cpp:2522](../../source/lepus_generic.cpp#L2522)。
 
 **完整示例**：[example/samples/std_collections_algorithms.lep](../../example/samples/std_collections_algorithms.lep)。
 
@@ -6784,7 +6784,7 @@ void close();
 obj.close();
 ```
 
-**源码**：[source/lepus_generic.cpp:2528](../../source/lepus_generic.cpp#L2528)。
+**源码**：[source/lepus_generic.cpp:2530](../../source/lepus_generic.cpp#L2530)。
 
 **完整示例**：[example/samples/std_collections_algorithms.lep](../../example/samples/std_collections_algorithms.lep)。
 

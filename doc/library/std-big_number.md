@@ -845,7 +845,7 @@ int64 setPrecision(int64 digits);
 obj.setPrecision(digits);
 ```
 
-**源码**：[source/semantics/lowering.cpp:1851](../../source/semantics/lowering.cpp#L1851)（编译器内建，签名为等价调用形式）。
+**源码**：[source/semantics/lowering.cpp:1852](../../source/semantics/lowering.cpp#L1852)（编译器内建，签名为等价调用形式）。
 
 **完整示例**：[example/samples/std_bignumber.lep](../../example/samples/std_bignumber.lep)。
 
