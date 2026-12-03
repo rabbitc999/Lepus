@@ -6,8 +6,9 @@
 # 文法生成器（HareParse）是外部依赖，按下面顺序找（也可用 ENGINE=<路径> 指定）：
 #   ../HareParse/build/bin/HareParse[.exe]   —— 与 HareParse 仓库并排时
 #   ./HareParse.exe、./HareParse             —— 放到本项目根目录
-#   ../build/bin/HareParse[.exe]               —— 还住在 HareParse 仓库里时
-# Windows 未找到支持 %posttokens 的版本时，下载 HareParse v1.4.3 到项目根目录。
+#   ../build/bin/HareParse[.exe]             —— 还住在 HareParse 仓库里时
+#   build/hareparse/HareParse[.exe]           —— build.sh 备好的固定版本
+# 都没有就提示先跑 sh build.sh；本脚本不再自己下载，版本只在 build.sh 维护。
 set -e
 # Git Bash 的 UTF-8 输出与 Windows Python 的默认代码页可能不同，统一子进程编码。
 export PYTHONUTF8=1
@@ -36,64 +37,29 @@ if [ -z "${ENGINE:-}" ]; then
         fi
     done
 fi
+# 兜底：build.sh 会把固定版本备到 build/hareparse/，直接用那一份。
+# 这里不再自己下载 —— 版本号只在 build.sh 里维护，两处各写一个迟早漂移
+# （原先这一段下的是 v1.4.3）。
 if [ -z "${ENGINE:-}" ]; then
-    case "${OS:-}:$(uname -s)" in
-    Windows_NT:*|*:MINGW*|*:MSYS*|*:CYGWIN*)
-        echo "未找到支持 %posttokens 的 HareParse，正在下载 v1.4.3……"
-        python - <<'PY'
-import os
-from pathlib import Path
-import shutil
-import tempfile
-import urllib.request
-
-# 发行版下载地址：GitHub 一份，按顺序尝试，先成功的那个用。
-# 固定下载已验证的 HareParse v1.4.3 发行版。
-SOURCES = ["https://github.com/rabbitc999/HareParse/releases/download/v1.4.3/HareParse.exe"]
-temporary = None
-try:
-    failures = []
-    for url in SOURCES:
-        try:
-            with tempfile.NamedTemporaryFile(prefix=".HareParse-", suffix=".download", dir=".", delete=False) as output:
-                temporary = Path(output.name)
-                with urllib.request.urlopen(url, timeout=60) as response:
-                    shutil.copyfileobj(response, output)
-            with temporary.open("rb") as downloaded:
-                if downloaded.read(2) != b"MZ":
-                    raise ValueError("下载内容不是 Windows 可执行文件")
-            temporary.chmod(0o755)
-            os.replace(temporary, "HareParse.exe")
+    for candidate in "build/hareparse/HareParse.exe" "build/hareparse/HareParse"; do
+        if supports_posttokens "$candidate"; then
+            ENGINE="$candidate"
             break
-        except Exception as error:
-            failures.append(url + "（" + str(error) + "）")
-            if temporary is not None:
-                temporary.unlink(missing_ok=True)
-                temporary = None
-    else:
-        raise ValueError("；".join(failures))
-except Exception as error:
-    raise SystemExit("下载 HareParse 失败：" + str(error))
-finally:
-    if temporary is not None:
-        temporary.unlink(missing_ok=True)
-PY
-        ENGINE=./HareParse.exe
-        ;;
-    esac
+        fi
+    done
 fi
 if [ -z "${ENGINE:-}" ] || [ ! -x "$ENGINE" ]; then
     echo "找不到 HareParse 文法生成器（本项目只有 .gram，生成器是外部依赖）。任选一种：" >&2
-    echo "  1) 从旁边的 HareParse 仓库构建：make -C ../HareParse/source -j4" >&2
+    echo "  1) 跑一次一键构建，它会下好固定版本：sh build.sh" >&2
+    echo "     生成器落在 build/hareparse/，之后本脚本会自动找到它" >&2
+    echo "  2) 从旁边的 HareParse 仓库构建：make -C ../HareParse/source -j4" >&2
     echo "     产出 ../HareParse/build/bin/HareParse[.exe]，之后本脚本会自动找到它" >&2
-    echo "  2) 复制到本项目根目录：cp ../HareParse/build/bin/HareParse.exe ." >&2
-    echo "     （PowerShell：Copy-Item ..\HareParse\build\bin\HareParse.exe .）" >&2
     echo "  3) 显式指路径：ENGINE=/path/to/HareParse.exe sh gen.sh" >&2
     exit 2
 fi
 
 if ! supports_posttokens "$ENGINE"; then
-    echo "HareParse 不支持 %posttokens，请通过 ENGINE 指定支持整批 Token 后处理的版本，例如 v1.4.3。" >&2
+    echo "HareParse 不支持 %posttokens，请通过 ENGINE 指定支持整批 Token 后处理的版本，例如 1.5.4。" >&2
     exit 2
 fi
 
