@@ -8,7 +8,9 @@
 #   sh build.sh --help
 #
 # 四个阶段：
-#   1. gen.sh 生成解析器 / 驱动 / 工程文件。
+#   1. 准备文法生成器 HareParse（固定 1.5.4：Windows x64 下 zip 发行包解压到
+#      build/hareparse/，其他平台下源码用 cargo 现场构建），再由 gen.sh 生成
+#      解析器 / 驱动 / 工程文件。
 #   2. 以 LEPUS_STATIC_LLVM=1 构建原生扩展，再构建内嵌扩展的静态 LLVM 主程序。
 #   3. 环境检测：npm 决定是否打 VSCode 插件，latexmk / pdflatex 决定是否编书稿；
 #      缺哪个就打印提示跳过，**不中断构建**。
@@ -19,6 +21,8 @@
 #        dist/lepus-bundle-<平台>-<架构>.zip     上面已有的组件汇总成包
 #
 # 环境要求：g++ / make / python 必需；npm、LaTeX 可选。
+# 文法生成器由本脚本自备：Windows x64 取 GitHub 发行包的 zip，其他平台用 cargo
+# 从源码构建（此时 Rust 工具链必需）；也可以用 ENGINE=<路径> 直接指定现成的。
 
 set -u
 
@@ -105,6 +109,158 @@ for candidate in python3 python py; do
         break
     fi
 done
+
+# ---- 文法生成器（HareParse）----
+# 本项目只有文法，解析器生成器是外部依赖，固定 1.5.4。拿到它的两条路：
+#   1. 有对应平台的发行包就下 zip 解压 —— 目前只有 Windows x64，不需要工具链；
+#   2. 没有发行包（Linux / macOS）或下载失败，就下源码仓库用 cargo 现场构建。
+# 两者都落在 build/hareparse/（该目录在 .gitignore 里，不脏工作区），再把路径通过
+# ENGINE 交给 gen.sh。ENGINE 显式指定时完全听用户的，既不下载也不构建。
+harp_version=1.5.4
+harp_dir="$root/build/hareparse"
+harp_exe="$harp_dir/HareParse$exe"
+
+# 读一个可执行文件自报的发行版本。1.5.2 起 `lsp --version` 输出
+# `hareparse-lsp <版本>`；更老的版本没有 lsp 子命令，取不到就当不匹配。
+harp_version_of() {
+    [ -x "$1" ] || return 0
+    "$1" lsp --version 2>/dev/null | sed -n 's/^hareparse-lsp //p'
+}
+
+# 只认下载缓存里的那一份。项目根的 HareParse.exe 与并排 HareParse 仓库的产物都
+# 可能是脏构建或别的版本，不自动采用——真要用就 ENGINE=<路径> 显式指定。
+harp_find_local() {
+    if [ "$(harp_version_of "$harp_exe")" = "$harp_version" ]; then
+        printf '%s\n' "$harp_exe"
+        return 0
+    fi
+    return 1
+}
+
+# 从 GitHub 发行版下 zip，就地解压出 HareParse.exe。只有 Windows x64 有发行包。
+harp_download_zip() {
+    mkdir -p "$harp_dir" || return 1
+    echo "本地没有 HareParse $harp_version，正在下载发行包……"
+    "${py:-python3}" - "$harp_version" "$harp_dir" <<'PY'
+import os
+import shutil
+import sys
+import tempfile
+import urllib.request
+import zipfile
+from pathlib import Path
+
+version = sys.argv[1]
+target = Path(sys.argv[2])
+url = (
+    "https://github.com/rabbitc999/HareParse/releases/download/v%s/"
+    "HareParse-%s-win64.zip" % (version, version)
+)
+temporary = None
+try:
+    with tempfile.NamedTemporaryFile(prefix="hareparse-", suffix=".zip", delete=False) as output:
+        temporary = Path(output.name)
+        with urllib.request.urlopen(url, timeout=120) as response:
+            shutil.copyfileobj(response, output)
+    with zipfile.ZipFile(temporary) as archive:
+        members = [name for name in archive.namelist() if name.endswith("HareParse.exe")]
+        if not members:
+            raise ValueError("压缩包里没有 HareParse.exe")
+        archive.extract(members[0], target)
+    extracted = target / members[0]
+    final = target / "HareParse.exe"
+    if extracted != final:
+        os.replace(extracted, final)
+    final.chmod(0o755)
+    print("已解压 %s（%d 字节）" % (final, final.stat().st_size))
+except Exception as error:
+    raise SystemExit("下载 HareParse 失败：" + str(error))
+finally:
+    if temporary is not None:
+        temporary.unlink(missing_ok=True)
+PY
+}
+
+# 下源码仓库并用 cargo 现场构建。Linux / macOS 走这条（发行包只有 Windows x64），
+# Windows 上下载失败时也拿它兜底。产物拷到 $harp_exe，与 zip 那条路落点一致。
+harp_build_from_source() {
+    if ! have cargo; then
+        echo "需要从源码构建 HareParse $harp_version，但找不到 cargo。" >&2
+        echo "装 Rust 工具链（https://rustup.rs）后重试，或用 ENGINE=<路径> 指定现成的解析器。" >&2
+        return 1
+    fi
+    mkdir -p "$harp_dir" || return 1
+    echo "正在下载 HareParse $harp_version 源码……"
+    "${py:-python3}" - "$harp_version" "$harp_dir" <<'PY'
+import io
+import shutil
+import sys
+import tarfile
+import urllib.request
+from pathlib import Path
+
+version = sys.argv[1]
+target = Path(sys.argv[2])
+source = target / "src"
+url = "https://github.com/rabbitc999/HareParse/archive/refs/tags/v%s.tar.gz" % version
+prefix = "HareParse-%s/" % version
+try:
+    with urllib.request.urlopen(url, timeout=180) as response:
+        blob = response.read()
+    shutil.rmtree(source, ignore_errors=True)
+    written = 0
+    with tarfile.open(fileobj=io.BytesIO(blob), mode="r:gz") as archive:
+        for member in archive.getmembers():
+            if not member.isfile() or not member.name.startswith(prefix):
+                continue
+            relative = member.name[len(prefix):]
+            if not relative or ".." in Path(relative).parts:
+                continue
+            destination = source / relative
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            handle = archive.extractfile(member)
+            if handle is None:
+                continue
+            with handle, open(destination, "wb") as output:
+                shutil.copyfileobj(handle, output)
+            written += 1
+    if written == 0:
+        raise ValueError("源码包里没有文件")
+    print("源码已就绪 %s（%d 个文件）" % (source, written))
+except Exception as error:
+    raise SystemExit("下载 HareParse 源码失败：" + str(error))
+PY
+    echo "构建 HareParse（cargo build --release，首次较慢）……"
+    cargo build --release --locked --manifest-path "$harp_dir/src/Cargo.toml" || return 1
+    cp "$harp_dir/src/target/release/HareParse$exe" "$harp_exe" || return 1
+    chmod +x "$harp_exe" 2>/dev/null || true
+    echo "已构建 $harp_exe"
+}
+
+if [ "$run_gen" -eq 1 ] && [ -z "${ENGINE:-}" ]; then
+    if harp_picked=$(harp_find_local); then
+        ENGINE=$harp_picked
+    else
+        harp_ready=0
+        # 1. 有发行包的平台先走 zip：快，且不需要 Rust 工具链。
+        if [ "$os" = win64 ]; then
+            harp_download_zip && harp_ready=1
+        fi
+        # 2. 没有发行包或下载失败，就下源码构建（Linux / macOS 唯一的路）。
+        if [ "$harp_ready" -eq 0 ]; then
+            echo "改为从源码构建 HareParse $harp_version……"
+            harp_build_from_source || { echo "解析器准备失败，构建中止" >&2; exit 1; }
+        fi
+        ENGINE=$harp_exe
+    fi
+    got=$(harp_version_of "$ENGINE")
+    if [ "$got" != "$harp_version" ]; then
+        echo "解析器版本是 ${got:-未知}，需要 $harp_version：$ENGINE" >&2
+        exit 1
+    fi
+    export ENGINE
+    echo "文法生成器：$ENGINE（HareParse $got）"
+fi
 
 echo "== 1/4 生成解析器 =="
 echo "准备静态 LLVM SDK..."
