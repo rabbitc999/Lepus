@@ -243,6 +243,7 @@ MyBox<int64 fn(int64)> box;
 | `NOT` | `!` |
 | `ARROW` | `->` |
 | `ELLIPSIS` | `...` |
+| `DOUBLE_DOT_ASSIGN` | `..=` |
 | `DOUBLE_DOT` | `..` |
 | `DOT` | `.` |
 | `LPAREN` | `(` |
@@ -786,9 +787,12 @@ for_in_source = expr ;
 allocation_type = name_token
     | builtin_type ;
 
-expr = assign_expr ;
+expr = assign_expr
+    | assign_expr, "..", assign_expr
+    | assign_expr, "..=", assign_expr ;
 
 assign_expr = or_expr
+    | "=", assign_expr
     | unary, "=", assign_expr
     | unary, "+=", assign_expr
     | unary, "-=", assign_expr
@@ -832,6 +836,7 @@ rel_expr = rel_expr, "<", shift_expr
     | rel_expr, "<=", shift_expr
     | rel_expr, ">", shift_expr
     | rel_expr, ">=", shift_expr
+    | rel_expr, "in", shift_expr
     | shift_expr ;
 
 shift_expr = shift_expr, "<<", add_expr
