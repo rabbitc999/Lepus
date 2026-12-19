@@ -1,4 +1,4 @@
-int64 mut& invalid() {
+fn invalid() -> int64 &mut {
     return for (let x in 0..0) {} else { &x };
 }
-void main() { println("{}", invalid()); }
+fn main() { println("{}", invalid()); }

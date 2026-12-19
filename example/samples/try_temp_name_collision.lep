@@ -8,8 +8,7 @@
  * 所以下面两个函数名的写法不同、结果一样，都不泄漏。
  */
 
-Result<int32, int32> next(Result<int32, int32> a)
-{
+fn next(Result<int32, int32> a) -> Result<int32, int32> {
     int32 val = a?;
     val += 1;
     if (val == 38) {
@@ -18,21 +17,18 @@ Result<int32, int32> next(Result<int32, int32> a)
     return Ok(val);
 }
 
-Result<int32, int32> fromNamedTemp(Result<int32, int32> a)
-{
+fn fromNamedTemp(Result<int32, int32> a) -> Result<int32, int32> {
     int32 t1 = next(a)?;
     return Ok(t1);
 }
 
-Result<int32, int32> fromReservedTemp(Result<int32, int32> a)
-{
+fn fromReservedTemp(Result<int32, int32> a) -> Result<int32, int32> {
     /* 故意用内部前缀之前的老名字，验证避让（撞上就继续往后取号）。 */
     int32 __temp_t1 = next(a)?;
     return Ok(__temp_t1);
 }
 
-void main()
-{
+fn main() {
     let a = Result<int32, int32>::Ok(0);
     match (fromNamedTemp(a)) {
         Ok(t) => { println("OK={}", t); }

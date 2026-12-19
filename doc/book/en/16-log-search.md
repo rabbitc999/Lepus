@@ -3,6 +3,8 @@
 <!-- LANGUAGE NAVIGATION -->
 **English** · [简体中文](../16-日志检索工具.md)
 <!-- END LANGUAGE NAVIGATION -->
+> This release removes some standard-library modules and the big-number/reflection features used by this chapter. Treat the examples as design reference and adapt them to the kept modules in [the standard library overview](../../07-stdlib-overview.md) before running them on the current compiler.
+
 
 A log often contains only a few lines relevant to the current problem. We will build a command accepting a query and file, returning matching line numbers and original text. Case-sensitive matching comes first, followed by ASCII case folding and a count option.
 
@@ -35,18 +37,17 @@ struct Hit
 lineNumber uses one-based human numbering. text preserves the original line. Keeping them together prevents later printing or sorting from separating related data.
 
 ```lepus
-List<Hit> search(String text, String query, bool ignoreCase)
-{
-    List<Hit> hits;
-    List<String> lines = Text::split(text, "\n");
-    String needle = query;
+fn search(String text, String query, bool ignoreCase) -> List<Hit> {
+    let mut hits : List<Hit>;
+    let mut lines : List<String> = Text::split(text, "\n");
+    let mut needle : String = query;
     if (ignoreCase)
     {
         needle = Text::toLower(needle);
     }
     for (int64 index in 0..lines.len())
     {
-        String line = lines[index];
+        let mut line : String = lines[index];
         if (index == lines.len() - 1 && line.isEmpty())
         {
             break;
@@ -55,14 +56,14 @@ List<Hit> search(String text, String query, bool ignoreCase)
         {
             line = line.substring(0, line.length() - 1);
         }
-        String candidate = line;
+        let mut candidate : String = line;
         if (ignoreCase)
         {
             candidate = Text::toLower(candidate);
         }
         if (Text::contains(candidate, needle))
         {
-            Hit hit;
+            let mut hit : Hit;
             hit.lineNumber = index + 1;
             hit.text = line;
             hits.push(hit);
@@ -86,8 +87,7 @@ Save this complete example alongside the project module in src:
 ```lepus
 import log_search;
 
-void main()
-{
+fn main() {
     let hits = search("INFO ready\nERROR disk\n", "error", true);
     assert(hits.len() == 1);
     assert(hits[0].lineNumber == 2);
@@ -104,9 +104,8 @@ The call supplies two lines, a query, and a case option. The assertions separate
 ## 16.4 Connect file input
 
 ```lepus
-Result<String, Error> readText(String path)
-{
-    FileStream stream = FileStream::open(path, "r")?;
+fn readText(String path) -> Result<String, Error> {
+    let mut stream : FileStream = FileStream::open(path, "r")?;
     return stream.readAllString(4194304);
 }
 ```
@@ -125,19 +124,19 @@ Run this example in a temporary directory. It creates or overwrites two files th
 ```lepus
 import std::io;
 
-void main() {
-    uint8 bytes[] = new[3];
+fn main() {
+    let mut bytes : uint8[] = new[3];
     bytes[0] = (uint8)0;
     bytes[1] = (uint8)10;
     bytes[2] = (uint8)255;
 
-    FileStream output = FileStream::open("book-buffer.bin", "wb").take();
+    let mut output : FileStream = FileStream::open("book-buffer.bin", "wb").take();
     assert(output.writeFrom(&bytes, 4).isErr());
     assert(output.writeFrom(&bytes, 3).unwrap() == 3);
     assert(output.writeFrom(&bytes, 2).unwrap() == 2);
     assert(output.close() == 0);
 
-    FileStream input = FileStream::open("book-buffer.bin", "rb").take();
+    let mut input : FileStream = FileStream::open("book-buffer.bin", "rb").take();
     assert(input.readInto(&bytes).unwrap() == 3);
     assert(bytes[0] == (uint8)0 && bytes[2] == (uint8)255);
     assert(input.readInto(&bytes).unwrap() == 2);
@@ -146,8 +145,8 @@ void main() {
     assert(input.readInto(&bytes).unwrap() == 0);
 
     input.seek(0, SeekOrigin::Begin).unwrap();
-    FileStream copied = FileStream::open("book-buffer-copy.bin", "wb").take();
-    int64 count = copyTo(&input, &copied).unwrap();
+    let mut copied : FileStream = FileStream::open("book-buffer-copy.bin", "wb").take();
+    let mut count : int64 = copyTo(&input, &copied).unwrap();
     assert(count == 5);
     assert(copied.close() == 0);
     assert(input.close() == 0);
@@ -181,8 +180,7 @@ The first branch ends application option parsing. The second changes a bool with
 run parses arguments, handles help before file access, reads text, searches, and selects line or count output. Read errors gain the supplied file path before returning to the entry:
 
 ```lepus
-void main(List<String> arguments)
-{
+fn main(List<String> arguments) {
     let result = run(arguments);
     if (result.isErr())
     {
@@ -209,10 +207,10 @@ Verify the filter on two fixed log lines before reading a file.
 
 <!-- verify-book -->
 ```lepus
-bool wanted(String line) {
+fn wanted(String line) -> bool {
     return line.contains("ERROR");
 }
-void main() {
+fn main() {
     println("{} {}", wanted("INFO ready"), wanted("ERROR timeout"));
 }
 ```

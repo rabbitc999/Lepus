@@ -1,48 +1,47 @@
-import std::iter;
 int64 observed = 0;
-int64 addRefs((int64 const&,int64 const&) value) { return value[0] + value[1]; }
-bool smallRef(int64 const& value) { return value < 3; }
-Iter<int64 const&> reversedLocal() { List<int64> values; values.push(2); values.push(4); return values.iter().rev(); }
-Iter<int64 const&> prefixLocal() { List<int64> values; values.push(2); values.push(4); let split = values.iter().peekingTakeWhile(smallRef); return split[0]; }
+fn addRefs((int64 &const,int64 &const) value) -> int64 { return value[0] + value[1]; }
+fn smallRef(int64 &const value) -> bool { return value < 3; }
+fn reversedLocal() -> Iter<int64 &const> { List<int64> values; values.push(2); values.push(4); return values.iter().rev(); }
+fn prefixLocal() -> Iter<int64 &const> { List<int64> values; values.push(2); values.push(4); let mut split = values.iter().peekingTakeWhile(smallRef); return split[0]; }
 struct IterRecord { String text; int64 number; };
-void updateRecord(IterRecord mut& value) { value.text = value.text + "!"; value.number = value.number + 1; }
-void replaceText(String mut& value) { value = "changed"; }
-int64 textLength(String const& value) { return len(value); }
-List<int64> madeList() { List<int64> result; result.push(2); result.push(3); return result; }
-Iter<int64 const&> localBorrow() { List<int64> result; result.push(6); return result.iter(); }
-int64 squared(int64 value) { return value * value; }
-bool even(int64 value) { return value % 2 == 0; }
-bool positive(int64 value) { return value > 0; }
-bool belowFour(int64 value) { return value < 4; }
-void observe(int64 value) { observed = observed + value; }
-int64 sum(int64 acc, int64 value) { return acc + value; }
-String label(int64 value) { return format("n{}", value); }
-int64 read(int64 const& value) { return value; }
-void bump(int64 mut& value) { value = value + 10; }
-Option<int64> doubledEven(int64 value) {
+fn updateRecord(IterRecord &mut value) { value.text = value.text + "!"; value.number = value.number + 1; }
+fn replaceText(String &mut value) { value = "changed"; }
+fn textLength(String &const value) -> int64 { return len(value); }
+fn madeList() -> List<int64> { List<int64> result; result.push(2); result.push(3); return result; }
+fn localBorrow() -> Iter<int64 &const> { List<int64> result; result.push(6); return result.iter(); }
+fn squared(int64 value) -> int64 { return value * value; }
+fn even(int64 value) -> bool { return value % 2 == 0; }
+fn positive(int64 value) -> bool { return value > 0; }
+fn belowFour(int64 value) -> bool { return value < 4; }
+fn observe(int64 value) { observed = observed + value; }
+fn sum(int64 acc, int64 value) -> int64 { return acc + value; }
+fn label(int64 value) -> String { return format("n{}", value); }
+fn read(int64 &const value) -> int64 { return value; }
+fn bump(int64 &mut value) { value = value + 10; }
+fn doubledEven(int64 value) -> Option<int64> {
     if (value % 2 == 0) { return Option<int64>::Value(value * 2); }
     return Option<int64>::None;
 }
-Option<int64> firstThree(int64 value) {
+fn firstThree(int64 value) -> Option<int64> {
     if (value < 4) { return Option<int64>::Value(value); }
     return Option<int64>::None;
 }
-Option<int64> running(int64 mut& acc, int64 value) { acc = acc + value; return Option<int64>::Value(acc); }
-Result<int64, Error> checkedSum(int64 acc, int64 value) {
+fn running(int64 &mut acc, int64 value) -> Option<int64> { acc = acc + value; return Option<int64>::Value(acc); }
+fn checkedSum(int64 acc, int64 value) -> Result<int64, Error> {
     if (value == 3) { return Result<int64, Error>::Fail(MessageError::from("three")); }
     return Result<int64, Error>::Ok(acc + value);
 }
-struct Flaky : IterNext<int64> {
-    int64 calls;
-    Option<int64> next() {
+struct Flaky {
+    int64 calls; } impl IterNext<int64> for Flaky {}; impl Flaky {
+    fn next() -> Option<int64> {
         self.calls = self.calls + 1;
         if (self.calls == 2) { return Option<int64>::Value(9); }
         return Option<int64>::None;
     }
-    (int64,Option<int64>) sizeHint() { return (0,Option<int64>::None); }
+    fn sizeHint() -> (int64,Option<int64>) { return (0,Option<int64>::None); }
 };
-void main() {
-    let values = intIter(1, 5);
+fn main() {
+    let mut values = intIter(1, 5);
     let hint = values.sizeHint();
     assert((hint[0]) == (4));
     assert(((hint[1]).unwrap()) == (4));
@@ -83,7 +82,7 @@ void main() {
     assert(((zipped[1])[0]) == (2));
     assert(((zipped[1])[1]) == ('b'));
     let split = intIter(1,7).peekingTakeWhile(belowFour);
-    let first = split[0]; let rest = split[1];
+    let mut first = split[0]; let mut rest = split[1];
     assert((first.count()) == (3));
     assert((rest.next().unwrap()) == (4));
     assert((rest.next().unwrap()) == (5));
@@ -93,53 +92,53 @@ void main() {
     assert((failed.isErr()) == (true));
     assert((failed.error().toString()) == ("three"));
     Flaky state;
-    let nonFused = fromState<int64,Flaky>(state);
+    let mut nonFused = fromState<int64,Flaky>(state);
     assert((nonFused.next().isNone()) == (true));
     assert((nonFused.next().unwrap()) == (9));
-    let fused = fromState<int64,Flaky>(state).fuse();
+    let mut fused = fromState<int64,Flaky>(state).fuse();
     assert((fused.next().isNone()) == (true));
     assert((fused.next().isNone()) == (true));
-    List<int64> empty;
+    let mut empty : List<int64>;
     assert((empty.intoIter().count()) == (0));
     for (int64 round = 0; round < 4; round = round + 1) {
 
-        List<int64> source; source.push(1); source.push(2); source.push(3);
+        let mut source : List<int64>; source.push(1); source.push(2); source.push(3);
         {
-            let readonly = source.iter();
+            let mut readonly = source.iter();
             assert((readonly.map(read).fold(0,sum)) == (6));
             let collectedRefs = readonly.collect();
             assert((collectedRefs[0]) == (1));
             assert((readonly.zip(source.iter()).map(addRefs).fold(0,sum)) == (12));
-            let mutable = source.iterMut();
+            let mut mutable = source.iterMut();
             mutable.forEach(bump);
             assert((source[0]) == (11));
             assert((source[2]) == (13));
-            int64 const& saved = readonly.next().unwrap();
+            int64 &const saved = readonly.next().unwrap();
             assert((saved) == (11));
         }
         source.push(4);
-        let owned = source.intoIter();
+        let mut owned = source.intoIter();
         assert((source.len()) == (0));
         assert((owned.map(label).collect()[0]) == ("n11"));
         assert((owned.count()) == (4));
-        let set = {3,1,3};
+        let mut set = {3,1,3};
         assert((set.intoIter().fold(0,sum)) == (4));
         assert((set.len()) == (0));
-        let map = {"a":"one","b":"two"};
+        let mut map = {"a":"one","b":"two"};
         let entries = map.intoIter().collect();
         assert((map.len()) == (0));
         for (Pair<String, String> entry in entries) {
             assert((entry.first == "a" && entry.second == "one")
             || (entry.first == "b" && entry.second == "two"));
         }
-        List<String> words; words.push("one"); words.push("two");
+        let mut words : List<String>; words.push("one"); words.push("two");
         {
-            let textRefs = words.iterMut(); textRefs.forEach(replaceText);
+            let mut textRefs = words.iterMut(); textRefs.forEach(replaceText);
             assert((words[0]) == ("changed"));
             assert((words.iter().map(textLength).fold(0,sum)) == (14));
         }
-        List<IterRecord> records; IterRecord record; record.text = "record"; record.number = 4; records.push(record);
-        { let refs = records.iterMut(); refs.forEach(updateRecord); }
+        let mut records : List<IterRecord>; IterRecord record; record.text = "record"; record.number = 4; records.push(record);
+        { let mut refs = records.iterMut(); refs.forEach(updateRecord); }
         assert(((records[0]).text) == ("record!"));
         assert(((records[0]).number) == (5));
         let text = intIter(1,4).map(label).collect();

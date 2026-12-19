@@ -1,4 +1,4 @@
-void main() {
-    RawPtr<int64> pointer;
+fn main() {
+    let mut pointer : RawPtr<int64>;
     let index = &pointer.index;
 }

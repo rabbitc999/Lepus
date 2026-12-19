@@ -23,10 +23,10 @@ def main():
         for folder in (project / "src", first, second):
             folder.mkdir(parents=True)
         for folder, value in ((first, 20), (second, 90)):
-            (folder / "settings.lep").write_text(f'module settings;\nint64 value() {{ return {value}; }}\n', encoding="utf-8")
-        (first / "extra.lep").write_text('module extra;\nint64 value() { return 2; }\n', encoding="utf-8")
+            (folder / "settings.lep").write_text(f'module settings;\nfn value() -> int64 {{ return {value}; }}\n', encoding="utf-8")
+        (first / "extra.lep").write_text('module extra;\nfn value() -> int64 { return 2; }\n', encoding="utf-8")
         source = project / "src/main.lep"
-        source.write_text('module app;\nvoid main() { std::core::println("{} {}", settings::value(), extra::value()); return; }\n', encoding="utf-8")
+        source.write_text('module app;\nfn main() { std::core::println("{} {}", settings::value(), extra::value()); return; }\n', encoding="utf-8")
         manifest = project / "lepus.toml"
         config = '''[package]
 name = "paths-demo"
@@ -47,7 +47,7 @@ commands = ['import extra;']
         manifest.write_text(config.replace("['../first', '../second']", "['../second', '../first']"), encoding="utf-8")
         run(emitted)
         assert run(args).stdout == "90 2\n"
-        (second / "settings.lep").write_text('module settings;\nint64 value() { return 88; }\n', encoding="utf-8")
+        (second / "settings.lep").write_text('module settings;\nfn value() -> int64 { return 88; }\n', encoding="utf-8")
         run(emitted)
         assert run(args).stdout == "88 2\n"
         for invalid in ('include = ["missing.lep"]', 'commands = [\'%include "extra.lep"\']'):
@@ -61,7 +61,7 @@ commands = ['import extra;']
         plain = work / "plain"
         plain.mkdir()
         main = plain / "main.lep"
-        main.write_text('import settings;\nvoid main() { std::core::println("{}", settings::value()); return; }\n', encoding="utf-8")
+        main.write_text('import settings;\nfn main() { std::core::println("{}", settings::value()); return; }\n', encoding="utf-8")
         cli = [COMPILER, 'run', main, "--out", work / "cli"]
         assert run([*cli, "--import-dir", first]).stdout == "20\n"
         assert run([*cli, "-I", first]).stdout == "20\n"

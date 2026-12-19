@@ -6,7 +6,7 @@
  * 能装的是"**一个槽就装得下、而且不归别的块所有**"的那些：
  *   * 标量（`int64` / `uint64` / `bool` / `float64`）；
  *   * `string`（装进去按**副本**存，所以盒子里那根串不依赖外面谁活着）；
- *   * 引用（`T const&` / `T mut&`，值就是地址）；函数指针也是地址。
+ *   * 引用（`T &const` / `T &mut`，值就是地址）；函数指针也是地址。
  *
  * 装不了的都给一句人话（**编译期**就报，不用等运行）。现在结构体 / 数组按地址装箱，
  * `bint` / 容器 / `obj` / 接口引用装进去的是一份对象副本，仍然按值语义走。
@@ -170,9 +170,9 @@ bool IsObjGetCall(int id)
 /**
  * @brief `obj.get()` 允许取出来的**类型号表**：盒子里是这些类型号之一就算对得上。
  *
- *   * 目标是**接口引用**（`Shape mut&`）→ 所有"实现了这个接口的结构体"的引用
- *     （`S const&` 与 `S mut&` 两种都收）—— 这就是"按接口取对象"；
- *   * 目标是别的引用 → 同一个目标结构的 `const&` / `mut&`（可写性由接它的那个
+ *   * 目标是**接口引用**（`Shape &mut`）→ 所有"实现了这个接口的结构体"的引用
+ *     （`S &const` 与 `S &mut` 两种都收）—— 这就是"按接口取对象"；
+ *   * 目标是别的引用 → 同一个目标结构的 `&const` / `&mut`（可写性由接它的那个
  *     变量说了算，不在盒子里拦）；
  *   * 其余（标量 / 字符串 / 函数指针）→ 就是它自己。
  *
@@ -221,7 +221,7 @@ bool ObjGetAllowedTags(const std::shared_ptr<MType> &target, Memory::Vector<std:
     {
         *reason = Describe(target) + " 是多槽 / 归块所有的类型，一个格子装不下、也取不出来 —— "
                                      "盒子里装的是它的引用时就按引用取：`"
-                  + Describe(target) + " const& p = o.get();`（结构体 / 数组），"
+                  + Describe(target) + " &const p = o.get();`（结构体 / 数组），"
                                        "或者先把引用装进去再取出来";
         return false;
     }
@@ -513,7 +513,7 @@ bool IsStandardLibraryModule(const Memory::String &module)
  * 派发顺序（前四条都是"被调者是成员访问、但基类型不是结构体"的情况）：
  *   ① `bint` 的 `.str()`；
  *   ② **`obj` 的 `set` / `get` / `name`**（装箱格子）；
- *   ③ **接口引用的任意方法**（`Shape mut& q` → `q.area()`，运行期按类型号分派）；
+ *   ③ **接口引用的任意方法**（`Shape &mut q` → `q.area()`，运行期按类型号分派）；
  *   ④ 容器的方法（`v.push` / `m.put`…）；
  *   然后才是函数指针调用、内存内建、普通函数 / 结构体方法。
  */
@@ -553,7 +553,7 @@ ast::NodePtr LowerLanguageMove(const Memory::Vector<int> &args, bool implicitExi
     {
         /* 指针 / 引用：移动目标，指针本身继续可用。 */
         if (!implicitExit && (reference->readOnly || IsReadOnlyAccess(operand)))
-            return Fail("move 不能作用于只读引用（T const&）"), Bad();
+            return Fail("move 不能作用于只读引用（T &const）"), Bad();
         type = reference->elem;
         source = LowerRawExpr(operand);
     }
@@ -563,8 +563,18 @@ ast::NodePtr LowerLanguageMove(const Memory::Vector<int> &args, bool implicitExi
         const bool movable = place.kind == MNode::Var || place.kind == MNode::Member || place.kind == MNode::Arrow || place.kind == MNode::Index;
         if (!movable)
             return Fail("move 的目标必须是可写的变量、self、成员、下标或指针目标"), Bad();
-        if (!implicitExit && IsReadOnlyAccess(operand))
-            return Fail("move 不能作用于只读绑定（let / T const&）"), Bad();
+        /* 解构声明把临时元组的不可复制元素搬进绑定；该临时元组是编译器独有槽，
+         * 元组元素整体按只读处理，这里只对内部解构槽放行。 */
+        bool destructureTemp = false;
+        if (place.kind == MNode::Member || place.kind == MNode::Arrow)
+        {
+            int root = operand;
+            while (root >= 0 && (N(root).kind == MNode::Member || N(root).kind == MNode::Arrow || N(root).kind == MNode::Index) && !N(root).kids.empty())
+                root = N(root).kids[0];
+            destructureTemp = root >= 0 && N(root).kind == MNode::Var && N(root).s.rfind("__lepus_destructure", 0) == 0;
+        }
+        if (!implicitExit && IsReadOnlyAccess(operand) && !destructureTemp)
+            return Fail("move 不能作用于只读绑定（let / T &const）"), Bad();
         type = ExprType(operand);
         source = LowerAddressOf(operand);
     }
@@ -734,7 +744,7 @@ ast::NodePtr LowerCall(int id)
         const int receiverId = callee.kids.empty() ? -1 : callee.kids[0];
         const Memory::String methodName = callee.s;
         if (methodName == "drop" && IsReadOnlyAccess(receiverId))
-            return Fail("只读引用（T const&）或 const 来源不能调用 drop；需要 T mut&"), Bad();
+            return Fail("只读引用（T &const）或 const 来源不能调用 drop；需要 T &mut"), Bad();
         const Memory::Vector<int> argIds = args;
         const std::shared_ptr<MType> baseType = ExprType(receiverId);
         // 只消费标准 String 的立即 unwrap；保存、匹配或传递 Option 仍走原表示。
@@ -1095,7 +1105,7 @@ ast::NodePtr LowerCall(int id)
                     const MEnumVariantDef *none = nullptr;
                     if (!OptionVariants(target, &some, &none) || some->payloads.empty() || some->payloads[0].type->kind != MType::Ptr)
                     {
-                        Fail("getOptional() 的返回目标必须是 std::core::Option<T const&> 或 std::core::Option<T mut&>");
+                        Fail("getOptional() 的返回目标必须是 std::core::Option<T &const> 或 std::core::Option<T &mut>");
                         return Bad();
                     }
                     if (g_freshSink == nullptr)
@@ -1723,10 +1733,10 @@ ast::NodePtr LowerCall(int id)
     };
     const bool sendThread = transferCall("std::message::sendThread");
     const bool receiveThread = transferCall("std::message::receiveThread");
-    const bool channelSend = transferCall("std::concurrency::__channelSend");
+    const bool channelSend = transferCall("std::concurrency::__channelSend") || transferCall("std::core::__channelSend");
     const bool mailSend = transferCall("std::message::__mailSend");
-    const bool channelTake = transferCall("std::concurrency::__channelTake");
-    const bool typedCreate = transferCall("std::thread::createWith");
+    const bool channelTake = transferCall("std::concurrency::__channelTake") || transferCall("std::core::__channelTake");
+    const bool typedCreate = transferCall("std::thread::createWith") || transferCall("std::core::__threadCreateWith");
 
     /* 共享槽原语是**编译器注入的泛型宿主签名**（`lepus_generic.hpp` 里 `module std::core` 下
      * 那四个 `__shared*<T>`），不是用户可见的标准库 API —— `Shared<T>` 这个 struct
@@ -1736,8 +1746,8 @@ ast::NodePtr LowerCall(int id)
     const bool sharedGet = transferCall("std::core::__sharedGet");
     const bool sharedSet = transferCall("std::core::__sharedSet");
     const bool sharedSwap = transferCall("std::core::__sharedSwap");
-    const bool arcCreate = transferCall("std::concurrency::__arcCreate");
-    const bool arcGet = transferCall("std::concurrency::__arcGet");
+    const bool arcCreate = transferCall("std::concurrency::__arcCreate") || transferCall("std::core::__arcCreate");
+    const bool arcGet = transferCall("std::concurrency::__arcGet") || transferCall("std::core::__arcGet");
     if (sendThread || receiveThread || channelSend || mailSend || channelTake || typedCreate || sharedCreate || sharedGet || sharedSet || sharedSwap || arcCreate || arcGet)
     {
         const std::shared_ptr<MType> type =
@@ -1757,7 +1767,7 @@ ast::NodePtr LowerCall(int id)
             case MType::Host:
                 return supported(item->elem);
             case MType::Func:
-                return item == type;
+                return true;
             case MType::Opcode:
                 return IsContainer(item) ? supported(item->elem) && (!item->elem2 || supported(item->elem2)) : !OpcodeNonCopyable(item);
             case MType::Struct:
@@ -1797,7 +1807,8 @@ ast::NodePtr LowerCall(int id)
         intrinsicNames.push_back("__lepus_kind");
         intrinsicValues.push_back(ast::Node::i(kind));
         intrinsicNames.push_back("__lepus_layout");
-        intrinsicValues.push_back(ContainerStorageFlag(type));
+        const bool sharedStorage = sharedCreate || sharedGet || sharedSet || sharedSwap || arcCreate || arcGet;
+        intrinsicValues.push_back(ContainerStorageFlag(type, sharedStorage));
         intrinsicNames.push_back("__lepus_type");
         intrinsicValues.push_back(ast::Node::str(Describe(type)));
         if (sendThread || channelSend || mailSend || typedCreate || sharedCreate || sharedSet || sharedSwap || arcCreate)
@@ -1833,9 +1844,9 @@ ast::NodePtr LowerCall(int id)
     if (sourceName.rfind("std::core::__algorithmSwap__", 0) == 0)
         return ast::Node::call("std::core::__listStorageSwap", { "source", "left", "right" },
                                { LowerExpr(args[0]), LowerExpr(args[1]), LowerExpr(args[2]) });
-    if (sourceName.rfind("std::iter::__iter", 0) == 0)
+    if (sourceName.rfind("std::core::__iter", 0) == 0)
     {
-        if (sourceName.rfind("std::iter::__iterBox__", 0) == 0)
+        if (sourceName.rfind("std::core::__iterBox__", 0) == 0)
         {
             const auto stateType = ExprType(args[0]);
             if (!stateType || stateType->kind != MType::Struct)
@@ -1848,13 +1859,13 @@ ast::NodePtr LowerCall(int id)
                                      ast::Node::i(TypeIdOf(PointerType(stateType, false))),
                                      ast::Node::str(Describe(PointerType(stateType, false))) });
         }
-        if (sourceName.rfind("std::iter::__iterTake", 0) == 0)
+        if (sourceName.rfind("std::core::__iterTake", 0) == 0)
             return ast::Node::call("__std_iter_take", { "source_address" }, { LowerRawExpr(args[0]) });
-        if (sourceName.rfind("std::iter::__iterLease__", 0) == 0)
+        if (sourceName.rfind("std::core::__iterLease__", 0) == 0)
             return ast::Node::call("__std_iter_lease", { "source" }, { LowerExpr(args[0]) });
-        if (sourceName == "std::iter::__iterLeaseLen")
+        if (sourceName == "std::core::__iterLeaseLen")
             return ast::Node::call("__std_iter_lease_len", { "lease" }, { LowerExpr(args[0]) });
-        if (sourceName.rfind("std::iter::__iterConstRef__", 0) == 0 || sourceName.rfind("std::iter::__iterMutRef__", 0) == 0)
+        if (sourceName.rfind("std::core::__iterConstRef__", 0) == 0 || sourceName.rfind("std::core::__iterMutRef__", 0) == 0)
         {
             const auto element = result->elem;
             return ast::Node::call("__std_iter_lease_ref", { "lease", "index", "text", "layout", "float" },
@@ -1889,7 +1900,7 @@ ast::NodePtr LowerCall(int id)
         names.push_back(params[index]);
         // 核心枚举内部转送已有借用；标准游标不保存到全局，允许借用跨度在
         // 调用链上继续传播。间接用户回调仍严格检查，不能隐藏来源后逃逸。
-        const bool libraryForward = (g_currentModule == "std::core" && label.rfind("std::core::", 0) == 0) || label.rfind("std::iter::", 0) == 0;
+        const bool libraryForward = label.rfind("std::core::", 0) == 0;
         const auto &parameter = signature->second.params[index];
         values.push_back(index < args.size() ? LowerArgumentValue(args[index], parameter, !libraryForward) : LowerDefaultArgument(parameter));
     }
@@ -1985,7 +1996,7 @@ int ElementBytes(const std::shared_ptr<MType> &type)
  *
  * **元素类型不写在 `new` 后面**（声明里已经有了），所以先看上下文
  * (`g_expectedNewType` = 声明 / 赋值的目标类型)：
- *   * `T mut& p = new;` → 可写引用 `T mut&`：`(alloc, 元素字节数, _, t)`；
+ *   * `T &mut p = new;` → 可写引用 `T &mut`：`(alloc, 元素字节数, _, t)`；
  *   * `T a[] = new [N];` → 运行时长度数组 `T[]`：调运行时小函数
  *     `__lepus_new_array(N, 步长)`，它在块头写下元素个数、返回元素起始，
  *     后面 `a[i]` 的越界检查就是读这个长度（`i < len`）。
@@ -2020,7 +2031,7 @@ ast::NodePtr LowerNewPtr(int id)
     const std::shared_ptr<MType> target = g_expectedNewType;
     if (!target)
     {
-        Fail("`new` 的类型要从声明 / 赋值来：写成 `T mut& p = new;` 或 `T a[] = new [n];`"
+        Fail("`new` 的类型要从声明 / 赋值来：写成 `T &mut p = new;` 或 `T a[] = new [n];`"
              "（不能把 new 直接当实参 / 返回值用）");
         return Bad();
     }
@@ -2028,7 +2039,7 @@ ast::NodePtr LowerNewPtr(int id)
     if (target->kind == MType::Ptr || target->kind == MType::Array) element = target->elem;
     if (!element || element->kind == MType::Void)
     {
-        Fail("`new` 只能赋给引用（`T mut& p`）或运行时数组（`T a[]`），不能给 " + Describe(target));
+        Fail("`new` 只能赋给引用（`T &mut p`）或运行时数组（`T a[]`），不能给 " + Describe(target));
         return Bad();
     }
     if (element->kind == MType::Struct && g_structs.count(element->name) == 0u)
@@ -2083,7 +2094,7 @@ ast::NodePtr LowerResourceDrop(int receiver)
     const auto rawType = RawExprType(receiver);
     const bool arrayReference = rawType->kind == MType::Ptr && IsRuntimeArray(rawType->elem);
     if (arrayReference && rawType->readOnly)
-        return Fail("只读数组引用不能 drop；释放调用方数组须使用 T[] mut&"), Bad();
+        return Fail("只读数组引用不能 drop；释放调用方数组须使用 T[] &mut"), Bad();
     const std::shared_ptr<MType> type = arrayReference ? rawType->elem : rawType;
     ast::NodePtr removal;
     Memory::Vector<ast::NodePtr> prefix;
@@ -2139,7 +2150,7 @@ ast::NodePtr LowerResourceDrop(int receiver)
     }
     else if (type->kind == MType::Ptr && type->elem && type->elem->kind == MType::Struct)
     {
-        if (type->readOnly) return Fail("drop 只能用在可写引用（`T mut&`）或运行时数组（`T[]`）上；只读引用（`T const&`）不持有对象"), Bad();
+        if (type->readOnly) return Fail("drop 只能用在可写引用（`T &mut`）或运行时数组（`T[]`）上；只读引用（`T &const`）不持有对象"), Bad();
         clearOwner = true;
         // new 创建的拥有资源对象：先按活动载荷析构，再释放对象本身的分配块。
         const auto slot = AllocateName("__lepus_drop_object");
@@ -2164,7 +2175,7 @@ ast::NodePtr LowerResourceDrop(int receiver)
     }
     else if (type->kind != MType::Ptr)
     {
-        Fail("drop 只能用在可写引用（`T mut&`）、运行时数组（`T[]`）、"
+        Fail("drop 只能用在可写引用（`T &mut`）、运行时数组（`T[]`）、"
              "`bint` / 容器 / obj 或 file / proc 资源句柄，"
              "以及实现了 std::core::Drop 的值上，现在给的是 "
              + Describe(type));
@@ -2172,7 +2183,7 @@ ast::NodePtr LowerResourceDrop(int receiver)
     }
     else if (type->readOnly)
     {
-        Fail("drop 只能用在可写引用（`T mut&`）或运行时数组（`T[]`）上；只读引用（`T const&`）不持有对象");
+        Fail("drop 只能用在可写引用（`T &mut`）或运行时数组（`T[]`）上；只读引用（`T &const`）不持有对象");
         return nullptr;
     }
     else
@@ -2773,6 +2784,13 @@ ast::NodePtr LowerUncheckedExpr(int id)
                 for (const auto &method : owner->methods)
                     if (!method.superseded && method.isStatic && method.source == node.s2)
                         return LowerStaticQualified(id);
+            if (ResolveGenericStaticMethodCall(id))
+            {
+                if (const auto owner = FindStruct(node.s))
+                    for (const auto &method : owner->methods)
+                        if (!method.superseded && method.isStatic && method.source == N(id).s2)
+                            return LowerStaticQualified(id);
+            }
         }
         if (node.type2 == 1 && FindOpcodeDeclaration(NamedType(node.s))) return LowerStaticQualified(id);
         if ((node.type2 != 1 && FindStaticField(node.s, node.s2) != nullptr) || (FindStruct(node.s) != nullptr && g_enums.count(node.s) == 0u))
@@ -3813,7 +3831,7 @@ bool ResolveCall(int id, Memory::String *label, Memory::Vector<Memory::String> *
     InferExpression(id);
     const MNode node = N(id);
     if (node.kids.size() < 2u) return Fail("调用缺少被调者");
-    const MNode callee = N(node.kids[0]);
+    MNode callee = N(node.kids[0]);
     const Memory::Vector<int> args = N(node.kids[1]).kids;
 
     Memory::Vector<std::shared_ptr<MType>> argTypes;
@@ -3864,13 +3882,32 @@ bool ResolveCall(int id, Memory::String *label, Memory::Vector<Memory::String> *
     {
         const Memory::String owner = StructNameOf(ExprType(callee.kids[0]));
         if (owner.empty()) return Fail("方法只能调在 struct 上：" + callee.s);
-        const auto found = g_structs.find(owner);
-        if (found != g_structs.end())
-        {
+        const auto collectMembers = [&]() {
+            candidates.clear();
+            const auto found = g_structs.find(owner);
+            if (found == g_structs.end()) return;
             for (const MMethod &method : found->second.methods)
             {
                 if (method.superseded || method.isStatic || method.isConstructor || method.source != callee.s) continue;
                 candidates.push_back(owner + "." + method.name);
+            }
+        };
+        collectMembers();
+        if (candidates.empty())
+        {
+            if (const lepus_generic::Generic *methodTemplate = lepus_generic::FindMethodTemplate(owner, callee.s))
+            {
+                const MGenericSignature *signature = InferMethodTemplateSignature(methodTemplate->name);
+                if (!signature) return false;
+                Memory::Vector<Memory::String> typeArguments;
+                if (!InferGenericMethodArguments(*methodTemplate, *signature, args, typeArguments)) return false;
+                const Memory::String specialized = lepus_generic::mangle(methodTemplate->name, typeArguments);
+                if (!lepus_generic::session.made.count(specialized))
+                    throw MInstantiationRequest{ methodTemplate->name, typeArguments };
+                g_nodes[node.kids[0]].s = specialized;
+                callee.s = specialized;
+                collectMembers();
+                if (candidates.empty()) return Fail("struct " + owner + " 的泛型方法实例未生成：" + specialized);
             }
         }
         if (candidates.empty()) return Fail("struct " + owner + " 没有方法 " + callee.s);
@@ -4032,7 +4069,9 @@ ast::NodePtr LowerStaticQualified(int id)
     }
     const MStructDef *owner = FindStruct(node.s, &ownerKey);
     Memory::Vector<Memory::String> candidates;
-    if (owner != nullptr)
+    const auto collectStatic = [&]() {
+        candidates.clear();
+        if (owner == nullptr) return;
         for (const MMethod &method : owner->methods)
             if (method.isStatic && method.source == node.s2)
             {
@@ -4040,6 +4079,13 @@ ast::NodePtr LowerStaticQualified(int id)
                  * （`custom::Box__int`），而实例化体是按裸名登记的。 */
                 candidates.push_back(ownerKey + "." + method.name);
             }
+    };
+    collectStatic();
+    if (candidates.empty() && owner != nullptr && ResolveGenericStaticMethodCall(id))
+    {
+        node.s2 = N(id).s2;
+        collectStatic();
+    }
     Memory::Vector<std::shared_ptr<MType>> argTypes;
     for (const int argument : node.kids) argTypes.push_back(RawExprType(argument));
     Memory::String chosen;

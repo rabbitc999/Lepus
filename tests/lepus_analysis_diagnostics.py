@@ -18,9 +18,9 @@ def main():
     work = ROOT / "build/lepus-analysis-diagnostics"
     work.mkdir(parents=True, exist_ok=True)
     sources = {
-        "effects": ("void main(){\n int64 i=1,j=2;\n i=i++;\n j+=j++;\n return;\n}\n", {3: "LEP1301", 4: "LEP1301"}),
-        "borrow": ("int64 mut& first(){\n int64 x=1;\n return &x;\n}\nint64 mut& second(){\n int64 y=2;\n return &y;\n}\nvoid main(){return;}\n", {3: "LEP1204", 7: "LEP1204"}),
-        "mixed": ("int64 mut& first(){\n int64 x=1;\n x=x++;\n return &x;\n}\nvoid main(){\n missingOne();\n missingTwo();\n return;\n}\n", {3: "LEP1301", 4: "LEP1204", 7: "LEP1200", 8: "LEP1200"}),
+        "effects": ("fn main() {\n int64 i=1,j=2;\n i=i++;\n j+=j++;\n return;\n}\n", {3: "LEP1301", 4: "LEP1301"}),
+        "borrow": ("fn first() -> int64 &mut {\n int64 x=1;\n return &x;\n}\nfn second() -> int64 &mut {\n int64 y=2;\n return &y;\n}\nfn main() {return;}\n", {3: "LEP1204", 7: "LEP1204"}),
+        "mixed": ("fn first() -> int64 &mut {\n int64 x=1;\n x=x++;\n return &x;\n}\nfn main() {\n missingOne();\n missingTwo();\n return;\n}\n", {3: "LEP1301", 4: "LEP1204", 7: "LEP1200", 8: "LEP1200"}),
     }
     for name, (text, expected) in sources.items():
         source = work / (name + ".lep")
@@ -40,12 +40,12 @@ def main():
         assert plain.returncode != 0 and len(re.findall(r"^lepus: ", plain.stderr, re.MULTILINE)) == len(expected), plain
         assert "lepus：" not in plain.stderr, plain.stderr
     module_cases = {
-        "gui_not_imported": ("void main(){\n std::gui::drawText();\n}\n", "未导入模块：std::gui；请先添加 `import std::gui;` 后再调用：std::gui::drawText", "Module not imported: std::gui; add `import std::gui;` before calling: std::gui::drawText", "import std::gui;"),
-        "math_not_imported": ("void main(){\n std::math::sqrt(4.0);\n}\n", "未导入模块：std::math；请先添加 `import std::math;` 后再调用：std::math::sqrt", "Module not imported: std::math; add `import std::math;` before calling: std::math::sqrt", "import std::math;"),
-        "gui_missing_function": ("import std::gui;\nvoid main(){\n std::gui::missingFunction();\n}\n", "模块中未定义函数：std::gui::missingFunction", "Function is not defined in module: std::gui::missingFunction", None),
-        "gui_wrong_arguments": ("import std::gui;\nvoid main(){\n std::gui::drawText();\n}\n", "找不到匹配的重载", "找不到匹配的重载", None),
-        "unknown_module": ("void main(){\n std::missing_module::call();\n}\n", "调用的模块不存在或未加载：std::missing_module", "Called module does not exist or is not loaded: std::missing_module", None),
-        "own_module": ("module demo;\nvoid main(){\n demo::missingFunction();\n}\n", "模块中未定义函数：demo::missingFunction", "Function is not defined in module: demo::missingFunction", None),
+        "gui_not_imported": ("fn main() {\n std::gui::drawText();\n}\n", "未导入模块：std::gui；请先添加 `import std::gui;` 后再调用：std::gui::drawText", "Module not imported: std::gui; add `import std::gui;` before calling: std::gui::drawText", "import std::gui;"),
+        "math_not_imported": ("fn main() {\n std::math::sqrt(4.0);\n}\n", "未导入模块：std::math；请先添加 `import std::math;` 后再调用：std::math::sqrt", "Module not imported: std::math; add `import std::math;` before calling: std::math::sqrt", "import std::math;"),
+        "gui_missing_function": ("import std::gui;\nfn main() {\n std::gui::missingFunction();\n}\n", "模块中未定义函数：std::gui::missingFunction", "Function is not defined in module: std::gui::missingFunction", None),
+        "gui_wrong_arguments": ("import std::gui;\nfn main() {\n std::gui::drawText();\n}\n", "找不到匹配的重载", "找不到匹配的重载", None),
+        "unknown_module": ("fn main() {\n std::missing_module::call();\n}\n", "调用的模块不存在或未加载：std::missing_module", "Called module does not exist or is not loaded: std::missing_module", None),
+        "own_module": ("module demo;\nfn main() {\n demo::missingFunction();\n}\n", "模块中未定义函数：demo::missingFunction", "Function is not defined in module: demo::missingFunction", None),
     }
     for name, (text, chinese, english, suggestion) in module_cases.items():
         source = work / (name + ".lep")
@@ -68,8 +68,8 @@ def main():
             else:
                 assert "import " not in diagnostic["message"], diagnostic
     for name, text in {
-        "gui_imported": 'import std::gui;\nvoid main(){std::gui::Point p; std::gui::drawText("test", p, 12.0, (uint32)0);}\n',
-        "math_imported": "import std::math;\nvoid main(){std::math::sqrt(4.0);}\n",
+        "gui_imported": 'import std::gui;\nfn main() {std::gui::Point p; std::gui::drawText("test", p, 12.0, (uint32)0);}\n',
+        "math_imported": "import std::math;\nfn main() {std::math::sqrt(4.0);}\n",
     }.items():
         source = work / (name + ".lep")
         source.write_text(text, encoding="utf-8")

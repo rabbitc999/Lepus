@@ -228,7 +228,7 @@ std::size_t BorrowSourceDepth(int id, bool address)
             return root ? root->borrowDepth : BorrowSourceDepth(arguments[0]);
         }
         const auto symbol = CallSymbol(callee);
-        const bool lease = symbol == "std::iter::listIter" || symbol == "std::iter::listIterMut" || symbol.rfind("std::iter::listIter__", 0) == 0 || symbol.rfind("std::iter::listIterMut__", 0) == 0 || symbol.rfind("std::iter::listIntoIter", 0) == 0 || symbol.rfind("std::iter::setIntoIter", 0) == 0 || symbol.rfind("std::iter::mapIntoIter", 0) == 0;
+        const bool lease = symbol == "std::core::listIter" || symbol == "std::core::listIterMut" || symbol.rfind("std::core::listIter__", 0) == 0 || symbol.rfind("std::core::listIterMut__", 0) == 0 || symbol.rfind("std::core::listIntoIter", 0) == 0 || symbol.rfind("std::core::setIntoIter", 0) == 0 || symbol.rfind("std::core::mapIntoIter", 0) == 0;
         if (lease)
         {
             // 标准列表租约持有源存储；元素本身包含的借用仍沿原来源传播。
@@ -260,7 +260,7 @@ std::size_t BorrowSourceDepth(int id, bool address)
                 const auto valueType = receiver->kind == MType::Ptr ? receiver->elem : receiver;
                 const bool enumeration = valueType && valueType->kind == MType::Struct && g_enums.count(valueType->name);
                 const auto instance = valueType ? lepus_generic::session.made.find(valueType->name) : lepus_generic::session.made.end();
-                const bool stateIterator = instance != lepus_generic::session.made.end() && instance->second.generic->module == "std::iter" && instance->second.generic->name == "Iter";
+                const bool stateIterator = instance != lepus_generic::session.made.end() && instance->second.generic->module == "std::core" && instance->second.generic->name == "Iter";
                 // 标准游标返回状态中的元素，来源是状态已有借用而非游标局部槽。
                 depth = BorrowSourceDepth(callee.kids[0], !enumeration && !stateIterator);
             }

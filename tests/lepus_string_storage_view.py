@@ -65,8 +65,8 @@ def main():
                     initialize = ('int64 p=std::core::__bootStringBuffer(0);'
                                   'int64 warm=std::core::__stringStorageLength(p);')
                 failure_source = work / (label + '-' + name + '.lep')
-                failure_source.write_text('void main(){unsafe{' + initialize +
-                    'int64 mut& field=(int64 mut&)(p+' + str(offset) + ');*field=0-1;'
+                failure_source.write_text('fn main() {unsafe{' + initialize +
+                    'int64 &mut field=(int64 &mut)(p+' + str(offset) + ');*field=0-1;'
                     'println("{}",std::core::' + query + '(p));}}\n', encoding='utf-8')
                 failure = execute([compiler, 'run', failure_source, '--allocator', allocator,
                                    '--out', work / (label + '-' + name)], name, success=False)

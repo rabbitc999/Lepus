@@ -1,16 +1,16 @@
-int64 twice(int64 value) { return value * 2; }
+fn twice(int64 value) -> int64 { return value * 2; }
 
-Option<int64> keepPositive(int64 value) {
+fn keepPositive(int64 value) -> Option<int64> {
     if (value > 0) { return Option<int64>::Value(value + 1); }
     return Option<int64>::None;
 }
 
-Result<int64, String> keepSmall(int64 value) {
+fn keepSmall(int64 value) -> Result<int64, String> {
     if (value < 20) { return Result<int64, String>::Ok(value + 3); }
     return Result<int64, String>::Fail("too large");
 }
 
-void main() {
+fn main() {
     Option<int64> some = Option<int64>::Value(4);
     Option<int64> none = Option<int64>::None;
     println("{} {} {} {}", some.isValue(), none.isNone(),

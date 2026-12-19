@@ -1,33 +1,33 @@
 int64 closed = 0;
 int64 deferred = 0;
-struct ForHandle : Closeable {
-    int64 id;
-    void close() { closed++; }
+struct ForHandle {
+    int64 id; } impl Closeable for ForHandle {}; impl ForHandle {
+    fn close() { closed++; }
 }
 
-int64 finishEarly() {
+fn finishEarly() -> int64 {
     for (ForHandle handle; ; ) {
         handle.id = 7;
         return handle.id;
     }
 }
 
-ForHandle makeForHandle() { ForHandle value; return move value; }
-bool forCondition(ForHandle value, int64 index) { return index < 3; }
-void consumeFor(ForHandle value) {}
+fn makeForHandle() -> ForHandle { ForHandle value; return move value; }
+fn forCondition(ForHandle value, int64 index) -> bool { return index < 3; }
+fn consumeFor(ForHandle value) {}
 
-int64 loopAtValueBlockEnd(bool choose) {
+fn loopAtValueBlockEnd(bool choose) -> int64 {
     return {
         if (choose) { yield 9; }
         loop { yield 11; }
     };
 }
 
-void loopAtFunctionEnd() { loop { break; } }
+fn loopAtFunctionEnd() { loop { break; } }
 
-int64 genericSum<T>(T[] values) {
+fn genericSum<T>(T[] values) -> int64 {
     int64 total = 0;
-    for (let i = 0; i < values.len(); i++) {
+    for (let mut i = 0; i < values.len(); i++) {
         if (i % 2 == 1) { continue; }
         total += cast<int64>(values[i]);
     }
@@ -38,9 +38,9 @@ $macro COUNT_BODY(mut &out) -> stmt {
 for (int64 i = 0; i < 4; i++) { out += i; }
 }
 
-void main() {
+fn main() {
     int64 i = 99;
-    int64 sum = 0;
+    let mut sum : int64 = 0;
     for (int64 i = 0, j = 6; i < j; i++, j--) {
         defer { deferred++; }
         if (i == 1) { continue; }
@@ -48,15 +48,15 @@ void main() {
     }
     assert(i == 99 && sum == 12 && deferred == 3);
 
-    int64 a = 0, b = 0;
+    let mut a = 0, b = 0;
     for (a = 1, b = 5; a < b; a++, b--) { sum += a; }
     assert(a == 3 && b == 3 && sum == 15);
     for (; a < 5; ) { a++; }
     for (;;) { a++; break; }
     assert(a == 6);
     a = 0;
-    for (int64 mut& reference = &a; reference < 3; ++reference) {}
-    for (int64 const& reference = &a; false; ) { assert(reference == 3); }
+    for (int64 &mut reference = &a; reference < 3; ++reference) {}
+    for (int64 &const reference = &a; false; ) { assert(reference == 3); }
     for (const int64 limit = 5; a < limit; a++) {}
     for (List<int64> part = [1]; part.len() < 3; part.push(2)) { assert(part.len() > 0); }
     assert(a == 5);

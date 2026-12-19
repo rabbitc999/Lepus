@@ -1,14 +1,14 @@
 /** 几何增长在字节与槽容量上使用同一规则，不实际申请整数上限大小的内存。 */
-struct BufferEqualKey: Equal<bool,BufferEqualKey> {
-    int64 id;
-    bool leftEqual(BufferEqualKey other){return self.id==other.id;}
+struct BufferEqualKey{
+    int64 id; } impl Equal<bool,BufferEqualKey> for BufferEqualKey {}; impl BufferEqualKey {
+    fn leftEqual(BufferEqualKey other) -> bool {return self.id==other.id;}
 };
 
-int64 referenceAddress(int64 mut& value) {
+fn referenceAddress(int64 &mut value) -> int64 {
     return (int64)std::core::address(value);
 }
 
-void main() {
+fn main() {
     int64 local=17;
     assert(referenceAddress(&local)==(int64)std::core::address(&local));
     assert(std::core::__bootBufferCapacity(0,0,0,8,100)==0);
@@ -22,7 +22,7 @@ void main() {
     List<int64> values;
     int64 handle=0;
     unsafe {
-        int64 mut& raw=(int64 mut&)(int64)std::core::address(&values);handle=*raw;
+        int64 &mut raw=(int64 &mut)(int64)std::core::address(&values);handle=*raw;
         int64 maximum=std::core::__listStorageMaxCapacity(handle);
         assert(maximum>8 && maximum<9223372036854775807);
         std::core::__bootListReserve(handle,33);
@@ -43,8 +43,8 @@ void main() {
     i=0;while(i<65){mapping[i]="owned";keys.add(i);i=i+1;}
     int64 mapHandle=0;int64 setHandle=0;
     unsafe {
-        int64 mut& mapSlot=(int64 mut&)(int64)std::core::address(&mapping);mapHandle=*mapSlot;
-        int64 mut& setSlot=(int64 mut&)(int64)std::core::address(&keys);setHandle=*setSlot;
+        int64 &mut mapSlot=(int64 &mut)(int64)std::core::address(&mapping);mapHandle=*mapSlot;
+        int64 &mut setSlot=(int64 &mut)(int64)std::core::address(&keys);setHandle=*setSlot;
         assert(std::core::__mapStorageState(mapHandle,10,0,0)==128);
         assert(std::core::__mapStorageState(setHandle,10,0,0)==128);
         assert(std::core::__mapStorageState(mapHandle,13,0,0)==256);
@@ -69,7 +69,7 @@ void main() {
     BufferEqualKey first;first.id=0;
     assert(linear[first]==0 && linearSet.has(first)!=0);
     unsafe {
-        int64 mut& slot=(int64 mut&)(int64)std::core::address(&linear);
+        int64 &mut slot=(int64 &mut)(int64)std::core::address(&linear);
         assert(std::core::__mapStorageState(*slot,1,0,0)==0);
         assert(std::core::__mapStorageState(*slot,10,0,0)==32);
     }

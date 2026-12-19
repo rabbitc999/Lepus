@@ -24,7 +24,7 @@ A `move` through a mutable reference invalidates the owned value it points to. M
 
 `defer` checks captures at registration and checks their borrowed origins again on the normal, return, break, and continue paths that actually execute cleanup. A callback cannot read an origin consumed after registration. An unexecuted registration or completed inner cleanup does not extend the borrow into an outer scope. Native language functions restore the caller's source location on normal return, so a nested `close()` cannot claim a later runtime failure after that cleanup function has returned.
 
-`defer` delays the following statement and borrows its variables by default. `defer f();` calls `f` at exit; `defer f;` only delays evaluating that expression and does not immediately copy and register a function value. Moving or dropping the borrowed `f` before exit must be rejected. For an independent function snapshot, first create `let saved = void fn copy[f](){f();};` and then use `defer saved();`. External references held by that snapshot must still remain valid.
+`defer` delays the following statement and borrows its variables by default. `defer f();` calls `f` at exit; `defer f;` only delays evaluating that expression and does not immediately copy and register a function value. Moving or dropping the borrowed `f` before exit must be rejected. For an independent function snapshot, first create `let saved = fn copy[f] () -> void {f();};` and then use `defer saved();`. External references held by that snapshot must still remain valid.
 
 ## Full-expression temporary ownership
 
@@ -61,7 +61,7 @@ Capture discovery and later uses are modeled separately. `FlowState::captures` r
 
 The design follows the explicit loan registration in Rust's [borrow_set.rs](https://github.com/rust-lang/rust/blob/main/compiler/rustc_borrowck/src/borrow_set.rs), capture-mode distinctions in [upvar.rs](https://github.com/rust-lang/rust/blob/main/compiler/rustc_hir_typeck/src/upvar.rs), and projection conflicts in [places_conflict.rs](https://github.com/rust-lang/rust/blob/main/compiler/rustc_borrowck/src/places_conflict.rs). It uses Lepus's own place and control-flow analysis without copying Rust implementation code.
 
-Checks cover visible invalidation and propagation, with concrete function summaries propagating resolvable moves through references. Opaque host code, raw memory writes and erased interprocedural side effects still depend on interface lifetime contracts. This analysis does not establish the absence of all undefined behavior.
+Checks cover visible invalidation and propagation, with concrete function summaries propagating resolvable moves through references. Opaque host code, raw memory writes and erased interprocedural side effects still depend on trait lifetime contracts. This analysis does not establish the absence of all undefined behavior.
 
 ## Explicit lifetime contracts `@Borrow` / `@StaticSource`
 
@@ -69,8 +69,8 @@ The borrow checker is conservative by default: a call site folds the origins of 
 
 | Lepus | Rust |
 | --- | --- |
-| `int64 mut& first(int64 mut& a, int64 mut& b)` with `@Borrow(ret, [a])` | `fn first<'a, 'b>(a: &'a mut i64, b: &'b mut i64) -> &'a mut i64` |
-| `int64 mut& install(int64 mut& slot)` with `@StaticSource(slot)` | `fn install(slot: &'static mut i64) -> &'static mut i64` |
+| `int64 &mut first(int64 &mut a, int64 &mut b)` with `@Borrow(ret, [a])` | `fn first<'a, 'b>(a: &'a mut i64, b: &'b mut i64) -> &'a mut i64` |
+| `int64 &mut install(int64 &mut slot)` with `@StaticSource(slot)` | `fn install(slot: &'static mut i64) -> &'static mut i64` |
 
 Three forms, all written before the function declaration and freely combinable:
 
@@ -90,9 +90,9 @@ Saving a reference differs from copying a scalar: `a=b` through scalar reference
 
 Control-flow analysis conservatively unions reachable origins and does not prove arbitrary numerical conditions complementary. Prefer an explicit `if/else` when every branch switches to the same origin; a separate loop and later condition may retain the initial origin.
 
-Generic functions also support contracts, including direct calls with inferred type arguments. For example, put `@Borrow(ret,a)` before `T mut& pick<T>(T mut& a,T mut& b){return a;}` and call `pick(&x,&y)` without an explicit `<int64>`. Origins in the concrete body are checked at instantiation; returning the undeclared `b` must be rejected. An uninstantiated generic declaration does not establish that every possible type combination has passed checking.
+Generic functions also support contracts, including direct calls with inferred type arguments. For example, put `@Borrow(ret,a)` before `fn pick<T>(T &mut a,T &mut b) -> T &mut {return a;}` and call `pick(&x,&y)` without an explicit `<int64>`. Origins in the concrete body are checked at instantiation; returning the undeclared `b` must be rejected. An uninstantiated generic declaration does not establish that every possible type combination has passed checking.
 
-Contracts follow declarations across module imports. Ordinary calls and generic instances check the declaration actually selected. Qualified calls to equally named functions in different modules retain their distinct source contracts instead of merging them; type parameters, interface constraints, and directive parameter names resolve in the declaring module. See the [cross-module contract sample](../../example/samples/borrow_contract_modules.lep) and the rejected `borrow_contract_module_*` samples.
+Contracts follow declarations across module imports. Ordinary calls and generic instances check the declaration actually selected. Qualified calls to equally named functions in different modules retain their distinct source contracts instead of merging them; type parameters, trait constraints, and directive parameter names resolve in the declaring module. See the [cross-module contract sample](../../example/samples/borrow_contract_modules.lep) and the rejected `borrow_contract_module_*` samples.
 
 Function-value types currently carry no lifetime contracts. Functions marked `@Borrow` or `@StaticSource` must therefore be called directly rather than converted to a function value. A callback may call the function directly inside a closure, subject to normal capture and argument checks. External host contracts are trusted declarations whose implementations cannot be verified here; `unsafe` raw-address conversions do not gain a complete static alias proof. Checked and unchecked native paths retain their existing liveness, move, and resource-protocol checks; contracts do not certify arbitrary host code as memory-safe.
 

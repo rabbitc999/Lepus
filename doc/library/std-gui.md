@@ -32,7 +32,7 @@ lepus run example/desktop-gui/demo.lep
 ```lepus
 import std::gui;
 
-void main() {
+fn main() {
     assert(openWindow(560, 380, "Lepus desktop", 1));
     let count = button("Count");
     let quit = button("Close");
@@ -43,9 +43,9 @@ void main() {
     assert(enabled.setChecked(true));
     assert(slider.setRange(0, 100)); assert(progress.setRange(0, 100));
     int64 clicks = 0;
-    count.onClick(void fn mut(Event event) { clicks += 1; });
-    quit.onClick(void fn(Event event) { requestClose(); });
-    run(void fn mut() {
+    count.onClick(fn mut (Event event) -> void { clicks += 1; });
+    quit.onClick(fn (Event event) -> void { requestClose(); });
+    run(fn mut () -> void {
         label((int32)24, (int32)20, (int32)500, (int32)28, "Clicks: " + clicks.toString());
         enabled.draw(Rect::at(24, 64, 24, 24));
         count.setEnabled(enabled.checked());
@@ -71,143 +71,143 @@ void main() {
 
 | 所属类型 | 声明 | 说明 |
 | --- | --- | --- |
-| 模块 | <a id="symbol-537"></a>`enum EventKind` | 窗口、输入、控件和自定义事件的分类。 |
+| 模块 | <a id="symbol-190"></a>`enum EventKind` | 窗口、输入、控件和自定义事件的分类。 |
 | EventKind | `None, Opened, Closing, Resized, Focused, Blurred, KeyPressed, KeyReleased, TextEntered, MousePressed, MouseReleased, MouseMoved, MouseWheel, Control, Custom` | 窗口、输入、控件和自定义事件的分类。 变体及载荷见声明。 |
-| 模块 | <a id="symbol-538"></a>`struct Event` | 独立拥有的事件快照；控件 code 保存组合标志。 |
-| Event | <a id="symbol-539"></a>`int64 source` | 事件来源控件的身份编号。 |
-| Event | <a id="symbol-540"></a>`int64 code` | 事件码；控件事件为组合标志，窗口输入为键码或按钮号。 |
-| Event | <a id="symbol-541"></a>`float64 x` | 逻辑像素横坐标。 |
-| Event | <a id="symbol-542"></a>`float64 y` | 逻辑像素纵坐标。 |
-| Event | <a id="symbol-543"></a>`float64 delta_x` | 横向移动或滚轮增量。 |
-| Event | <a id="symbol-544"></a>`float64 delta_y` | 纵向移动或滚轮增量。 |
-| Event | <a id="symbol-545"></a>`String name` | 事件名称。 |
-| Event | <a id="symbol-546"></a>`String text` | 独立拥有的事件文本。 |
-| Event | <a id="symbol-547"></a>`float64 value` | 事件携带的浮点值。 |
-| 模块 | <a id="symbol-548"></a>`struct Rect` | 使用逻辑像素坐标的矩形。 |
-| Rect | <a id="symbol-549"></a>`float32 x` | 逻辑像素横坐标。 |
-| Rect | <a id="symbol-550"></a>`float32 y` | 逻辑像素纵坐标。 |
-| Rect | <a id="symbol-551"></a>`float32 width` | 逻辑像素宽度。 |
-| Rect | <a id="symbol-552"></a>`float32 height` | 逻辑像素高度。 |
-| 模块 | <a id="symbol-553"></a>`struct Point` | 位置、偏移或二维尺寸。 |
-| Point | <a id="symbol-554"></a>`float64 x` | 逻辑像素横坐标。 |
-| Point | <a id="symbol-555"></a>`float64 y` | 逻辑像素纵坐标。 |
-| 模块 | <a id="symbol-556"></a>`struct Widget` | 由窗口拥有的控件句柄与同步回调模型。 |
-| 模块 | <a id="symbol-557"></a>`struct Texture` | 由窗口拥有的 GPU 纹理句柄。 |
-| 模块 | <a id="symbol-558"></a>`struct EventBus` | 同一线程中的事件订阅与延迟派发队列。 |
-| 模块 | <a id="symbol-559"></a>`struct CustomWidget` | 持有绘图、命中检测与输入回调的自绘控件。 |
+| 模块 | <a id="symbol-191"></a>`struct Event` | 独立拥有的事件快照；控件 code 保存组合标志。 |
+| Event | <a id="symbol-192"></a>`int64 source` | 事件来源控件的身份编号。 |
+| Event | <a id="symbol-193"></a>`int64 code` | 事件码；控件事件为组合标志，窗口输入为键码或按钮号。 |
+| Event | <a id="symbol-194"></a>`float64 x` | 逻辑像素横坐标。 |
+| Event | <a id="symbol-195"></a>`float64 y` | 逻辑像素纵坐标。 |
+| Event | <a id="symbol-196"></a>`float64 delta_x` | 横向移动或滚轮增量。 |
+| Event | <a id="symbol-197"></a>`float64 delta_y` | 纵向移动或滚轮增量。 |
+| Event | <a id="symbol-198"></a>`String name` | 事件名称。 |
+| Event | <a id="symbol-199"></a>`String text` | 独立拥有的事件文本。 |
+| Event | <a id="symbol-200"></a>`float64 value` | 事件携带的浮点值。 |
+| 模块 | <a id="symbol-201"></a>`struct Rect` | 使用逻辑像素坐标的矩形。 |
+| Rect | <a id="symbol-202"></a>`float32 x` | 逻辑像素横坐标。 |
+| Rect | <a id="symbol-203"></a>`float32 y` | 逻辑像素纵坐标。 |
+| Rect | <a id="symbol-204"></a>`float32 width` | 逻辑像素宽度。 |
+| Rect | <a id="symbol-205"></a>`float32 height` | 逻辑像素高度。 |
+| 模块 | <a id="symbol-206"></a>`struct Point` | 位置、偏移或二维尺寸。 |
+| Point | <a id="symbol-207"></a>`float64 x` | 逻辑像素横坐标。 |
+| Point | <a id="symbol-208"></a>`float64 y` | 逻辑像素纵坐标。 |
+| 模块 | <a id="symbol-209"></a>`struct Widget` | 由窗口拥有的控件句柄与同步回调模型。 |
+| 模块 | <a id="symbol-210"></a>`struct Texture` | 由窗口拥有的 GPU 纹理句柄。 |
+| 模块 | <a id="symbol-211"></a>`struct EventBus` | 同一线程中的事件订阅与延迟派发队列。 |
+| 模块 | <a id="symbol-212"></a>`struct CustomWidget` | 持有绘图、命中检测与输入回调的自绘控件。 |
 
 ## 函数索引
 
 | 名称 | 声明 |
 | --- | --- |
-| [shouldClose](#api-0) | `bool shouldClose()` |
-| [beginFrame](#api-1) | `bool beginFrame()` |
-| [endFrame](#api-2) | `void endFrame()` |
-| [close](#api-3) | `void close()` |
-| [open](#api-4) | `bool open(int32 width, int32 height, String title)` |
-| [label](#api-5) | `void label(int32 x, int32 y, int32 width, int32 height, String text)` |
-| [button](#api-6) | `bool button(int32 x, int32 y, int32 width, int32 height, String text)` |
-| [Event::isValid](#api-7) | `bool isValid()` |
-| [Event::kind](#api-8) | `EventKind kind()` |
-| [Event::changed](#api-9) | `bool changed()` |
-| [Event::clicked](#api-10) | `bool clicked()` |
-| [Event::submitted](#api-11) | `bool submitted()` |
-| [Event::editingChanged](#api-12) | `bool editingChanged()` |
-| [Event::closed](#api-13) | `bool closed()` |
-| [Event::selectionChanged](#api-14) | `bool selectionChanged()` |
-| [Event::scrolled](#api-15) | `bool scrolled()` |
-| [Event::hovered](#api-16) | `bool hovered()` |
-| [Event::focusChanged](#api-17) | `bool focusChanged()` |
-| [Rect::at](#api-18) | `static Rect at(float64 x, float64 y, float64 width, float64 height)` |
-| [Rect::contains](#api-19) | `bool contains(float64 x, float64 y)` |
-| [Rect::intersection](#api-20) | `Rect intersection(Rect other)` |
-| [Rect::isValid](#api-21) | `bool isValid()` |
-| [Point::at](#api-22) | `static Point at(float64 x, float64 y)` |
-| [requestClose](#api-23) | `void requestClose()` |
-| [setBackground](#api-24) | `void setBackground(uint32 rgba)` |
-| [endClip](#api-25) | `void endClip()` |
-| [setStyle](#api-26) | `bool setStyle(int32 control, int32 property, int32 value)` |
-| [getStyle](#api-27) | `int32 getStyle(int32 control, int32 property)` |
-| [loadFont](#api-28) | `bool loadFont(String path, int32 size, String glyphs)` |
-| [openWindow](#api-29) | `bool openWindow(int64 width, int64 height, String title, int64 options)` |
-| [open](#api-30) | `bool open(int64 width, int64 height, String title)` |
-| [setTitle](#api-31) | `bool setTitle(String text)` |
-| [setTargetFps](#api-32) | `bool setTargetFps(int64 fps)` |
-| [setExitKey](#api-33) | `bool setExitKey(int64 key)` |
-| [setMinSize](#api-34) | `bool setMinSize(int64 width, int64 height)` |
-| [setOpacity](#api-35) | `bool setOpacity(float64 value)` |
-| [width](#api-36) | `int64 width()` |
-| [height](#api-37) | `int64 height()` |
-| [frameTime](#api-38) | `float64 frameTime()` |
-| [mousePosition](#api-39) | `Point mousePosition()` |
-| [mouseWheel](#api-40) | `Point mouseWheel()` |
-| [dpiScale](#api-41) | `Point dpiScale()` |
-| [focused](#api-42) | `bool focused()` |
-| [time](#api-43) | `float64 time()` |
-| [beginClip](#api-44) | `bool beginClip(Rect bounds)` |
-| [enable](#api-45) | `bool enable(bool value)` |
-| [lock](#api-46) | `bool lock(bool value)` |
-| [setAlpha](#api-47) | `bool setAlpha(float64 value)` |
-| [setState](#api-48) | `bool setState(int64 value)` |
-| [enableTooltips](#api-49) | `bool enableTooltips(bool value)` |
-| [resetStyle](#api-50) | `bool resetStyle()` |
-| [setFontSize](#api-51) | `bool setFontSize(int64 value)` |
-| [setTooltip](#api-52) | `bool setTooltip(String text)` |
-| [rgba](#api-53) | `uint32 rgba(int64 red, int64 green, int64 blue, int64 alpha)` |
-| [pollEvent](#api-54) | `Event pollEvent()` |
-| [Widget::isValid](#api-55) | `bool isValid()` |
-| [Widget::id](#api-56) | `int64 id()` |
-| [Widget::clearCallbacks](#api-57) | `void clearCallbacks()` |
-| [Widget::close](#api-58) | `void close()` |
-| [Widget::onEvent](#api-59) | `void onEvent(void fn(Event) callback)` |
-| [Widget::onClick](#api-60) | `void onClick(void fn(Event) callback)` |
-| [Widget::onChange](#api-61) | `void onChange(void fn(Event) callback)` |
-| [Widget::onSubmit](#api-62) | `void onSubmit(void fn(Event) callback)` |
-| [Widget::onClose](#api-63) | `void onClose(void fn(Event) callback)` |
-| [Widget::draw](#api-64) | `Event draw(Rect bounds)` |
-| [Widget::setText](#api-65) | `bool setText(String text)` |
-| [Widget::text](#api-66) | `String text()` |
-| [Widget::setLeftText](#api-67) | `bool setLeftText(String text)` |
-| [Widget::setRightText](#api-68) | `bool setRightText(String text)` |
-| [Widget::setMessage](#api-69) | `bool setMessage(String text)` |
-| [Widget::setButtons](#api-70) | `bool setButtons(String text)` |
-| [Widget::setItems](#api-71) | `bool setItems(List<String> items)` |
-| [Widget::setTextCapacity](#api-72) | `bool setTextCapacity(int64 capacity)` |
-| [Widget::setChecked](#api-73) | `bool setChecked(bool value)` |
-| [Widget::checked](#api-74) | `bool checked()` |
-| [Widget::setEditing](#api-75) | `bool setEditing(bool value)` |
-| [Widget::editing](#api-76) | `bool editing()` |
-| [Widget::setSecret](#api-77) | `bool setSecret(bool value)` |
-| [Widget::secret](#api-78) | `bool secret()` |
-| [Widget::setVisible](#api-79) | `bool setVisible(bool value)` |
-| [Widget::visible](#api-80) | `bool visible()` |
-| [Widget::setEnabled](#api-81) | `bool setEnabled(bool value)` |
-| [Widget::enabled](#api-82) | `bool enabled()` |
-| [Widget::setSelected](#api-83) | `bool setSelected(int64 value)` |
-| [Widget::selected](#api-84) | `int64 selected()` |
-| [Widget::setNumber](#api-85) | `bool setNumber(int64 value)` |
-| [Widget::number](#api-86) | `int64 number()` |
-| [Widget::result](#api-87) | `int64 result()` |
-| [Widget::setScrollIndex](#api-88) | `bool setScrollIndex(int64 value)` |
-| [Widget::scrollIndex](#api-89) | `int64 scrollIndex()` |
-| [Widget::focusIndex](#api-90) | `int64 focusIndex()` |
-| [Widget::setRange](#api-91) | `bool setRange(float64 minimum, float64 maximum)` |
-| [Widget::setValue](#api-92) | `bool setValue(float64 value)` |
-| [Widget::value](#api-93) | `float64 value()` |
-| [Widget::setColor](#api-94) | `bool setColor(uint32 rgba)` |
-| [Widget::color](#api-95) | `uint32 color()` |
-| [Widget::setHsv](#api-96) | `bool setHsv(float64 hue, float64 saturation, float64 brightness)` |
-| [Widget::hue](#api-97) | `float64 hue()` |
-| [Widget::saturation](#api-98) | `float64 saturation()` |
-| [Widget::brightness](#api-99) | `float64 brightness()` |
-| [Widget::setSpacing](#api-100) | `bool setSpacing(float64 spacing, int64 subdivisions)` |
-| [Widget::setContent](#api-101) | `bool setContent(Rect bounds)` |
-| [Widget::viewport](#api-102) | `Rect viewport()` |
-| [Widget::scrollOffset](#api-103) | `Point scrollOffset()` |
-| [Widget::setScrollOffset](#api-104) | `bool setScrollOffset(float64 x, float64 y)` |
-| [Widget::beginContent](#api-105) | `bool beginContent()` |
-| [createControl](#api-106) | `Widget createControl(int64 kind, String text)` |
-| [controlCount](#api-107) | `int64 controlCount()` |
+| [shouldClose](#api-0) | `fn shouldClose() -> bool` |
+| [beginFrame](#api-1) | `fn beginFrame() -> bool` |
+| [endFrame](#api-2) | `fn endFrame()` |
+| [close](#api-3) | `fn close()` |
+| [open](#api-4) | `fn open(int32 width, int32 height, String title) -> bool` |
+| [label](#api-5) | `fn label(int32 x, int32 y, int32 width, int32 height, String text)` |
+| [button](#api-6) | `fn button(int32 x, int32 y, int32 width, int32 height, String text) -> bool` |
+| [Event::isValid](#api-7) | `fn isValid() -> bool` |
+| [Event::kind](#api-8) | `fn kind() -> EventKind` |
+| [Event::changed](#api-9) | `fn changed() -> bool` |
+| [Event::clicked](#api-10) | `fn clicked() -> bool` |
+| [Event::submitted](#api-11) | `fn submitted() -> bool` |
+| [Event::editingChanged](#api-12) | `fn editingChanged() -> bool` |
+| [Event::closed](#api-13) | `fn closed() -> bool` |
+| [Event::selectionChanged](#api-14) | `fn selectionChanged() -> bool` |
+| [Event::scrolled](#api-15) | `fn scrolled() -> bool` |
+| [Event::hovered](#api-16) | `fn hovered() -> bool` |
+| [Event::focusChanged](#api-17) | `fn focusChanged() -> bool` |
+| [Rect::at](#api-18) | `static fn at(float64 x, float64 y, float64 width, float64 height) -> Rect` |
+| [Rect::contains](#api-19) | `fn contains(float64 x, float64 y) -> bool` |
+| [Rect::intersection](#api-20) | `fn intersection(Rect other) -> Rect` |
+| [Rect::isValid](#api-21) | `fn isValid() -> bool` |
+| [Point::at](#api-22) | `static fn at(float64 x, float64 y) -> Point` |
+| [requestClose](#api-23) | `fn requestClose()` |
+| [setBackground](#api-24) | `fn setBackground(uint32 rgba)` |
+| [endClip](#api-25) | `fn endClip()` |
+| [setStyle](#api-26) | `fn setStyle(int32 control, int32 property, int32 value) -> bool` |
+| [getStyle](#api-27) | `fn getStyle(int32 control, int32 property) -> int32` |
+| [loadFont](#api-28) | `fn loadFont(String path, int32 size, String glyphs) -> bool` |
+| [openWindow](#api-29) | `fn openWindow(int64 width, int64 height, String title, int64 options) -> bool` |
+| [open](#api-30) | `fn open(int64 width, int64 height, String title) -> bool` |
+| [setTitle](#api-31) | `fn setTitle(String text) -> bool` |
+| [setTargetFps](#api-32) | `fn setTargetFps(int64 fps) -> bool` |
+| [setExitKey](#api-33) | `fn setExitKey(int64 key) -> bool` |
+| [setMinSize](#api-34) | `fn setMinSize(int64 width, int64 height) -> bool` |
+| [setOpacity](#api-35) | `fn setOpacity(float64 value) -> bool` |
+| [width](#api-36) | `fn width() -> int64` |
+| [height](#api-37) | `fn height() -> int64` |
+| [frameTime](#api-38) | `fn frameTime() -> float64` |
+| [mousePosition](#api-39) | `fn mousePosition() -> Point` |
+| [mouseWheel](#api-40) | `fn mouseWheel() -> Point` |
+| [dpiScale](#api-41) | `fn dpiScale() -> Point` |
+| [focused](#api-42) | `fn focused() -> bool` |
+| [time](#api-43) | `fn time() -> float64` |
+| [beginClip](#api-44) | `fn beginClip(Rect bounds) -> bool` |
+| [enable](#api-45) | `fn enable(bool value) -> bool` |
+| [lock](#api-46) | `fn lock(bool value) -> bool` |
+| [setAlpha](#api-47) | `fn setAlpha(float64 value) -> bool` |
+| [setState](#api-48) | `fn setState(int64 value) -> bool` |
+| [enableTooltips](#api-49) | `fn enableTooltips(bool value) -> bool` |
+| [resetStyle](#api-50) | `fn resetStyle() -> bool` |
+| [setFontSize](#api-51) | `fn setFontSize(int64 value) -> bool` |
+| [setTooltip](#api-52) | `fn setTooltip(String text) -> bool` |
+| [rgba](#api-53) | `fn rgba(int64 red, int64 green, int64 blue, int64 alpha) -> uint32` |
+| [pollEvent](#api-54) | `fn pollEvent() -> Event` |
+| [Widget::isValid](#api-55) | `fn isValid() -> bool` |
+| [Widget::id](#api-56) | `fn id() -> int64` |
+| [Widget::clearCallbacks](#api-57) | `fn clearCallbacks()` |
+| [Widget::close](#api-58) | `fn close()` |
+| [Widget::onEvent](#api-59) | `fn onEvent(void fn(Event) callback)` |
+| [Widget::onClick](#api-60) | `fn onClick(void fn(Event) callback)` |
+| [Widget::onChange](#api-61) | `fn onChange(void fn(Event) callback)` |
+| [Widget::onSubmit](#api-62) | `fn onSubmit(void fn(Event) callback)` |
+| [Widget::onClose](#api-63) | `fn onClose(void fn(Event) callback)` |
+| [Widget::draw](#api-64) | `fn draw(Rect bounds) -> Event` |
+| [Widget::setText](#api-65) | `fn setText(String text) -> bool` |
+| [Widget::text](#api-66) | `fn text() -> String` |
+| [Widget::setLeftText](#api-67) | `fn setLeftText(String text) -> bool` |
+| [Widget::setRightText](#api-68) | `fn setRightText(String text) -> bool` |
+| [Widget::setMessage](#api-69) | `fn setMessage(String text) -> bool` |
+| [Widget::setButtons](#api-70) | `fn setButtons(String text) -> bool` |
+| [Widget::setItems](#api-71) | `fn setItems(List<String> items) -> bool` |
+| [Widget::setTextCapacity](#api-72) | `fn setTextCapacity(int64 capacity) -> bool` |
+| [Widget::setChecked](#api-73) | `fn setChecked(bool value) -> bool` |
+| [Widget::checked](#api-74) | `fn checked() -> bool` |
+| [Widget::setEditing](#api-75) | `fn setEditing(bool value) -> bool` |
+| [Widget::editing](#api-76) | `fn editing() -> bool` |
+| [Widget::setSecret](#api-77) | `fn setSecret(bool value) -> bool` |
+| [Widget::secret](#api-78) | `fn secret() -> bool` |
+| [Widget::setVisible](#api-79) | `fn setVisible(bool value) -> bool` |
+| [Widget::visible](#api-80) | `fn visible() -> bool` |
+| [Widget::setEnabled](#api-81) | `fn setEnabled(bool value) -> bool` |
+| [Widget::enabled](#api-82) | `fn enabled() -> bool` |
+| [Widget::setSelected](#api-83) | `fn setSelected(int64 value) -> bool` |
+| [Widget::selected](#api-84) | `fn selected() -> int64` |
+| [Widget::setNumber](#api-85) | `fn setNumber(int64 value) -> bool` |
+| [Widget::number](#api-86) | `fn number() -> int64` |
+| [Widget::result](#api-87) | `fn result() -> int64` |
+| [Widget::setScrollIndex](#api-88) | `fn setScrollIndex(int64 value) -> bool` |
+| [Widget::scrollIndex](#api-89) | `fn scrollIndex() -> int64` |
+| [Widget::focusIndex](#api-90) | `fn focusIndex() -> int64` |
+| [Widget::setRange](#api-91) | `fn setRange(float64 minimum, float64 maximum) -> bool` |
+| [Widget::setValue](#api-92) | `fn setValue(float64 value) -> bool` |
+| [Widget::value](#api-93) | `fn value() -> float64` |
+| [Widget::setColor](#api-94) | `fn setColor(uint32 rgba) -> bool` |
+| [Widget::color](#api-95) | `fn color() -> uint32` |
+| [Widget::setHsv](#api-96) | `fn setHsv(float64 hue, float64 saturation, float64 brightness) -> bool` |
+| [Widget::hue](#api-97) | `fn hue() -> float64` |
+| [Widget::saturation](#api-98) | `fn saturation() -> float64` |
+| [Widget::brightness](#api-99) | `fn brightness() -> float64` |
+| [Widget::setSpacing](#api-100) | `fn setSpacing(float64 spacing, int64 subdivisions) -> bool` |
+| [Widget::setContent](#api-101) | `fn setContent(Rect bounds) -> bool` |
+| [Widget::viewport](#api-102) | `fn viewport() -> Rect` |
+| [Widget::scrollOffset](#api-103) | `fn scrollOffset() -> Point` |
+| [Widget::setScrollOffset](#api-104) | `fn setScrollOffset(float64 x, float64 y) -> bool` |
+| [Widget::beginContent](#api-105) | `fn beginContent() -> bool` |
+| [createControl](#api-106) | `fn createControl(int64 kind, String text) -> Widget` |
+| [controlCount](#api-107) | `fn controlCount() -> int64` |
 | [windowBox](#api-108) | `Widget windowBox(String text)` |
 | [groupBox](#api-109) | `Widget groupBox(String text)` |
 | [line](#api-110) | `Widget line(String text)` |
@@ -242,70 +242,70 @@ void main() {
 | [colorBarHue](#api-139) | `Widget colorBarHue(String text)` |
 | [colorPickerHsv](#api-140) | `Widget colorPickerHsv(String text)` |
 | [colorPanelHsv](#api-141) | `Widget colorPanelHsv(String text)` |
-| [controlName](#api-142) | `String controlName(int64 index)` |
-| [frameActive](#api-143) | `bool frameActive()` |
-| [inputEnabled](#api-144) | `bool inputEnabled()` |
-| [frameCount](#api-145) | `uint64 frameCount()` |
-| [clipBounds](#api-146) | `Rect clipBounds()` |
-| [drawPixel](#api-147) | `bool drawPixel(Point point, uint32 color)` |
-| [drawLine](#api-148) | `bool drawLine(Point start, Point end, float64 thickness, uint32 color)` |
-| [drawRectangle](#api-149) | `bool drawRectangle(Rect bounds, uint32 color, float64 thickness = 0, float64 roundness = 0)` |
-| [drawCircle](#api-150) | `bool drawCircle(Point center, float64 radius, uint32 color, float64 thickness = 0)` |
-| [drawEllipse](#api-151) | `bool drawEllipse(Point center, Point radius, uint32 color, bool outline = false)` |
-| [drawTriangle](#api-152) | `bool drawTriangle(Point a, Point b, Point c, uint32 color, bool outline = false)` |
-| [drawPolygon](#api-153) | `bool drawPolygon(Point center, int64 sides, float64 radius, float64 rotation, uint32 color, float64 thickness = 0)` |
-| [drawBezier](#api-154) | `bool drawBezier(Point start, Point first_control, Point second_control, Point end, float64 thickness, uint32 color)` |
-| [drawRing](#api-155) | `bool drawRing(Point center, float64 inner_radius, float64 outer_radius, float64 start_angle, float64 end_angle, uint32 color)` |
-| [drawText](#api-156) | `bool drawText(String text, Point position, float64 size, uint32 color, float64 spacing = 1)` |
-| [measureText](#api-157) | `Point measureText(String text, float64 size, float64 spacing = 1)` |
-| [Texture::isValid](#api-158) | `bool isValid()` |
-| [Texture::close](#api-159) | `void close()` |
-| [Texture::size](#api-160) | `Point size()` |
-| [Texture::draw](#api-161) | `bool draw(Rect destination, uint32 tint = (uint32)4294967295)` |
-| [Texture::drawRegion](#api-162) | `bool drawRegion(Rect source, Rect destination, Point origin, float64 rotation, uint32 tint = (uint32)4294967295)` |
-| [loadTexture](#api-163) | `Texture loadTexture(String path)` |
-| [customEvent](#api-164) | `Event customEvent(String name, String text = "", int64 code = 0, float64 value = 0)` |
-| [EventBus::on](#api-165) | `int64 on(String name, void fn(Event) callback)` |
-| [EventBus::once](#api-166) | `int64 once(String name, void fn(Event) callback)` |
-| [EventBus::off](#api-167) | `bool off(int64 id)` |
-| [EventBus::clear](#api-168) | `void clear()` |
-| [EventBus::emit](#api-169) | `int64 emit(Event event)` |
-| [EventBus::post](#api-170) | `bool post(Event event)` |
-| [EventBus::pending](#api-171) | `int64 pending()` |
-| [EventBus::pump](#api-172) | `int64 pump(int64 maximum = 256)` |
-| [CustomWidget::isValid](#api-173) | `bool isValid()` |
-| [CustomWidget::id](#api-174) | `int64 id()` |
-| [CustomWidget::onDraw](#api-175) | `void onDraw(void fn(Rect) callback)` |
-| [CustomWidget::onEvent](#api-176) | `void onEvent(void fn(Event) callback)` |
-| [CustomWidget::on](#api-177) | `int64 on(String name, void fn(Event) callback)` |
-| [CustomWidget::once](#api-178) | `int64 once(String name, void fn(Event) callback)` |
-| [CustomWidget::off](#api-179) | `bool off(int64 id)` |
-| [CustomWidget::clearCallbacks](#api-180) | `void clearCallbacks()` |
-| [CustomWidget::close](#api-181) | `void close()` |
-| [CustomWidget::focus](#api-182) | `bool focus()` |
-| [CustomWidget::blur](#api-183) | `void blur()` |
-| [CustomWidget::hasFocus](#api-184) | `bool hasFocus()` |
-| [CustomWidget::setVisible](#api-185) | `bool setVisible(bool visible)` |
-| [CustomWidget::setEnabled](#api-186) | `bool setEnabled(bool enabled)` |
-| [CustomWidget::visible](#api-187) | `bool visible()` |
-| [CustomWidget::enabled](#api-188) | `bool enabled()` |
-| [CustomWidget::setText](#api-189) | `bool setText(String text)` |
-| [CustomWidget::text](#api-190) | `String text()` |
-| [CustomWidget::setRange](#api-191) | `bool setRange(float64 minimum, float64 maximum)` |
-| [CustomWidget::setValue](#api-192) | `bool setValue(float64 value)` |
-| [CustomWidget::value](#api-193) | `float64 value()` |
-| [CustomWidget::setNumber](#api-194) | `bool setNumber(int64 value)` |
-| [CustomWidget::number](#api-195) | `int64 number()` |
-| [CustomWidget::setChecked](#api-196) | `bool setChecked(bool value)` |
-| [CustomWidget::checked](#api-197) | `bool checked()` |
-| [CustomWidget::bounds](#api-198) | `Rect bounds()` |
-| [CustomWidget::setClipping](#api-199) | `void setClipping(bool enabled)` |
-| [CustomWidget::draw](#api-200) | `bool draw(Rect bounds)` |
-| [CustomWidget::handle](#api-201) | `bool handle(Event event)` |
-| [CustomWidget::emit](#api-202) | `bool emit(Event event)` |
-| [customWidget](#api-203) | `CustomWidget customWidget()` |
-| [run](#api-204) | `void run(void fn() draw, void fn(Event) onEvent)` |
-| [run](#api-205) | `void run(void fn() draw)` |
+| [controlName](#api-142) | `fn controlName(int64 index) -> String` |
+| [frameActive](#api-143) | `fn frameActive() -> bool` |
+| [inputEnabled](#api-144) | `fn inputEnabled() -> bool` |
+| [frameCount](#api-145) | `fn frameCount() -> uint64` |
+| [clipBounds](#api-146) | `fn clipBounds() -> Rect` |
+| [drawPixel](#api-147) | `fn drawPixel(Point point, uint32 color) -> bool` |
+| [drawLine](#api-148) | `fn drawLine(Point start, Point end, float64 thickness, uint32 color) -> bool` |
+| [drawRectangle](#api-149) | `fn drawRectangle(Rect bounds, uint32 color, float64 thickness = 0, float64 roundness = 0) -> bool` |
+| [drawCircle](#api-150) | `fn drawCircle(Point center, float64 radius, uint32 color, float64 thickness = 0) -> bool` |
+| [drawEllipse](#api-151) | `fn drawEllipse(Point center, Point radius, uint32 color, bool outline = false) -> bool` |
+| [drawTriangle](#api-152) | `fn drawTriangle(Point a, Point b, Point c, uint32 color, bool outline = false) -> bool` |
+| [drawPolygon](#api-153) | `fn drawPolygon(Point center, int64 sides, float64 radius, float64 rotation, uint32 color, float64 thickness = 0) -> bool` |
+| [drawBezier](#api-154) | `fn drawBezier(Point start, Point first_control, Point second_control, Point end, float64 thickness, uint32 color) -> bool` |
+| [drawRing](#api-155) | `fn drawRing(Point center, float64 inner_radius, float64 outer_radius, float64 start_angle, float64 end_angle, uint32 color) -> bool` |
+| [drawText](#api-156) | `fn drawText(String text, Point position, float64 size, uint32 color, float64 spacing = 1) -> bool` |
+| [measureText](#api-157) | `fn measureText(String text, float64 size, float64 spacing = 1) -> Point` |
+| [Texture::isValid](#api-158) | `fn isValid() -> bool` |
+| [Texture::close](#api-159) | `fn close()` |
+| [Texture::size](#api-160) | `fn size() -> Point` |
+| [Texture::draw](#api-161) | `fn draw(Rect destination, uint32 tint = (uint32)4294967295) -> bool` |
+| [Texture::drawRegion](#api-162) | `fn drawRegion(Rect source, Rect destination, Point origin, float64 rotation, uint32 tint = (uint32)4294967295) -> bool` |
+| [loadTexture](#api-163) | `fn loadTexture(String path) -> Texture` |
+| [customEvent](#api-164) | `fn customEvent(String name, String text = "", int64 code = 0, float64 value = 0) -> Event` |
+| [EventBus::on](#api-165) | `fn on(String name, void fn(Event) callback) -> int64` |
+| [EventBus::once](#api-166) | `fn once(String name, void fn(Event) callback) -> int64` |
+| [EventBus::off](#api-167) | `fn off(int64 id) -> bool` |
+| [EventBus::clear](#api-168) | `fn clear()` |
+| [EventBus::emit](#api-169) | `fn emit(Event event) -> int64` |
+| [EventBus::post](#api-170) | `fn post(Event event) -> bool` |
+| [EventBus::pending](#api-171) | `fn pending() -> int64` |
+| [EventBus::pump](#api-172) | `fn pump(int64 maximum = 256) -> int64` |
+| [CustomWidget::isValid](#api-173) | `fn isValid() -> bool` |
+| [CustomWidget::id](#api-174) | `fn id() -> int64` |
+| [CustomWidget::onDraw](#api-175) | `fn onDraw(void fn(Rect) callback)` |
+| [CustomWidget::onEvent](#api-176) | `fn onEvent(void fn(Event) callback)` |
+| [CustomWidget::on](#api-177) | `fn on(String name, void fn(Event) callback) -> int64` |
+| [CustomWidget::once](#api-178) | `fn once(String name, void fn(Event) callback) -> int64` |
+| [CustomWidget::off](#api-179) | `fn off(int64 id) -> bool` |
+| [CustomWidget::clearCallbacks](#api-180) | `fn clearCallbacks()` |
+| [CustomWidget::close](#api-181) | `fn close()` |
+| [CustomWidget::focus](#api-182) | `fn focus() -> bool` |
+| [CustomWidget::blur](#api-183) | `fn blur()` |
+| [CustomWidget::hasFocus](#api-184) | `fn hasFocus() -> bool` |
+| [CustomWidget::setVisible](#api-185) | `fn setVisible(bool visible) -> bool` |
+| [CustomWidget::setEnabled](#api-186) | `fn setEnabled(bool enabled) -> bool` |
+| [CustomWidget::visible](#api-187) | `fn visible() -> bool` |
+| [CustomWidget::enabled](#api-188) | `fn enabled() -> bool` |
+| [CustomWidget::setText](#api-189) | `fn setText(String text) -> bool` |
+| [CustomWidget::text](#api-190) | `fn text() -> String` |
+| [CustomWidget::setRange](#api-191) | `fn setRange(float64 minimum, float64 maximum) -> bool` |
+| [CustomWidget::setValue](#api-192) | `fn setValue(float64 value) -> bool` |
+| [CustomWidget::value](#api-193) | `fn value() -> float64` |
+| [CustomWidget::setNumber](#api-194) | `fn setNumber(int64 value) -> bool` |
+| [CustomWidget::number](#api-195) | `fn number() -> int64` |
+| [CustomWidget::setChecked](#api-196) | `fn setChecked(bool value) -> bool` |
+| [CustomWidget::checked](#api-197) | `fn checked() -> bool` |
+| [CustomWidget::bounds](#api-198) | `fn bounds() -> Rect` |
+| [CustomWidget::setClipping](#api-199) | `fn setClipping(bool enabled)` |
+| [CustomWidget::draw](#api-200) | `fn draw(Rect bounds) -> bool` |
+| [CustomWidget::handle](#api-201) | `fn handle(Event event) -> bool` |
+| [CustomWidget::emit](#api-202) | `fn emit(Event event) -> bool` |
+| [customWidget](#api-203) | `fn customWidget() -> CustomWidget` |
+| [run](#api-204) | `fn run(void fn() draw, void fn(Event) onEvent)` |
+| [run](#api-205) | `fn run(void fn() draw)` |
 
 <a id="api-0"></a>
 
@@ -314,7 +314,7 @@ void main() {
 **声明**
 
 ```lepus
-bool shouldClose();
+fn shouldClose() -> bool;
 ```
 
 **行为**
@@ -350,7 +350,7 @@ shouldClose();
 **声明**
 
 ```lepus
-bool beginFrame();
+fn beginFrame() -> bool;
 ```
 
 **行为**
@@ -386,7 +386,7 @@ beginFrame();
 **声明**
 
 ```lepus
-void endFrame();
+fn endFrame();
 ```
 
 **行为**
@@ -422,7 +422,7 @@ endFrame();
 **声明**
 
 ```lepus
-void close();
+fn close();
 ```
 
 **行为**
@@ -458,7 +458,7 @@ close();
 **声明**
 
 ```lepus
-bool open(int32 width, int32 height, String title);
+fn open(int32 width, int32 height, String title) -> bool;
 ```
 
 **行为**
@@ -500,7 +500,7 @@ open(width, height, title);
 **声明**
 
 ```lepus
-void label(int32 x, int32 y, int32 width, int32 height, String text);
+fn label(int32 x, int32 y, int32 width, int32 height, String text);
 ```
 
 **行为**
@@ -542,7 +542,7 @@ label(x, y, width, height, text);
 **声明**
 
 ```lepus
-bool button(int32 x, int32 y, int32 width, int32 height, String text);
+fn button(int32 x, int32 y, int32 width, int32 height, String text) -> bool;
 ```
 
 **行为**
@@ -584,7 +584,7 @@ button(x, y, width, height, text);
 **声明**
 
 ```lepus
-bool isValid();
+fn isValid() -> bool;
 ```
 
 **行为**
@@ -620,7 +620,7 @@ obj.isValid();
 **声明**
 
 ```lepus
-EventKind kind();
+fn kind() -> EventKind;
 ```
 
 **行为**
@@ -656,7 +656,7 @@ obj.kind();
 **声明**
 
 ```lepus
-bool changed();
+fn changed() -> bool;
 ```
 
 **行为**
@@ -692,7 +692,7 @@ obj.changed();
 **声明**
 
 ```lepus
-bool clicked();
+fn clicked() -> bool;
 ```
 
 **行为**
@@ -728,7 +728,7 @@ obj.clicked();
 **声明**
 
 ```lepus
-bool submitted();
+fn submitted() -> bool;
 ```
 
 **行为**
@@ -764,7 +764,7 @@ obj.submitted();
 **声明**
 
 ```lepus
-bool editingChanged();
+fn editingChanged() -> bool;
 ```
 
 **行为**
@@ -800,7 +800,7 @@ obj.editingChanged();
 **声明**
 
 ```lepus
-bool closed();
+fn closed() -> bool;
 ```
 
 **行为**
@@ -836,7 +836,7 @@ obj.closed();
 **声明**
 
 ```lepus
-bool selectionChanged();
+fn selectionChanged() -> bool;
 ```
 
 **行为**
@@ -872,7 +872,7 @@ obj.selectionChanged();
 **声明**
 
 ```lepus
-bool scrolled();
+fn scrolled() -> bool;
 ```
 
 **行为**
@@ -908,7 +908,7 @@ obj.scrolled();
 **声明**
 
 ```lepus
-bool hovered();
+fn hovered() -> bool;
 ```
 
 **行为**
@@ -944,7 +944,7 @@ obj.hovered();
 **声明**
 
 ```lepus
-bool focusChanged();
+fn focusChanged() -> bool;
 ```
 
 **行为**
@@ -980,7 +980,7 @@ obj.focusChanged();
 **声明**
 
 ```lepus
-static Rect at(float64 x, float64 y, float64 width, float64 height);
+static fn at(float64 x, float64 y, float64 width, float64 height) -> Rect;
 ```
 
 **行为**
@@ -1021,7 +1021,7 @@ Rect::at(x, y, width, height);
 **声明**
 
 ```lepus
-bool contains(float64 x, float64 y);
+fn contains(float64 x, float64 y) -> bool;
 ```
 
 **行为**
@@ -1060,7 +1060,7 @@ obj.contains(x, y);
 **声明**
 
 ```lepus
-Rect intersection(Rect other);
+fn intersection(Rect other) -> Rect;
 ```
 
 **行为**
@@ -1098,7 +1098,7 @@ obj.intersection(other);
 **声明**
 
 ```lepus
-bool isValid();
+fn isValid() -> bool;
 ```
 
 **行为**
@@ -1134,7 +1134,7 @@ obj.isValid();
 **声明**
 
 ```lepus
-static Point at(float64 x, float64 y);
+static fn at(float64 x, float64 y) -> Point;
 ```
 
 **行为**
@@ -1173,7 +1173,7 @@ Point::at(x, y);
 **声明**
 
 ```lepus
-void requestClose();
+fn requestClose();
 ```
 
 **行为**
@@ -1209,7 +1209,7 @@ requestClose();
 **声明**
 
 ```lepus
-void setBackground(uint32 rgba);
+fn setBackground(uint32 rgba);
 ```
 
 **行为**
@@ -1247,7 +1247,7 @@ setBackground(rgba);
 **声明**
 
 ```lepus
-void endClip();
+fn endClip();
 ```
 
 **行为**
@@ -1283,7 +1283,7 @@ endClip();
 **声明**
 
 ```lepus
-bool setStyle(int32 control, int32 property, int32 value);
+fn setStyle(int32 control, int32 property, int32 value) -> bool;
 ```
 
 **行为**
@@ -1323,7 +1323,7 @@ setStyle(control, property, value);
 **声明**
 
 ```lepus
-int32 getStyle(int32 control, int32 property);
+fn getStyle(int32 control, int32 property) -> int32;
 ```
 
 **行为**
@@ -1362,7 +1362,7 @@ getStyle(control, property);
 **声明**
 
 ```lepus
-bool loadFont(String path, int32 size, String glyphs);
+fn loadFont(String path, int32 size, String glyphs) -> bool;
 ```
 
 **行为**
@@ -1402,7 +1402,7 @@ loadFont(path, size, glyphs);
 **声明**
 
 ```lepus
-bool openWindow(int64 width, int64 height, String title, int64 options);
+fn openWindow(int64 width, int64 height, String title, int64 options) -> bool;
 ```
 
 **行为**
@@ -1445,7 +1445,7 @@ openWindow(width, height, title, options);
 **声明**
 
 ```lepus
-bool open(int64 width, int64 height, String title);
+fn open(int64 width, int64 height, String title) -> bool;
 ```
 
 **行为**
@@ -1485,7 +1485,7 @@ open(width, height, title);
 **声明**
 
 ```lepus
-bool setTitle(String text);
+fn setTitle(String text) -> bool;
 ```
 
 **行为**
@@ -1523,7 +1523,7 @@ setTitle(text);
 **声明**
 
 ```lepus
-bool setTargetFps(int64 fps);
+fn setTargetFps(int64 fps) -> bool;
 ```
 
 **行为**
@@ -1561,7 +1561,7 @@ setTargetFps(fps);
 **声明**
 
 ```lepus
-bool setExitKey(int64 key);
+fn setExitKey(int64 key) -> bool;
 ```
 
 **行为**
@@ -1599,7 +1599,7 @@ setExitKey(key);
 **声明**
 
 ```lepus
-bool setMinSize(int64 width, int64 height);
+fn setMinSize(int64 width, int64 height) -> bool;
 ```
 
 **行为**
@@ -1638,7 +1638,7 @@ setMinSize(width, height);
 **声明**
 
 ```lepus
-bool setOpacity(float64 value);
+fn setOpacity(float64 value) -> bool;
 ```
 
 **行为**
@@ -1676,7 +1676,7 @@ setOpacity(value);
 **声明**
 
 ```lepus
-int64 width();
+fn width() -> int64;
 ```
 
 **行为**
@@ -1712,7 +1712,7 @@ width();
 **声明**
 
 ```lepus
-int64 height();
+fn height() -> int64;
 ```
 
 **行为**
@@ -1748,7 +1748,7 @@ height();
 **声明**
 
 ```lepus
-float64 frameTime();
+fn frameTime() -> float64;
 ```
 
 **行为**
@@ -1784,7 +1784,7 @@ frameTime();
 **声明**
 
 ```lepus
-Point mousePosition();
+fn mousePosition() -> Point;
 ```
 
 **行为**
@@ -1820,7 +1820,7 @@ mousePosition();
 **声明**
 
 ```lepus
-Point mouseWheel();
+fn mouseWheel() -> Point;
 ```
 
 **行为**
@@ -1856,7 +1856,7 @@ mouseWheel();
 **声明**
 
 ```lepus
-Point dpiScale();
+fn dpiScale() -> Point;
 ```
 
 **行为**
@@ -1892,7 +1892,7 @@ dpiScale();
 **声明**
 
 ```lepus
-bool focused();
+fn focused() -> bool;
 ```
 
 **行为**
@@ -1928,7 +1928,7 @@ focused();
 **声明**
 
 ```lepus
-float64 time();
+fn time() -> float64;
 ```
 
 **行为**
@@ -1964,7 +1964,7 @@ time();
 **声明**
 
 ```lepus
-bool beginClip(Rect bounds);
+fn beginClip(Rect bounds) -> bool;
 ```
 
 **行为**
@@ -2002,7 +2002,7 @@ beginClip(bounds);
 **声明**
 
 ```lepus
-bool enable(bool value);
+fn enable(bool value) -> bool;
 ```
 
 **行为**
@@ -2040,7 +2040,7 @@ enable(value);
 **声明**
 
 ```lepus
-bool lock(bool value);
+fn lock(bool value) -> bool;
 ```
 
 **行为**
@@ -2078,7 +2078,7 @@ lock(value);
 **声明**
 
 ```lepus
-bool setAlpha(float64 value);
+fn setAlpha(float64 value) -> bool;
 ```
 
 **行为**
@@ -2116,7 +2116,7 @@ setAlpha(value);
 **声明**
 
 ```lepus
-bool setState(int64 value);
+fn setState(int64 value) -> bool;
 ```
 
 **行为**
@@ -2154,7 +2154,7 @@ setState(value);
 **声明**
 
 ```lepus
-bool enableTooltips(bool value);
+fn enableTooltips(bool value) -> bool;
 ```
 
 **行为**
@@ -2192,7 +2192,7 @@ enableTooltips(value);
 **声明**
 
 ```lepus
-bool resetStyle();
+fn resetStyle() -> bool;
 ```
 
 **行为**
@@ -2228,7 +2228,7 @@ resetStyle();
 **声明**
 
 ```lepus
-bool setFontSize(int64 value);
+fn setFontSize(int64 value) -> bool;
 ```
 
 **行为**
@@ -2266,7 +2266,7 @@ setFontSize(value);
 **声明**
 
 ```lepus
-bool setTooltip(String text);
+fn setTooltip(String text) -> bool;
 ```
 
 **行为**
@@ -2304,7 +2304,7 @@ setTooltip(text);
 **声明**
 
 ```lepus
-uint32 rgba(int64 red, int64 green, int64 blue, int64 alpha);
+fn rgba(int64 red, int64 green, int64 blue, int64 alpha) -> uint32;
 ```
 
 **行为**
@@ -2348,7 +2348,7 @@ rgba(red, green, blue, alpha);
 **声明**
 
 ```lepus
-Event pollEvent();
+fn pollEvent() -> Event;
 ```
 
 **行为**
@@ -2386,7 +2386,7 @@ pollEvent();
 **声明**
 
 ```lepus
-bool isValid();
+fn isValid() -> bool;
 ```
 
 **行为**
@@ -2422,7 +2422,7 @@ obj.isValid();
 **声明**
 
 ```lepus
-int64 id();
+fn id() -> int64;
 ```
 
 **行为**
@@ -2458,7 +2458,7 @@ obj.id();
 **声明**
 
 ```lepus
-void clearCallbacks();
+fn clearCallbacks();
 ```
 
 **行为**
@@ -2494,7 +2494,7 @@ obj.clearCallbacks();
 **声明**
 
 ```lepus
-void close();
+fn close();
 ```
 
 **行为**
@@ -2530,7 +2530,7 @@ obj.close();
 **声明**
 
 ```lepus
-void onEvent(void fn(Event) callback);
+fn onEvent(void fn(Event) callback);
 ```
 
 **行为**
@@ -2568,7 +2568,7 @@ obj.onEvent(callback);
 **声明**
 
 ```lepus
-void onClick(void fn(Event) callback);
+fn onClick(void fn(Event) callback);
 ```
 
 **行为**
@@ -2606,7 +2606,7 @@ obj.onClick(callback);
 **声明**
 
 ```lepus
-void onChange(void fn(Event) callback);
+fn onChange(void fn(Event) callback);
 ```
 
 **行为**
@@ -2644,7 +2644,7 @@ obj.onChange(callback);
 **声明**
 
 ```lepus
-void onSubmit(void fn(Event) callback);
+fn onSubmit(void fn(Event) callback);
 ```
 
 **行为**
@@ -2682,7 +2682,7 @@ obj.onSubmit(callback);
 **声明**
 
 ```lepus
-void onClose(void fn(Event) callback);
+fn onClose(void fn(Event) callback);
 ```
 
 **行为**
@@ -2720,7 +2720,7 @@ obj.onClose(callback);
 **声明**
 
 ```lepus
-Event draw(Rect bounds);
+fn draw(Rect bounds) -> Event;
 ```
 
 **行为**
@@ -2760,7 +2760,7 @@ obj.draw(bounds);
 **声明**
 
 ```lepus
-bool setText(String text);
+fn setText(String text) -> bool;
 ```
 
 **行为**
@@ -2798,7 +2798,7 @@ obj.setText(text);
 **声明**
 
 ```lepus
-String text();
+fn text() -> String;
 ```
 
 **行为**
@@ -2834,7 +2834,7 @@ obj.text();
 **声明**
 
 ```lepus
-bool setLeftText(String text);
+fn setLeftText(String text) -> bool;
 ```
 
 **行为**
@@ -2872,7 +2872,7 @@ obj.setLeftText(text);
 **声明**
 
 ```lepus
-bool setRightText(String text);
+fn setRightText(String text) -> bool;
 ```
 
 **行为**
@@ -2910,7 +2910,7 @@ obj.setRightText(text);
 **声明**
 
 ```lepus
-bool setMessage(String text);
+fn setMessage(String text) -> bool;
 ```
 
 **行为**
@@ -2948,7 +2948,7 @@ obj.setMessage(text);
 **声明**
 
 ```lepus
-bool setButtons(String text);
+fn setButtons(String text) -> bool;
 ```
 
 **行为**
@@ -2986,7 +2986,7 @@ obj.setButtons(text);
 **声明**
 
 ```lepus
-bool setItems(List<String> items);
+fn setItems(List<String> items) -> bool;
 ```
 
 **行为**
@@ -3026,7 +3026,7 @@ obj.setItems(items);
 **声明**
 
 ```lepus
-bool setTextCapacity(int64 capacity);
+fn setTextCapacity(int64 capacity) -> bool;
 ```
 
 **行为**
@@ -3064,7 +3064,7 @@ obj.setTextCapacity(capacity);
 **声明**
 
 ```lepus
-bool setChecked(bool value);
+fn setChecked(bool value) -> bool;
 ```
 
 **行为**
@@ -3102,7 +3102,7 @@ obj.setChecked(value);
 **声明**
 
 ```lepus
-bool checked();
+fn checked() -> bool;
 ```
 
 **行为**
@@ -3138,7 +3138,7 @@ obj.checked();
 **声明**
 
 ```lepus
-bool setEditing(bool value);
+fn setEditing(bool value) -> bool;
 ```
 
 **行为**
@@ -3176,7 +3176,7 @@ obj.setEditing(value);
 **声明**
 
 ```lepus
-bool editing();
+fn editing() -> bool;
 ```
 
 **行为**
@@ -3212,7 +3212,7 @@ obj.editing();
 **声明**
 
 ```lepus
-bool setSecret(bool value);
+fn setSecret(bool value) -> bool;
 ```
 
 **行为**
@@ -3250,7 +3250,7 @@ obj.setSecret(value);
 **声明**
 
 ```lepus
-bool secret();
+fn secret() -> bool;
 ```
 
 **行为**
@@ -3286,7 +3286,7 @@ obj.secret();
 **声明**
 
 ```lepus
-bool setVisible(bool value);
+fn setVisible(bool value) -> bool;
 ```
 
 **行为**
@@ -3324,7 +3324,7 @@ obj.setVisible(value);
 **声明**
 
 ```lepus
-bool visible();
+fn visible() -> bool;
 ```
 
 **行为**
@@ -3360,7 +3360,7 @@ obj.visible();
 **声明**
 
 ```lepus
-bool setEnabled(bool value);
+fn setEnabled(bool value) -> bool;
 ```
 
 **行为**
@@ -3398,7 +3398,7 @@ obj.setEnabled(value);
 **声明**
 
 ```lepus
-bool enabled();
+fn enabled() -> bool;
 ```
 
 **行为**
@@ -3434,7 +3434,7 @@ obj.enabled();
 **声明**
 
 ```lepus
-bool setSelected(int64 value);
+fn setSelected(int64 value) -> bool;
 ```
 
 **行为**
@@ -3472,7 +3472,7 @@ obj.setSelected(value);
 **声明**
 
 ```lepus
-int64 selected();
+fn selected() -> int64;
 ```
 
 **行为**
@@ -3508,7 +3508,7 @@ obj.selected();
 **声明**
 
 ```lepus
-bool setNumber(int64 value);
+fn setNumber(int64 value) -> bool;
 ```
 
 **行为**
@@ -3546,7 +3546,7 @@ obj.setNumber(value);
 **声明**
 
 ```lepus
-int64 number();
+fn number() -> int64;
 ```
 
 **行为**
@@ -3582,7 +3582,7 @@ obj.number();
 **声明**
 
 ```lepus
-int64 result();
+fn result() -> int64;
 ```
 
 **行为**
@@ -3618,7 +3618,7 @@ obj.result();
 **声明**
 
 ```lepus
-bool setScrollIndex(int64 value);
+fn setScrollIndex(int64 value) -> bool;
 ```
 
 **行为**
@@ -3656,7 +3656,7 @@ obj.setScrollIndex(value);
 **声明**
 
 ```lepus
-int64 scrollIndex();
+fn scrollIndex() -> int64;
 ```
 
 **行为**
@@ -3692,7 +3692,7 @@ obj.scrollIndex();
 **声明**
 
 ```lepus
-int64 focusIndex();
+fn focusIndex() -> int64;
 ```
 
 **行为**
@@ -3728,7 +3728,7 @@ obj.focusIndex();
 **声明**
 
 ```lepus
-bool setRange(float64 minimum, float64 maximum);
+fn setRange(float64 minimum, float64 maximum) -> bool;
 ```
 
 **行为**
@@ -3767,7 +3767,7 @@ obj.setRange(minimum, maximum);
 **声明**
 
 ```lepus
-bool setValue(float64 value);
+fn setValue(float64 value) -> bool;
 ```
 
 **行为**
@@ -3805,7 +3805,7 @@ obj.setValue(value);
 **声明**
 
 ```lepus
-float64 value();
+fn value() -> float64;
 ```
 
 **行为**
@@ -3841,7 +3841,7 @@ obj.value();
 **声明**
 
 ```lepus
-bool setColor(uint32 rgba);
+fn setColor(uint32 rgba) -> bool;
 ```
 
 **行为**
@@ -3879,7 +3879,7 @@ obj.setColor(rgba);
 **声明**
 
 ```lepus
-uint32 color();
+fn color() -> uint32;
 ```
 
 **行为**
@@ -3915,7 +3915,7 @@ obj.color();
 **声明**
 
 ```lepus
-bool setHsv(float64 hue, float64 saturation, float64 brightness);
+fn setHsv(float64 hue, float64 saturation, float64 brightness) -> bool;
 ```
 
 **行为**
@@ -3955,7 +3955,7 @@ obj.setHsv(hue, saturation, brightness);
 **声明**
 
 ```lepus
-float64 hue();
+fn hue() -> float64;
 ```
 
 **行为**
@@ -3991,7 +3991,7 @@ obj.hue();
 **声明**
 
 ```lepus
-float64 saturation();
+fn saturation() -> float64;
 ```
 
 **行为**
@@ -4027,7 +4027,7 @@ obj.saturation();
 **声明**
 
 ```lepus
-float64 brightness();
+fn brightness() -> float64;
 ```
 
 **行为**
@@ -4063,7 +4063,7 @@ obj.brightness();
 **声明**
 
 ```lepus
-bool setSpacing(float64 spacing, int64 subdivisions);
+fn setSpacing(float64 spacing, int64 subdivisions) -> bool;
 ```
 
 **行为**
@@ -4102,7 +4102,7 @@ obj.setSpacing(spacing, subdivisions);
 **声明**
 
 ```lepus
-bool setContent(Rect bounds);
+fn setContent(Rect bounds) -> bool;
 ```
 
 **行为**
@@ -4140,7 +4140,7 @@ obj.setContent(bounds);
 **声明**
 
 ```lepus
-Rect viewport();
+fn viewport() -> Rect;
 ```
 
 **行为**
@@ -4176,7 +4176,7 @@ obj.viewport();
 **声明**
 
 ```lepus
-Point scrollOffset();
+fn scrollOffset() -> Point;
 ```
 
 **行为**
@@ -4212,7 +4212,7 @@ obj.scrollOffset();
 **声明**
 
 ```lepus
-bool setScrollOffset(float64 x, float64 y);
+fn setScrollOffset(float64 x, float64 y) -> bool;
 ```
 
 **行为**
@@ -4251,7 +4251,7 @@ obj.setScrollOffset(x, y);
 **声明**
 
 ```lepus
-bool beginContent();
+fn beginContent() -> bool;
 ```
 
 **行为**
@@ -4287,7 +4287,7 @@ obj.beginContent();
 **声明**
 
 ```lepus
-Widget createControl(int64 kind, String text);
+fn createControl(int64 kind, String text) -> Widget;
 ```
 
 **行为**
@@ -4328,7 +4328,7 @@ createControl(kind, text);
 **声明**
 
 ```lepus
-int64 controlCount();
+fn controlCount() -> int64;
 ```
 
 **行为**
@@ -5724,7 +5724,7 @@ colorPanelHsv(text);
 **声明**
 
 ```lepus
-String controlName(int64 index);
+fn controlName(int64 index) -> String;
 ```
 
 **行为**
@@ -5764,7 +5764,7 @@ controlName(index);
 **声明**
 
 ```lepus
-bool frameActive();
+fn frameActive() -> bool;
 ```
 
 **行为**
@@ -5800,7 +5800,7 @@ frameActive();
 **声明**
 
 ```lepus
-bool inputEnabled();
+fn inputEnabled() -> bool;
 ```
 
 **行为**
@@ -5836,7 +5836,7 @@ inputEnabled();
 **声明**
 
 ```lepus
-uint64 frameCount();
+fn frameCount() -> uint64;
 ```
 
 **行为**
@@ -5874,7 +5874,7 @@ frameCount();
 **声明**
 
 ```lepus
-Rect clipBounds();
+fn clipBounds() -> Rect;
 ```
 
 **行为**
@@ -5912,7 +5912,7 @@ clipBounds();
 **声明**
 
 ```lepus
-bool drawPixel(Point point, uint32 color);
+fn drawPixel(Point point, uint32 color) -> bool;
 ```
 
 **行为**
@@ -5953,7 +5953,7 @@ drawPixel(point, color);
 **声明**
 
 ```lepus
-bool drawLine(Point start, Point end, float64 thickness, uint32 color);
+fn drawLine(Point start, Point end, float64 thickness, uint32 color) -> bool;
 ```
 
 **行为**
@@ -5994,7 +5994,7 @@ drawLine(start, end, thickness, color);
 **声明**
 
 ```lepus
-bool drawRectangle(Rect bounds, uint32 color, float64 thickness = 0, float64 roundness = 0);
+fn drawRectangle(Rect bounds, uint32 color, float64 thickness = 0, float64 roundness = 0) -> bool;
 ```
 
 **行为**
@@ -6037,7 +6037,7 @@ drawRectangle(bounds, color, thickness, roundness);
 **声明**
 
 ```lepus
-bool drawCircle(Point center, float64 radius, uint32 color, float64 thickness = 0);
+fn drawCircle(Point center, float64 radius, uint32 color, float64 thickness = 0) -> bool;
 ```
 
 **行为**
@@ -6078,7 +6078,7 @@ drawCircle(center, radius, color, thickness);
 **声明**
 
 ```lepus
-bool drawEllipse(Point center, Point radius, uint32 color, bool outline = false);
+fn drawEllipse(Point center, Point radius, uint32 color, bool outline = false) -> bool;
 ```
 
 **行为**
@@ -6119,7 +6119,7 @@ drawEllipse(center, radius, color, outline);
 **声明**
 
 ```lepus
-bool drawTriangle(Point a, Point b, Point c, uint32 color, bool outline = false);
+fn drawTriangle(Point a, Point b, Point c, uint32 color, bool outline = false) -> bool;
 ```
 
 **行为**
@@ -6161,7 +6161,7 @@ drawTriangle(a, b, c, color, outline);
 **声明**
 
 ```lepus
-bool drawPolygon(Point center, int64 sides, float64 radius, float64 rotation, uint32 color, float64 thickness = 0);
+fn drawPolygon(Point center, int64 sides, float64 radius, float64 rotation, uint32 color, float64 thickness = 0) -> bool;
 ```
 
 **行为**
@@ -6204,7 +6204,7 @@ drawPolygon(center, sides, radius, rotation, color, thickness);
 **声明**
 
 ```lepus
-bool drawBezier(Point start, Point first_control, Point second_control, Point end, float64 thickness, uint32 color);
+fn drawBezier(Point start, Point first_control, Point second_control, Point end, float64 thickness, uint32 color) -> bool;
 ```
 
 **行为**
@@ -6247,7 +6247,7 @@ drawBezier(start, first_control, second_control, end, thickness, color);
 **声明**
 
 ```lepus
-bool drawRing(Point center, float64 inner_radius, float64 outer_radius, float64 start_angle, float64 end_angle, uint32 color);
+fn drawRing(Point center, float64 inner_radius, float64 outer_radius, float64 start_angle, float64 end_angle, uint32 color) -> bool;
 ```
 
 **行为**
@@ -6292,7 +6292,7 @@ drawRing(center, inner_radius, outer_radius, start_angle, end_angle, color);
 **声明**
 
 ```lepus
-bool drawText(String text, Point position, float64 size, uint32 color, float64 spacing = 1);
+fn drawText(String text, Point position, float64 size, uint32 color, float64 spacing = 1) -> bool;
 ```
 
 **行为**
@@ -6334,7 +6334,7 @@ drawText(text, position, size, color, spacing);
 **声明**
 
 ```lepus
-Point measureText(String text, float64 size, float64 spacing = 1);
+fn measureText(String text, float64 size, float64 spacing = 1) -> Point;
 ```
 
 **行为**
@@ -6374,7 +6374,7 @@ measureText(text, size, spacing);
 **声明**
 
 ```lepus
-bool isValid();
+fn isValid() -> bool;
 ```
 
 **行为**
@@ -6410,7 +6410,7 @@ obj.isValid();
 **声明**
 
 ```lepus
-void close();
+fn close();
 ```
 
 **行为**
@@ -6446,7 +6446,7 @@ obj.close();
 **声明**
 
 ```lepus
-Point size();
+fn size() -> Point;
 ```
 
 **行为**
@@ -6482,7 +6482,7 @@ obj.size();
 **声明**
 
 ```lepus
-bool draw(Rect destination, uint32 tint = (uint32)4294967295);
+fn draw(Rect destination, uint32 tint = (uint32)4294967295) -> bool;
 ```
 
 **行为**
@@ -6521,7 +6521,7 @@ obj.draw(destination, tint);
 **声明**
 
 ```lepus
-bool drawRegion(Rect source, Rect destination, Point origin, float64 rotation, uint32 tint = (uint32)4294967295);
+fn drawRegion(Rect source, Rect destination, Point origin, float64 rotation, uint32 tint = (uint32)4294967295) -> bool;
 ```
 
 **行为**
@@ -6563,7 +6563,7 @@ obj.drawRegion(source, destination, origin, rotation, tint);
 **声明**
 
 ```lepus
-Texture loadTexture(String path);
+fn loadTexture(String path) -> Texture;
 ```
 
 **行为**
@@ -6601,7 +6601,7 @@ loadTexture(path);
 **声明**
 
 ```lepus
-Event customEvent(String name, String text = "", int64 code = 0, float64 value = 0);
+fn customEvent(String name, String text = "", int64 code = 0, float64 value = 0) -> Event;
 ```
 
 **行为**
@@ -6644,7 +6644,7 @@ customEvent(name, text, code, value);
 **声明**
 
 ```lepus
-int64 on(String name, void fn(Event) callback);
+fn on(String name, void fn(Event) callback) -> int64;
 ```
 
 **行为**
@@ -6683,7 +6683,7 @@ obj.on(name, callback);
 **声明**
 
 ```lepus
-int64 once(String name, void fn(Event) callback);
+fn once(String name, void fn(Event) callback) -> int64;
 ```
 
 **行为**
@@ -6722,7 +6722,7 @@ obj.once(name, callback);
 **声明**
 
 ```lepus
-bool off(int64 id);
+fn off(int64 id) -> bool;
 ```
 
 **行为**
@@ -6760,7 +6760,7 @@ obj.off(id);
 **声明**
 
 ```lepus
-void clear();
+fn clear();
 ```
 
 **行为**
@@ -6796,7 +6796,7 @@ obj.clear();
 **声明**
 
 ```lepus
-int64 emit(Event event);
+fn emit(Event event) -> int64;
 ```
 
 **行为**
@@ -6834,7 +6834,7 @@ obj.emit(event);
 **声明**
 
 ```lepus
-bool post(Event event);
+fn post(Event event) -> bool;
 ```
 
 **行为**
@@ -6872,7 +6872,7 @@ obj.post(event);
 **声明**
 
 ```lepus
-int64 pending();
+fn pending() -> int64;
 ```
 
 **行为**
@@ -6908,7 +6908,7 @@ obj.pending();
 **声明**
 
 ```lepus
-int64 pump(int64 maximum = 256);
+fn pump(int64 maximum = 256) -> int64;
 ```
 
 **行为**
@@ -6946,7 +6946,7 @@ obj.pump(maximum);
 **声明**
 
 ```lepus
-bool isValid();
+fn isValid() -> bool;
 ```
 
 **行为**
@@ -6982,7 +6982,7 @@ obj.isValid();
 **声明**
 
 ```lepus
-int64 id();
+fn id() -> int64;
 ```
 
 **行为**
@@ -7018,7 +7018,7 @@ obj.id();
 **声明**
 
 ```lepus
-void onDraw(void fn(Rect) callback);
+fn onDraw(void fn(Rect) callback);
 ```
 
 **行为**
@@ -7056,7 +7056,7 @@ obj.onDraw(callback);
 **声明**
 
 ```lepus
-void onEvent(void fn(Event) callback);
+fn onEvent(void fn(Event) callback);
 ```
 
 **行为**
@@ -7094,7 +7094,7 @@ obj.onEvent(callback);
 **声明**
 
 ```lepus
-int64 on(String name, void fn(Event) callback);
+fn on(String name, void fn(Event) callback) -> int64;
 ```
 
 **行为**
@@ -7133,7 +7133,7 @@ obj.on(name, callback);
 **声明**
 
 ```lepus
-int64 once(String name, void fn(Event) callback);
+fn once(String name, void fn(Event) callback) -> int64;
 ```
 
 **行为**
@@ -7172,7 +7172,7 @@ obj.once(name, callback);
 **声明**
 
 ```lepus
-bool off(int64 id);
+fn off(int64 id) -> bool;
 ```
 
 **行为**
@@ -7210,7 +7210,7 @@ obj.off(id);
 **声明**
 
 ```lepus
-void clearCallbacks();
+fn clearCallbacks();
 ```
 
 **行为**
@@ -7246,7 +7246,7 @@ obj.clearCallbacks();
 **声明**
 
 ```lepus
-void close();
+fn close();
 ```
 
 **行为**
@@ -7282,7 +7282,7 @@ obj.close();
 **声明**
 
 ```lepus
-bool focus();
+fn focus() -> bool;
 ```
 
 **行为**
@@ -7318,7 +7318,7 @@ obj.focus();
 **声明**
 
 ```lepus
-void blur();
+fn blur();
 ```
 
 **行为**
@@ -7354,7 +7354,7 @@ obj.blur();
 **声明**
 
 ```lepus
-bool hasFocus();
+fn hasFocus() -> bool;
 ```
 
 **行为**
@@ -7390,7 +7390,7 @@ obj.hasFocus();
 **声明**
 
 ```lepus
-bool setVisible(bool visible);
+fn setVisible(bool visible) -> bool;
 ```
 
 **行为**
@@ -7428,7 +7428,7 @@ obj.setVisible(visible);
 **声明**
 
 ```lepus
-bool setEnabled(bool enabled);
+fn setEnabled(bool enabled) -> bool;
 ```
 
 **行为**
@@ -7466,7 +7466,7 @@ obj.setEnabled(enabled);
 **声明**
 
 ```lepus
-bool visible();
+fn visible() -> bool;
 ```
 
 **行为**
@@ -7502,7 +7502,7 @@ obj.visible();
 **声明**
 
 ```lepus
-bool enabled();
+fn enabled() -> bool;
 ```
 
 **行为**
@@ -7538,7 +7538,7 @@ obj.enabled();
 **声明**
 
 ```lepus
-bool setText(String text);
+fn setText(String text) -> bool;
 ```
 
 **行为**
@@ -7576,7 +7576,7 @@ obj.setText(text);
 **声明**
 
 ```lepus
-String text();
+fn text() -> String;
 ```
 
 **行为**
@@ -7612,7 +7612,7 @@ obj.text();
 **声明**
 
 ```lepus
-bool setRange(float64 minimum, float64 maximum);
+fn setRange(float64 minimum, float64 maximum) -> bool;
 ```
 
 **行为**
@@ -7651,7 +7651,7 @@ obj.setRange(minimum, maximum);
 **声明**
 
 ```lepus
-bool setValue(float64 value);
+fn setValue(float64 value) -> bool;
 ```
 
 **行为**
@@ -7689,7 +7689,7 @@ obj.setValue(value);
 **声明**
 
 ```lepus
-float64 value();
+fn value() -> float64;
 ```
 
 **行为**
@@ -7725,7 +7725,7 @@ obj.value();
 **声明**
 
 ```lepus
-bool setNumber(int64 value);
+fn setNumber(int64 value) -> bool;
 ```
 
 **行为**
@@ -7763,7 +7763,7 @@ obj.setNumber(value);
 **声明**
 
 ```lepus
-int64 number();
+fn number() -> int64;
 ```
 
 **行为**
@@ -7799,7 +7799,7 @@ obj.number();
 **声明**
 
 ```lepus
-bool setChecked(bool value);
+fn setChecked(bool value) -> bool;
 ```
 
 **行为**
@@ -7837,7 +7837,7 @@ obj.setChecked(value);
 **声明**
 
 ```lepus
-bool checked();
+fn checked() -> bool;
 ```
 
 **行为**
@@ -7873,7 +7873,7 @@ obj.checked();
 **声明**
 
 ```lepus
-Rect bounds();
+fn bounds() -> Rect;
 ```
 
 **行为**
@@ -7909,7 +7909,7 @@ obj.bounds();
 **声明**
 
 ```lepus
-void setClipping(bool enabled);
+fn setClipping(bool enabled);
 ```
 
 **行为**
@@ -7947,7 +7947,7 @@ obj.setClipping(enabled);
 **声明**
 
 ```lepus
-bool draw(Rect bounds);
+fn draw(Rect bounds) -> bool;
 ```
 
 **行为**
@@ -7985,7 +7985,7 @@ obj.draw(bounds);
 **声明**
 
 ```lepus
-bool handle(Event event);
+fn handle(Event event) -> bool;
 ```
 
 **行为**
@@ -8023,7 +8023,7 @@ obj.handle(event);
 **声明**
 
 ```lepus
-bool emit(Event event);
+fn emit(Event event) -> bool;
 ```
 
 **行为**
@@ -8061,7 +8061,7 @@ obj.emit(event);
 **声明**
 
 ```lepus
-CustomWidget customWidget();
+fn customWidget() -> CustomWidget;
 ```
 
 **行为**
@@ -8097,7 +8097,7 @@ customWidget();
 **声明**
 
 ```lepus
-void run(void fn() draw, void fn(Event) onEvent);
+fn run(void fn() draw, void fn(Event) onEvent);
 ```
 
 **行为**
@@ -8138,7 +8138,7 @@ run(draw, onEvent);
 **声明**
 
 ```lepus
-void run(void fn() draw);
+fn run(void fn() draw);
 ```
 
 **行为**

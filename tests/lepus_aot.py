@@ -32,16 +32,15 @@ LEPUS_ABI_EXPORT unsigned int aot_high(void) { return 0xffffffffu; }
 """
 
 ABI_SOURCE = """@Native("C", "{library}", "aot_add")
-int32 aot_add(int32 left, int32 right);
+fn aot_add(int32 left, int32 right) -> int32 ;
 @Native("C", "{library}", "aot_add")
-int32 aot_sum(int32 left, int32 right);
+fn aot_sum(int32 left, int32 right) -> int32 ;
 @Native("C", "{library}", "aot_scale")
-float64 aot_scale(float64 value);
+fn aot_scale(float64 value) -> float64 ;
 @Native("C", "{library}", "aot_high")
-uint32 aot_high();
+fn aot_high() -> uint32 ;
 
-void main()
-{{
+fn main() {{
     int64 got = (int64)aot_add((int32)20, (int32)22);
     println("aot -> c: {{}}", got);
     println("abi values: {{}} {{}}", aot_scale(2.5), (uint64)aot_high());
@@ -49,20 +48,17 @@ void main()
 }}
 """
 
-EXPORT_SOURCE = """int64 makeInitial()
-{
+EXPORT_SOURCE = """fn makeInitial() -> int64 {
     return 7;
 }
 
 int64 initial = makeInitial();
 
-int64 hidden(int64 value)
-{
+fn hidden(int64 value) -> int64 {
     return value + initial;
 }
 
-export int64 add(int64 left, int64 right)
-{
+export fn add(int64 left, int64 right) -> int64 {
     return hidden(left) + right - 7;
 }
 """
@@ -203,12 +199,12 @@ def main():
         assert result.returncode == 0, (result.stdout, result.stderr)
         header = (shared.with_suffix('.h')).read_text(encoding='utf-8')
         assert 'int64_t f_add(int64_t' in header, header
-        assert 'void lepus_init(void);' in header
+        assert 'fn lepus_init(void) ;' in header
         assert 'f_hidden(' not in header, header
         missing_main = invoke([compiler, 'build', exported, '--emit-llvm', '--out', work / 'needs-main'])
         assert missing_main.returncode != 0 and 'main' in missing_main.stderr, missing_main
         ordinary = work / 'explicit.lep'
-        ordinary.write_text('int64 plain(int64 x) { return x + 1; }\nvoid main() {}\n', encoding='utf-8')
+        ordinary.write_text('fn plain(int64 x) -> int64 { return x + 1; }\nfn main() {}\n', encoding='utf-8')
         explicit = invoke([compiler, 'build', ordinary, '--shared', '--emit-llvm', '--export', 'plain', '--out', work / 'explicit'])
         assert explicit.returncode == 0, explicit
         assert 'int64_t f_plain(' in (work / 'explicit.h').read_text(encoding='utf-8')
@@ -226,9 +222,9 @@ def main():
 
         named = work / 'named.lep'
         named.write_text('''@Export("named_add")
-int64 addNumbers(int64 left, int64 right) { return left + right; }
+fn addNumbers(int64 left, int64 right) -> int64 { return left + right; }
 @Export("named_scale")
-float64 scaleNumber(float64 value) { return value * 1.5; }
+fn scaleNumber(float64 value) -> float64 { return value * 1.5; }
 ''', encoding='utf-8')
         named_prefix = work / 'named'
         built = invoke([compiler, 'build', named, '--shared', '--out', named_prefix])
@@ -254,13 +250,11 @@ int main(void) {
         print('[通过] 具名 #export 的整数和浮点 ABI 适配独立编译与执行', flush=True)
 
         numeric = work / 'numeric.lep'
-        numeric.write_text('''float32 half32(float32 value)
-{
+        numeric.write_text('''fn half32(float32 value) -> float32 {
     return value / (float32)2;
 }
 
-void main()
-{
+fn main() {
     uint64 high = (uint64)-1;
     println("unsigned: {} {}", high / (uint64)3, high % (uint64)3);
     int8 small = (int8)258;
@@ -288,9 +282,8 @@ void main()
         print('[通过] LLVM 无符号除法、窄整数、float32 内存与空格路径', flush=True)
 
         bounds = work / 'bounds.lep'
-        bounds.write_text('''int64 offset(int64 value) { return value; }
-void main()
-{
+        bounds.write_text('''fn offset(int64 value) -> int64 { return value; }
+fn main() {
     int64 values[2];
     int64 index = offset(3);
     println("{}", values[index]);

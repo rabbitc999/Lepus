@@ -1,39 +1,39 @@
 // static T new 自动提供 self，并返回普通拥有值。
-struct Entry : Drop {
+struct Entry {
     static int64 builds;
     static int64 drops;
     String name;
-    List<int64> values;
+    List<int64> values; } impl Drop for Entry {}; impl Entry {
 
-    static Entry create(String name, int64 value) {
+    static fn create(String name, int64 value) -> Entry {
         self.name = name;
         self.values.push(value);
         Entry::builds = Entry::builds + 1;
     }
 
-    static Entry create() {
+    static fn create() -> Entry {
         self.name = "zero";
         Entry::builds = Entry::builds + 1;
     }
 
-    void drop() { Entry::drops = Entry::drops + 1; }
+    fn drop() { Entry::drops = Entry::drops + 1; }
 };
 
 struct MyBox<T> {
-    T value;
-    static MyBox<T> create(T value) {
+    T value; }; impl MyBox<T> {
+    static fn create(T value) -> MyBox<T> {
         self.value = value;
     }
 };
 
 enum Message {
-    Empty, Text(String value);
-    static Message create(String value) { self = Message::Text(value); }
+    Empty, Text(String value); }; impl Message {
+    static fn create(String value) -> Message { self = Message::Text(value); }
 };
 
 struct Port {
-    int64 value;
-    static Result<Port, String> tryCreate(int64 value) {
+    int64 value; }; impl Port {
+    static fn tryCreate(int64 value) -> Result<Port, String> {
         if (value < 1 || value > 65535) {
             return Result<Port, String>::Fail("invalid port");
         }
@@ -43,7 +43,7 @@ struct Port {
     }
 };
 
-void main() {
+fn main() {
     {
         Entry defaultValue;
         assert(Entry::builds == 0 && defaultValue.values.len() == 0);

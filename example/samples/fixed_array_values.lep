@@ -8,22 +8,22 @@ struct TextBox {
     int64 sentinel;
 };
 
-void copyNumbers(int64[] values) {
+fn copyNumbers(int64[] values) {
     values[0] = 99;
 }
 
-void copyTexts(String[] values) {
+fn copyTexts(String[] values) {
     values[0][0] = 'X';
 }
 
-int64[] returnNumbers() {
+fn returnNumbers() -> int64[] {
     int64 values[2];
     values[0] = 17;
     values[1] = 23;
     return values;
 }
 
-void main() {
+fn main() {
     int64 first[2];
     first[0] = 7;
     first[1] = 11;

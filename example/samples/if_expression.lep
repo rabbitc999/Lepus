@@ -1,8 +1,8 @@
 int64 calls=0;
-int32 next(){calls=calls+1;return 2;}
-int32 select(bool good){return if(good){1}else{2};}
-int32 take(int32 x){return x;}
-void main(){
+fn next() -> int32 {calls=calls+1;return 2;}
+fn select(bool good) -> int32 {return if(good){1}else{2};}
+fn take(int32 x) -> int32 {return x;}
+fn main() {
     int32 p=1;
     bool odd=if(p%2==1){true}else{false};
     int32 x=if(p%3==1){1}elif(next()==2){2}else{3};

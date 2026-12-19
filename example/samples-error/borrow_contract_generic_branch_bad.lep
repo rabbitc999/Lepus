@@ -1,2 +1,2 @@
 @Borrow(ret,a)
-T mut& f<T>(T mut& a,T mut& b,bool mode){if(mode){return a;}return b;}void main(){int64 a=1;int64 b=2;f(&a,&b,true);}
+fn f<T>(T &mut a,T &mut b,bool mode) -> T &mut {if(mode){return a;}return b;}fn main() {let mut a : int64=1;let mut b : int64=2;f(&a,&b,true);}

@@ -15,7 +15,7 @@ def main():
     work = ROOT / 'build/formatter-literals'
     work.mkdir(parents=True, exist_ok=True)
     source = work / 'multiline.lep'
-    source.write_text('''void main(){
+    source.write_text('''fn main() {
 String ordinary="first
   second";
 String interpolated=f"first {1}

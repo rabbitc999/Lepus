@@ -7,7 +7,7 @@ struct RecursiveNode {
     int64 count;
 };
 
-RecursiveNode node(int64 kind, String text, int64 first, int64 count) {
+fn node(int64 kind, String text, int64 first, int64 count) -> RecursiveNode {
     RecursiveNode result;
     result.kind = kind;
     result.number = (float64)kind + 0.5;
@@ -17,7 +17,7 @@ RecursiveNode node(int64 kind, String text, int64 first, int64 count) {
     return result;
 }
 
-int64 visit(List<RecursiveNode> const& nodes, List<int64> const& children, int64 index) {
+fn visit(List<RecursiveNode> &const nodes, List<int64> &const children, int64 index) -> int64 {
     RecursiveNode current = nodes[index];
     String saved = current.text;
     int64 total = 1;
@@ -33,7 +33,7 @@ int64 visit(List<RecursiveNode> const& nodes, List<int64> const& children, int64
     return total;
 }
 
-void main() {
+fn main() {
     List<RecursiveNode> nodes;
     List<int64> children;
     children.push(1); children.push(2); children.push(0); children.push(3);

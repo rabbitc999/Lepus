@@ -1,5 +1,5 @@
 module hidden::api;
 
-inline int64 secret(int64 value) {
+inline fn secret(int64 value) -> int64 {
     return value * 2;
 }

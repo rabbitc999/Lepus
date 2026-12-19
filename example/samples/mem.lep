@@ -7,7 +7,7 @@
  * （整数只有 `int64` / `uint64` 两种：字节级操作用 `& 255`，这里量小、演示用。）
  */
 
-void main() {
+fn main() {
     int64 source[16];
     int64 target[16];
 

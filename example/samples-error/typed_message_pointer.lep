@@ -1,8 +1,0 @@
-
-import std::thread;
-import std::message;
-
-void main() {
-    int64 value = 1;
-    std::message::sendThread<int64 mut&>(std::thread::current(), &value);
-}

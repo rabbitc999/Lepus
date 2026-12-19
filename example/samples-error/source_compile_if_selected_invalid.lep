@@ -1,4 +1,4 @@
 $if (true) {
-    MissingType selected;
+    let mut selected : MissingType;
 }
-void main() { }
+fn main() { }

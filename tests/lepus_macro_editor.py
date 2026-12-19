@@ -29,7 +29,7 @@ def main():
         server.query("initialize", dict(rootUri=Path(folder).as_uri()))
         try:
             for index, (body, expected) in enumerate(cases):
-                text = "$macro MAKE -> {\n" + body + "\n}\nint64 identity(int64 x) { return x; }\nvoid main() { let outer = $MAKE; let middle = outer(); let inner = middle(); inner; return; }"
+                text = "$macro MAKE -> {\n" + body + "\n}\nfn identity(int64 x) -> int64 { return x; }\nfn main() { let outer = $MAKE; let middle = outer(); let inner = middle(); inner; return; }"
                 uri = (Path(folder) / f"case_{index}.lep").as_uri()
                 server.send(dict(method="textDocument/didOpen", params=dict(textDocument=dict(uri=uri, text=text, version=1))))
                 hints = server.query("textDocument/inlayHint", dict(textDocument=dict(uri=uri), range=dict(start=position(text, 0), end=position(text, len(text)))))
@@ -45,7 +45,7 @@ def main():
                 tree = json.loads(preview["text"])
                 assert tree["format"] == "hygienic-ast" and any(item["name"] == "MAKE" for item in tree["expansions"]), tree
                 assert preview["mappings"] and "bindingIdentity" not in preview["text"] and "temporaries" not in preview, preview
-            text = '$macro MAKE -> {\nfn<T>(T value) { value }\n}\nvoid main() { let closure = $MAKE; let result = closure(42); return; }'
+            text = '$macro MAKE -> {\nfn<T>(T value) { value }\n}\nfn main() { let closure = $MAKE; let result = closure(42); return; }'
             uri = (Path(folder) / "generic.lep").as_uri()
             server.send(dict(method="textDocument/didOpen", params=dict(textDocument=dict(uri=uri, text=text, version=1))))
             hints = server.query("textDocument/inlayHint", dict(textDocument=dict(uri=uri), range=dict(start=position(text, 0), end=position(text, len(text)))))
@@ -59,7 +59,7 @@ def main():
                 'module demo::a;\n$macro LABEL(x) -> {\n("A")\n}\n$macro ONLY -> {\n1\n}\n', encoding='utf-8')
             (Path(folder) / "demo/b.lep").write_text(
                 'module demo::b;\n$macro LABEL(x) -> {\n("B")\n}\n', encoding='utf-8')
-            text = "import demo::a;\nimport demo::b;\nvoid main() {\n    String v = $;\n}\n"
+            text = "import demo::a;\nimport demo::b;\nfn main() {\n    String v = $;\n}\n"
             uri = (Path(folder) / "macro_completion.lep").as_uri()
             server.send(dict(method="textDocument/didOpen", params=dict(textDocument=dict(uri=uri, text=text, version=1))))
             completion = server.query("textDocument/completion", dict(textDocument=dict(uri=uri), position=position(text, text.index("$") + 1)))

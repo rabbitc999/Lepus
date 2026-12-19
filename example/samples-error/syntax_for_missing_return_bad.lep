@@ -1,4 +1,4 @@
-int64 incomplete(bool enter) {
+fn incomplete(bool enter) -> int64 {
     for (int64 i = 0; enter; i++) { return i; }
 }
-void main() { println("{}", incomplete(false)); }
+fn main() { println("{}", incomplete(false)); }

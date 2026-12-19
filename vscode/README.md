@@ -12,7 +12,7 @@ The extension runs the compiler's native language server (`lepus lsp`). The VSIX
 - Hover, completion, signature help and optional type inlays show declarations and available inferred types. Semantic tokens and macro-specific TextMate rules complement each other.
 - Definition navigation opens project declarations or embedded standard-library source. Standard source documents are read-only. Intrinsics without a language declaration do not get a fabricated body.
 - References and rename distinguish shadowed bindings across the current module graph, including unsaved open files. Ambiguous bindings, conflicts, macro-template uncertainty and standard-source edits are rejected. Rename checks document versions and source fingerprints before returning edits; it does not lock external file writers.
-- Code actions can fill directly listed non-generic interface methods or add an incomplete match's fallback. The proposed bodies contain `TODO panic` placeholders. Each proposal passes an isolated compiler check; unsupported or still-invalid programs do not receive a proposal.
+- Code actions can fill directly listed non-generic trait methods or add an incomplete match's fallback. The proposed bodies contain `TODO panic` placeholders. Each proposal passes an isolated compiler check; unsupported or still-invalid programs do not receive a proposal.
 - Macro preview shows the actual compiler AST, hygienic bindings, source/definition/metadata/control-target locations and direct effects. Origins are navigable. Tabs, search, folding, zoom and standalone HTML export are available. Preview does not establish transitive purity.
 
 ## Build and debug

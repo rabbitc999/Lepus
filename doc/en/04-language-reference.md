@@ -40,10 +40,10 @@ Owned String values provide `capacity()`, `maxCapacity()`, `reserve(bytes)`, `ap
 `append` changes the current value. Clearing or shortening its byte length retains capacity; `reserve` never shrinks it. Growth takes the greater of the required size and twice the current capacity, with overflow and capacity checks. Growth may release the replaced buffer; drop releases the final buffer. Copies continue to own independent storage. `truncate` does not re-encode UTF-8, does nothing beyond the current length, and rejects negative lengths.
 
 ```lepus
-String buffer;
+let mut buffer : String;
 buffer.reserve(128);
 buffer.append("中文🙂");
-int64 capacity = buffer.capacity();
+let mut capacity : int64 = buffer.capacity();
 buffer.clear();
 assert(buffer.isEmpty() && buffer.capacity() == capacity);
 ```
@@ -63,7 +63,6 @@ assert(buffer.isEmpty() && buffer.capacity() == capacity);
 | Floating point | `float32` `float64` |
 | Other scalars | `bool` `char` |
 | String | `String` (i.e. `std::core::String`) |
-| Big numbers / high precision | `BigInteger` `BigDecimal` |
 
 `char` holds one UTF-8 byte in the range 0–255 and shares u8 arithmetic and one-byte memory access with `uint8`.
 Adjacent elements of `char[]` and `uint8[]` are one byte apart. Loads zero-extend, stores truncate high bits,
@@ -83,9 +82,9 @@ An integer literal with no type context defaults to `int64`, but inside an expre
 its type from context:
 
 - the target of an assignment / initialization / argument / `return` propagates inward — both
-  literals in `int32 a = 1 + 2;` are `int32`, so the whole expression is `int32`;
+  literals in `let mut a : int32 = 1 + 2;` are `int32`, so the whole expression is `int32`;
 - in binary arithmetic / bitwise operators the **other operand's type** counts too — with
-  `int32 x = 1;`, the `1` in `x + 1` is `int32`, so no `(int32)1` is needed;
+  `let mut x : int32 = 1;`, the `1` in `x + 1` is `int32`, so no `(int32)1` is needed;
 - comparisons and logical operators do not propagate (their result is not an operand type), and
   with no context at all (`let n = 1 + 2;`) the literal stays `int64`;
 - pinning happens only when the value fits: an out-of-range literal falls back to `int64` and is
@@ -101,7 +100,7 @@ Runnable check: [`literal_context_type.lep`](../../example/samples/literal_conte
 | `T a[]` / local `T[] a` | owning runtime-length array created with `new[n]`; parameters also accept both forms |
 | `(A, B)` | tuple; read members via `[0]` / `[1]` with an in-range compile-time integer index |
 | `R fn(A, B)` | function type |
-| `T mut&` / `T const&` | writable / read-only reference (`T &` ≡ `T const&`) |
+| `T &mut` / `T &const` | writable / read-only reference (`T &` ≡ `T &const`) |
 | `Option<T>` | maybe a value: `Value(v)` / `None` |
 | `Result<T, E>` | maybe a failure: `Ok(v)` / `Fail(e)` |
 | `List<T>` `Map<K,V>` `Set<T>` | built-in containers |
@@ -118,19 +117,19 @@ type alias Byte = uint8;
 type alias Reply<T> = Result<T, String>;
 type alias Mapper<In, Out = In> = Out fn(In);
 
-Reply<int64> lookup(bool found) {
+fn lookup(bool found) -> Reply<int64> {
     if (found) { return Ok(42); }
     return Fail("missing");
 }
 ```
 
-Generic aliases use the existing type parameters, interface constraints, default arguments, and `N:int64` constant parameters. Resolve the target and defaults in the declaring module and explicit arguments in the calling module. Qualify an alias with its module name or use its short name after directly importing that module. If every generic parameter has a default, `Block block;` and `Block<> block;` are equivalent. Alias chains must be acyclic. An alias for a named type can qualify static members or enum variants, as in `Reply<int64>::Fail("missing")`. The implicitly available `std::core::StdResult<T>` denotes `Result<T, Error>`.
+Generic aliases use the existing type parameters, trait constraints, default arguments, and `N:int64` constant parameters. Resolve the target and defaults in the declaring module and explicit arguments in the calling module. Qualify an alias with its module name or use its short name after directly importing that module. If every generic parameter has a default, `let mut block : Block;` and `let mut block : Block<>;` are equivalent. Alias chains must be acyclic. An alias for a named type can qualify static members or enum variants, as in `Reply<int64>::Fail("missing")`. The implicitly available `std::core::StdResult<T>` denotes `Result<T, Error>`.
 
 ## 3. Declarations
 
 ```lepus
 const int64 LIMIT = 100;   // constant
-int64 counter = 0;         // variable
+let mut counter : int64 = 0;         // variable
 let inferred = LIMIT;      // inferred type
 ```
 
@@ -146,8 +145,7 @@ Place `export` before a function definition to expose it to native callers:
 
 ```lepus
 @Export("f_add")
-int64 add(int64 left, int64 right)
-{
+fn add(int64 left, int64 right) -> int64 {
     return left + right;
 }
 ```
@@ -162,23 +160,23 @@ header for their complete signatures.
 
 
 ```lepus
-int64 add(int64 a, int64 b) { return a + b; }
-void log(String message) { println("{}", message); }
+fn add(int64 a, int64 b) -> int64 { return a + b; }
+fn log(String message) { println("{}", message); }
 ```
 
 - Parameters are **by value** (copies) by default. To avoid copying, or to allow mutation, write
-  `T mut&` / `T const&`.
+  `T &mut` / `T &const`.
 - Runtime arrays follow the same rule: `T[] items` copies the length and elements, so changes
-  to the copy do not affect the argument. `T[] & items` and `T[] const& items` are read-only
-  references; `T[] mut& items` is a mutable reference. Bind a reference with `&array`, or
+  to the copy do not affect the argument. `T[] & items` and `T[] &const items` are read-only
+  references; `T[] &mut items` is a mutable reference. Bind a reference with `&array`, or
   forward an existing array reference directly. A read-only reference cannot write elements,
   obtain mutable element references, or be passed to a mutable reference parameter. References
   to local arrays cannot outlive their source. Resource-owning elements retain their normal
   copy and destruction rules.
 - Overloading is supported: selection is by argument types.
-- Variadic trailing parameters are written `T... items`, used with `for-in` or `std::iter`.
+- Variadic trailing parameters are written `T... items`, used with `for-in` or `std::core` iterators.
 - `static` methods belong to the type and are called `Type::method()`.
-- The entry point is named `main`, returns `void`, and takes no parameters or `std::core::List<std::core::String> arguments`. Normal completion or `return;` from `void main` produces process exit code 0; panic still fails.
+- The entry point is named `main`, returns `void`, and takes no parameters or `std::core::List<std::core::String> arguments`. Normal completion or `return;` from `fn main()` produces process exit code 0; panic still fails.
 
 ### Multiple return values and generic tuples
 
@@ -187,21 +185,21 @@ Type parameters may occur in any tuple element and are replaced by explicit spec
 Existing assignment targets also provide context for generic return-type inference.
 
 ```lepus
-(int32, T) func<T>(T value) {
-    int32 a = 1;
+fn func<T>(T value) -> (int32, T) {
+    let mut a : int32 = 1;
     return a, value;
 }
-void main() {
-    String str1 = "aaa", str2;
-    int32 c;
-    c, str2 = func<String>(str1);
+fn main() {
+    let mut str1 : String = "aaa"; let mut str2 : String;
+    let mut c : int32;
+    let mut str2 : c, = func<String>(str1);
     assert(c == 1 && str2 == "aaa");
 }
 ```
 
-`c, str2 = ...;` and `(c, str2) = ...;` assign to existing writable targets. Declare new bindings with `let (c, str2) = ...;`.
+`let mut str2 : c, = ...;` and `(c, str2) = ...;` assign to existing writable targets. Declare new bindings with `let (c, str2) = ...;`.
 The complete source tuple is evaluated and saved once before targets are assigned from left to right, so
-`a, b = (b, a);` or `(a, b) = (b, a);` swaps values. Variables, writable fields, array or container elements, and writable references
+`let mut b : a, = (b, a);` or `(a, b) = (b, a);` swaps values. Variables, writable fields, array or container elements, and writable references
 are supported; `a, (b, c) = ...;` matches nested tuples. Element counts, shapes and target types must match.
 Const variables and read-only references cannot be assigned. Ordinary copy, drop, reference and lifetime
 checks apply. Tuple members such as `[0]` remain read-only.
@@ -212,17 +210,17 @@ checks apply. Tuple members such as `[0]` remain read-only.
 
 ```lepus
 struct Message { String text; };
-void main() {
-    Message source;
+fn main() {
+    let mut source : Message;
     source.text = "hello";
-    Message result = move source;
+    let mut result : Message = move source;
     println("{}", result.text);
 }
 ```
 
 The argument is evaluated once. Existing resource handles and aggregate slots are transferred to the result, then the source storage is cleared and its value lifetime ends. Moving does not clone strings, containers, Any or closures and does not run the source's close/drop methods. The destination owns the transferred resources and eventually destroys them. Borrowed reference fields retain their original lifetime constraints.
 
-Only writable places are accepted; literals, temporaries, read-only references and const sources are rejected. Supported targets include scalars, strings, containers, Any, owned interface values, functions, concrete aggregates, and file/process handles. Arrays and opaque host types cannot be moved directly; concrete array elements can be moved.
+Only writable places are accepted; literals, temporaries, read-only references and const sources are rejected. Supported targets include scalars, strings, containers, Any, owned trait values, functions, concrete aggregates, and file/process handles. Arrays and opaque host types cannot be moved directly; concrete array elements can be moved.
 
 Statically tracked reads and repeated moves after a move are rejected, including scalar reads and aliases. Assignment does not restore usability; a new declaration is required. Redeclaration requires the whole variable to have been moved on every incoming path. Moving one field leaves disjoint fields usable but prevents reading the complete aggregate.
 
@@ -235,8 +233,8 @@ Desktop and embedded Linux hosts share the single `source/ircode/` core and conf
 A parameter can have a default expression; calls may omit a trailing sequence of arguments:
 
 ```lepus
-int64 add(int64 a, int64 b = 10) { return a + b; }
-String greet(String name = "Lepus") { return "Hello, " + name; }
+fn add(int64 a, int64 b = 10) -> int64 { return a + b; }
+fn greet(String name = "Lepus") -> String { return "Hello, " + name; }
 // add(2) == 12; add(2, 3) == 5; greet() == "Hello, Lepus"
 ```
 
@@ -252,7 +250,7 @@ trailing defaults and retains exact matching before numeric widening; multiple m
 tier are ambiguous. When omitted defaults cause ambiguity, diagnostics list candidate parameter types,
 names, default markers, and omitted parameters, with advice to supply distinguishing arguments or
 adjust overload signatures. Function pointers and lambdas still require all fixed arguments in their `fn(...)`
-type. Enum payload fields and interface method declarations do not support defaults yet.
+type. Enum payload fields and trait method declarations do not support defaults yet.
 
 ### Constructors and `new`
 
@@ -261,12 +259,12 @@ A struct may define a constructor, called with `new(...)`:
 ```lepus
 struct Counter {
     static int64 alive;
-    int64 value;
-    Counter(int64 value) { self.value = value; Counter::alive = Counter::alive + 1; }
-    static int64 count() { return Counter::alive; }
+    int64 value; }; impl Counter {
+    fn Counter(int64 value) { self.value = value; Counter::alive = Counter::alive + 1; }
+    static fn count() -> int64 { return Counter::alive; }
 };
-void main() {
-    Counter c = new Counter(7);
+fn main() {
+    let mut c : Counter = new Counter(7);
     println("value={} alive={}", c.value, Counter::count());
 }
 ```
@@ -275,7 +273,7 @@ void main() {
 value=7 alive=1
 ```
 
-Heap objects are written `T mut& p = new T;` (no constructor arguments — the element type comes from
+Heap objects are written `let mut p : T &mut = new T;` (no constructor arguments — the element type comes from
 `p`'s type) and freed with `p.drop();`.
 
 `new(args)` carries no type information — **the declaration on the left decides which constructor
@@ -283,22 +281,22 @@ runs**:
 
 | Form | Which path |
 | --- | --- |
-| `T v = new T(args);` | owning value with runtime-allocated storage, calls `T`'s **real constructor** (same name as `T`) |
-| `T mut& p = new T(args);` | heap object, same real constructor, remember `p.drop();` |
-| `T v = T::create(args);` | **named constructor entry point** `static T create(...)` |
-| `T v = T::otherFactory();` | an ordinary static factory (any name) |
+| `let mut v : T = new T(args);` | owning value with runtime-allocated storage, calls `T`'s **real constructor** (same name as `T`) |
+| `let mut p : T &mut = new T(args);` | heap object, same real constructor, remember `p.drop();` |
+| `let mut v : T = T::create(args);` | **named constructor entry point** `static T create(...)` |
+| `let mut v : T = T::otherFactory();` | an ordinary static factory (any name) |
 
 ```lepus
 struct Point {
     int64 x;
-    int64 y;
-    Point(int64 x, int64 y) { self.x = x; self.y = y; }             // real constructor
-    static Point create(int64 x, int64 y) { self.x = x * 10; self.y = y * 10; }  // named entry point
+    int64 y; }; impl Point {
+    fn Point(int64 x, int64 y) { self.x = x; self.y = y; }             // real constructor
+    static fn create(int64 x, int64 y) -> Point { self.x = x * 10; self.y = y * 10; }  // named entry point
 };
-void main() {
-    Point o = new Point(3, 4);    // real constructor → 3,4
-    Point mut& p = new Point(1, 2);  // real constructor + heap → 1,2
-    Point q = Point::create(3, 4);  // named constructor entry point → 30,40
+fn main() {
+    let mut o : Point = new Point(3, 4);    // real constructor → 3,4
+    let mut p : Point &mut = new Point(1, 2);  // real constructor + heap → 1,2
+    let mut q : Point = Point::create(3, 4);  // named constructor entry point → 30,40
     println("{},{} {} {} {} {}", o.x, o.y, p.x, p.y, q.x, q.y);
     p.drop();
 }
@@ -325,25 +323,25 @@ Prefix a parameter type in an ordinary named top-level function with `@MoveOnly`
 ```lepus
 struct Entry { String name; };
 
-void consume(@MoveOnly Entry value) { println("{}", value.name); }
-void inspect(@CopyOnly Entry value) { println("{}", value.name); }
+fn consume(@MoveOnly Entry value) { println("{}", value.name); }
+fn inspect(@CopyOnly Entry value) { println("{}", value.name); }
 
-void main() {
-    Entry entry;
+fn main() {
+    let mut entry : Entry;
     entry.name = "Lepus";
     inspect(entry);
     consume(move entry);
 }
 ```
 
-`@MoveOnly` accepts aggregates with concrete layouts and primitive scalars. Use `move` for an existing value, or pass an owned temporary directly. `@CopyOnly` requires a copyable type, uses ordinary pass-by-value copying, and rejects a direct `move` argument. These parameters are required, and functions that declare them must be called directly. Declare reference parameters with `const&` or `mut&`.
+`@MoveOnly` accepts aggregates with concrete layouts and primitive scalars. Use `move` for an existing value, or pass an owned temporary directly. `@CopyOnly` requires a copyable type, uses ordinary pass-by-value copying, and rejects a direct `move` argument. These parameters are required, and functions that declare them must be called directly. Declare reference parameters with `&const` or `&mut`.
 
 ## 5. Operators
 
 ```lepus
-void main() {
-    int64 a = 17;
-    int64 b = 5;
+fn main() {
+    let mut a : int64 = 17;
+    let mut b : int64 = 5;
     println("{} {} {} {} {}", a + b, a - b, a * b, a / b, a % b);
     println("{} {} {}", a & b, a | b, a ^ b);
     println("{} {}", a << 1, a >> 1);
@@ -380,8 +378,8 @@ A leading `=` on an endpoint means that endpoint is included, matching the match
 A constant reversed interval (both endpoints are foldable integer constants and the lower bound exceeds the upper bound) is rejected at compile time; dynamic reversed endpoints are not an error — the interval is empty and the test is always false.
 
 ```lepus
-void main() {
-    int64 x = 5;
+fn main() {
+    let mut x : int64 = 5;
     if (x in (=0,=10)) { println("in range"); }
     assert(x in (0,=10));
     println("{}", x in (=0,4) || x in (=5,=10));
@@ -406,23 +404,23 @@ Assignment target locations are evaluated once: `a[f()] += 1` calls `f()` once, 
 `a[i++] += 1` increment `i` once. Compound assignment saves the location before reading, calculating, and writing back.
 The array element and its index variable are different targets. See [`expression_effects.lep`](../../example/samples/expression_effects.lep).
 
-Structs may overload operators by inheriting the **left interfaces** `Add` / `Subtract` /
+Structs may overload operators by implementing the **left traits** `Add` / `Subtract` /
 `Multiply` / `Divide` / `Modulo` / `Equal` / `NotEqual` / `Less` / `LessOrEqual` / `Greater` /
 `GreaterOrEqual` / `And` / `Or` / `Xor` / `ShiftLeft` / `ShiftRight` (methods `leftAdd` and
-friends); the other side of the operator needs its own implementation via the **right
-interfaces** such as `RightAdd` (method `rightAdd`). Type arguments are written
-`<result type, other operand type>`.
+friends) through `impl Add<Result, Other> for Type { … }`; the other side of the operator needs its
+own implementation via the **right traits** such as `RightAdd` (method `rightAdd`). Type arguments
+are written `<result type, other operand type>`.
 
 **Anything the compiler can derive, you don't have to write:**
 
 - **Commutativity**: `+` `*` `==` `!=` `&` `|` `^` are commutative, so with only the left
-  interface declared, `5 + a` works exactly like `a + 5` (the two operands are swapped for you).
+  trait declared, `5 + a` works exactly like `a + 5` (the two operands are swapped for you).
   Subtraction / division / modulo / ordering / shifts are **not** commutative — the reverse
-  direction needs an explicit `RightSubtract`-style right interface.
+  direction needs an explicit `RightSubtract`-style right trait.
 - **Comparison duality**: with only `Less` declared, `5 > a` (dual — same as `a < 5`), `a >= 5`
   (negated — `!(a < 5)`) and `5 <= a` (dual + negated) all work. `a > 5` does not: that needs
   `int64 < Vec`, so `Vec` has to provide `Greater`. `==` and `!=` negate each other.
-- **Explicit beats derived**: with both `Add` and `RightAdd` declared, `5 + a` uses `RightAdd`
+- **Explicit beats derived**: with both `Add` and `RightAdd` implemented, `5 + a` uses `RightAdd`
   and is not shadowed by commutativity. `&&` / `||` are built-in short-circuit operators and
   **cannot be overloaded** (the diagnostic says so directly).
 - **Right-side switches**: commutativity and duality both borrow the right-hand operand as the
@@ -432,13 +430,13 @@ interfaces** such as `RightAdd` (method `rightAdd`). Type arguments are written
     its parameter cannot take the left operand it is an error — it does **not** fall back to
     borrowing `Add`;
   - **compile-time annotation `@OperatorRight(Add)`**: explicitly forbidden; `5 + a` is an error. It is
-    written before the `struct` as `@OperatorRight(interface name)`
-    (`@OperatorRight(Add)`, `@OperatorRight(Less)`, …), with no type arguments and no inheritance-list entry;
+    written before the `struct` as `@OperatorRight(trait name)`
+    (`@OperatorRight(Add)`, `@OperatorRight(Less)`, …), with no type arguments and no impl header entry;
     the left direction `a + 5` is unaffected. `@OperatorRight(Xxx)` wins over `RightXxx`.
 - **Turning derivation off**: `@OperatorDerive(Add)` before the `struct` removes **every** automatic
-  derivation for that interface — `5 + a` no longer swaps and `a >= 5` is no longer negated
-  from `Less`. The name is `#No` + interface + `Replace` (`@OperatorDerive(Less)`,
-  `@OperatorDerive(Multiply)`, …) and several may be written in a row. The interface must be one the
+  derivation for that trait — `5 + a` no longer swaps and `a >= 5` is no longer negated
+  from `Less`. The name is `#No` + trait + `Replace` (`@OperatorDerive(Less)`,
+  `@OperatorDerive(Multiply)`, …) and several may be written in a row. The trait must be one the
   type really implements and one that has derivation to cancel, otherwise it is an error.
   Direct calls are untouched, and `@OperatorRight(Add)` only closes the right-hand direction.
 - **Evaluation order**: swapping changes only which operand is the receiver, not when they are
@@ -446,9 +444,9 @@ interfaces** such as `RightAdd` (method `rightAdd`). Type arguments are written
 - **Same operand pair, different result types**: one type may implement both `Add<int64,int64>`
   and `Add<Vec,int64>` — the two `leftAdd(int64)` methods differ only in return type. Ordinary
   method overloading cannot do that (C++ cannot either — return type alone does not
-  disambiguate), so operator interfaces **make an exception**: the mangled name carries the
+  disambiguate), so operator traits **make an exception**: the mangled name carries the
   return type, and both survive. Which one is picked is decided by the **target type** —
-  `int64 x = a + 3;` takes the `int64`-returning one, `Vec y = a + 3;` takes the `Vec`-returning
+  `let mut x : int64 = a + 3;` takes the `int64`-returning one, `let mut y : Vec = a + 3;` takes the `Vec`-returning
   one. With no target type (`let z = a + 3;`) it is an error that asks you to say which —
   the compiler never silently picks one.
 
@@ -467,22 +465,22 @@ forms:
 
 ## 6. Structs
 
-Declarations of `struct`, `enum`, and `interface` end at the closing `}`. The trailing semicolon is optional, and existing `};` declarations remain valid. Fields, abstract interface methods, and ordinary statements retain their semicolon requirements.
+Declarations of `struct`, `enum`, and `trait` end at the closing `}`. The trailing semicolon is optional, and existing `};` declarations remain valid. Fields, abstract trait methods, and ordinary statements retain their semicolon requirements.
 
 ```lepus
 struct Point {
     int64 x;
-    int64 y;
+    int64 y; }; impl Point {
 
-    int64 sum() { return self.x + self.y; }
-    static Point origin() { Point p; p.x = 0; p.y = 0; return p; }
+    fn sum() -> int64 { return self.x + self.y; }
+    static fn origin() -> Point { let mut p : Point; p.x = 0; p.y = 0; return p; }
 };
 ```
 
 - Fields and methods share one pair of braces; inside a method `self` refers to the receiver.
 - `static` fields/methods belong to the type: `Point::origin()`.
-- Interfaces: `struct Circle : Shape { … }`, several interfaces comma-separated, all must be fully
-  implemented.
+- Traits are implemented with `impl Trait for Type { … }` (see §8); `struct` / `enum`
+  declarations no longer list traits.
 - `Drop` (destructor) and `Closeable` (early close) — see
   [Core concepts](03-core-concepts.md#4-no-garbage-collection-deterministic-release).
 - Constructors: §4.
@@ -502,7 +500,7 @@ enum Message {
 Variants may carry fields (algebraic data types). Handle them with `match`:
 
 ```lepus
-void show(Message message) {
+fn show(Message message) {
     match (message) {
         Message::Quit => { println("quit"); }
         Message::Move(x, y) => { println("move {} {}", x, y); }
@@ -516,7 +514,7 @@ void show(Message message) {
 ### Scalar match: constants and ranges
 
 ```lepus
-int64 grade(int64 score) {
+fn grade(int64 score) -> int64 {
     match (score) {
         100 => { return 3; }
         (=90,=99) => { return 2; }
@@ -544,24 +542,24 @@ Warnings do not prevent compilation or change branch order. Patterns are tested 
 
 ### Guards
 
-Interface types can be owned values, generic arguments and enum payloads, for example `Error error = MessageError::from("reason");` and `Result<String, Error>`. Each owned interface copy has independent concrete storage and cleanup. Interface references continue to borrow their source. Owned interface values cannot hide nonglobal borrowed references.
+Trait types can be owned values, generic arguments and enum payloads, for example `let mut error : Error = MessageError::from("reason");` and `Result<String, Error>`. Each owned trait copy has independent concrete storage and cleanup. Trait references continue to borrow their source. Owned trait values cannot hide nonglobal borrowed references.
 
-An interface match uses `Concrete(value)` and requires `_` or `_(other)` for unknown implementations. Nested enum patterns combine outer tags and payload types, in source order:
+A trait match uses `Concrete(value)` and requires `_` or `_(other)` for unknown implementations. Nested enum patterns combine outer tags and payload types, in source order:
 
 ```lepus
-match (res) // Result<A, B>; E and F implement interface B
+match (res) // Result<A, B>; E and F implement trait B
 {
-    OK(A a) => { /* success interface payload */ }
+    OK(A a) => { /* success trait payload */ }
     Ok(_) => { /* success fallback without a binding */ }
     Fail(E b) => { /* concrete error E */ }
     Fail(F c) => { /* concrete error F */ }
-    Fail(_ d) => { /* remaining errors as interface B */ }
+    Fail(_ d) => { /* remaining errors as trait B */ }
 }
 ```
 
-`Fail(_)` is an unbound fallback; an asterisk is not part of this syntax. Ok remains the canonical Result success tag; match patterns also accept OK. A fallback may be omitted only when exhaustiveness is provable. Known implementations do not close an open interface. See the [runnable example](../../example/samples/interface_payload_match.lep).
+`Fail(_)` is an unbound fallback; an asterisk is not part of this syntax. Ok remains the canonical Result success tag; match patterns also accept OK. A fallback may be omitted only when exhaustiveness is provable. Known implementations do not close an open trait. See the [runnable example](../../example/samples/interface_payload_match.lep).
 
-For a single interface payload, `Fail::IoError(e)` is equivalent to `Fail(IoError e)`, with `Fail::IoError(_)` for no binding. The tag may be omitted as `IoError(e)` only when its unique destination is unambiguous and its name does not collide with a variant. This sugar is restricted to single-payload variants. Multiple payloads retain the tag and parentheses: `Pair(A a, B b)` or `Many(A a, B b, text, count)`. Ordinary payloads may use untyped variable bindings; interface payloads need type annotations only for dynamic type filtering.
+For a single trait payload, `Fail::IoError(e)` is equivalent to `Fail(IoError e)`, with `Fail::IoError(_)` for no binding. The tag may be omitted as `IoError(e)` only when its unique destination is unambiguous and its name does not collide with a variant. This sugar is restricted to single-payload variants. Multiple payloads retain the tag and parentheses: `Pair(A a, B b)` or `Many(A a, B b, text, count)`. Ordinary payloads may use untyped variable bindings; trait payloads need type annotations only for dynamic type filtering.
 
 The type pattern `MessageError(error)` binds the concrete `MessageError` object, not its string field; use `error.toString()` for the text. Each `?` unwraps one layer of `Result<Result<T,E1>,E2>`, so `Ok((value?)?)` propagates both failure layers. Normal implicit text conversion still applies when the destination payload is `String`: `Ok(value?)` may turn the remaining inner `Result` into a successful string such as `"Fail(inner)"`. That does not propagate the inner failure. Keep both `?` operators when both error layers must be checked. See the [nested Result stress tests](../../tests/lepus_nested_result_stress.py).
 
@@ -569,7 +567,7 @@ Bind a variable, then add a condition with `if`:
 
 ```lepus
 enum Choice { Value(String text) };
-int64 kind(Choice choice) {
+fn kind(Choice choice) -> int64 {
     match (choice) {
         Choice::Value(text) if text == "good" => { return 1; }
         Choice::Value(text) => { return 0; }
@@ -591,59 +589,99 @@ kind(Choice::Value("bad"))  = 0
 With a known target type, initializers, assignments, arguments and returns may provide a single-payload variant's payload directly:
 
 ```lepus
-Result<String, Error> failure() {
+fn failure() -> Result<String, Error> {
     return MessageError::from("failed");
 }
-void main() {
-    Option<int64> value = (int64)7;
+fn main() {
+    let mut value : Option<int64> = (int64)7;
     value = (int64)9;
-    Result<String, Error> result = MessageError::from("initial");
+    let mut result : Result<String, Error> = MessageError::from("initial");
     result = "ready";
 }
 ```
 
-This supplies `Fail(...)`, `Value(...)` or `Ok(...)` as appropriate, also for custom enums. An expression already having the target enum type passes through unchanged. Exact payload types win, followed by compatible references, interfaces and ordinary implicit conversions. Universal String formatting ranks last, so an error object assigned to `Result<String, Error>` selects Fail. Equal best matches are rejected: `Result<String, String> result = "ambiguous";` needs an explicit Ok or Fail. Zero-payload and multiple-payload variants do not participate. Recursive enum conversion cycles are not expanded.
+This supplies `Fail(...)`, `Value(...)` or `Ok(...)` as appropriate, also for custom enums. An expression already having the target enum type passes through unchanged. Exact payload types win, followed by compatible references, traits and ordinary implicit conversions. Universal String formatting ranks last, so an error object assigned to `Result<String, Error>` selects Fail. Equal best matches are rejected: `let mut result : Result<String, String> = "ambiguous";` needs an explicit Ok or Fail. Zero-payload and multiple-payload variants do not participate. Recursive enum conversion cycles are not expanded.
 
-The target enum and its generic arguments must already be known; wrapping does not replace generic inference or relax narrowing, moves, reference origins or `@Borrow`. Resources still require explicit move where applicable, and local references cannot escape through a wrapper. An unconstrained let expression does not guess an outer enum. Explicit constructors remain useful for intentional success/failure selection, ambiguity and nested layers. See the [runnable payload wrapping example](../../example/samples/enum_payload_wrapping.lep).
+The target enum and its generic arguments must already be known; wrapping does not replace generic inference or relax narrowing, moves, reference origins or `@Borrow`. Resources still require explicit move where applicable, and local references cannot escape through a wrapper. An unconstrained let expression does not guess an outer enum. Explicit constructors remain useful for intentional success/failure selection, ambiguity and nested layers. See the runnable payload wrapping example.
 
 
-## 8. Interfaces and runtime polymorphism
+## 8. Traits, implementations and runtime polymorphism
 
 ```lepus
-interface Shape {
-    int64 area();
-    String describe() { return "shape"; }   // default implementation
+trait Shape {
+    fn area() -> int64 ;
+    fn describe() -> String { return "shape"; }   // default implementation
 };
 ```
 
-- An interface holds methods only; methods may have default bodies, but **no fields**.
-- Interfaces can inherit: `interface B : A { … }`.
-- A struct may implement several interfaces; two requirements with the same signature count once
-  (deduplicated).
-- An interface name can be a reference target, as in `Shape mut& view`. The reference carries a logical address and a concrete type tag. `.area()` selects an implementation at runtime by tag. The native fast path reads both words in one handle lookup for borrowed and owned interface values.
+- A trait holds methods only; methods may have default bodies, but **no fields**.
+- Traits can inherit: `trait B : A { … }`.
+- Each trait is implemented in its own `impl Trait for Type { … }` block; a type may implement
+  several traits, and requirements with the same signature count once (deduplicated).
+- A trait name can be a reference target, as in `Shape &mut view`. The reference carries a logical
+  address and a concrete type tag. `.area()` selects an implementation at runtime by tag. The
+  native fast path reads both words in one handle lookup for borrowed and owned trait values.
 
-Interface references bind directly to concrete references whose types implement the interface:
+Trait references bind directly to concrete references whose types implement the trait:
 
 ```lepus
-Circle circle;
+let mut circle : Circle;
 circle.r = 4;
-Shape const& view = &circle;
+Shape &const view = &circle;
 ```
 
-The same conversion works in assignments, arguments, and returns without an Any intermediary. A read-only source cannot become mutable. Views borrow their source; copying a view does not extend the concrete object's lifetime. Existing Any values can still expose interface views through checked reference extraction.
+The same conversion works in assignments, arguments, and returns without an Any intermediary. A
+read-only source cannot become mutable. Views borrow their source; copying a view does not extend
+the concrete object's lifetime. Local object views cannot escape their scope. Existing Any values
+can still expose trait views through checked reference extraction.
 
-See [`example/samples/interface.lep`](../../example/samples/interface.lep).
+```lepus
+trait Shape {
+    fn area() -> int64;
+    fn describe() -> String { return "shape"; }
+}
+struct Circle { int64 r; }
+impl Circle { fn scale(int64 factor) { self.r = self.r * factor; } }  // inherent method
+impl Shape for Circle {
+    fn area() -> int64 { return 3 * r * r; }
+    fn describe() -> String { return "circle"; }                      // overrides the default
+}
+```
+
+- `impl Type { ... }` declares only inherent methods, static methods, constructors and associated
+  types. `struct` / `enum` declarations no longer list traits (`struct X : Trait` gives a migration
+  diagnostic; data inheritance for structs is not supported).
+- `impl Trait for Type { ... }` implements the trait: every required method must be present, default
+  methods may be omitted, signatures must match, and extra methods are rejected. A same-signature
+  method shared by several traits only needs one implementation in the target type's full method
+  table.
+- Generic trait implementations (such as `impl IterNext<T> for IterState<T>`), associated type
+  bindings, empty marker implementations and negative implementations `impl !Trait for Type {}` are
+  supported. Negative implementations apply only to marker traits and cannot contain members.
+- Traits that require methods with the same name but different signatures ask you to rename the
+  method or move it to an inherent `impl`; explicit `Trait::method` disambiguation is not provided yet.
+
+`Send` / `Sync` in `std::core` are automatic marker traits: the compiler derives them from struct
+and enum fields and reference forms — `T &const` requires `T: Sync`, while `T &mut`, `T &cell` and
+`T *mut` do not satisfy `Send` / `Sync`. `impl !Send for Type {}` / `impl !Sync for Type {}` rejects
+them explicitly (for example read-write lock guards). Generic constraints `T: Send` / `T: Sync`
+check the derived result on concrete type arguments.
+
+See [`example/samples/interface.lep`](../../example/samples/interface.lep). Checked Any extraction
+uses `isType<T>(&box)`, `tryGet<T>(&box)`, `tryGetReference<T>(&box)` and `tryGetMut<T>(&box)`;
+`nameof` and the box's `.name()` are not application APIs; see
+[Any, explicit generics and generic data tools](23-any-generics-data.md).
 
 ---
 
 ## 9. Generics
 
 ```lepus
-int64 total<T: Shape>(T shape) { return shape.area(); }
+fn total<T: Shape>(T shape) -> int64 { return shape.area(); }
 ```
 
 - Type parameters follow the name: `<T>`, `<T, U>`.
-- Constraints are written `T: Interface`; several are comma-separated.
+- Constraints are written `T: Trait`; several are comma-separated.
 - Generic structs work the same: `struct Triple<T: Valued, K, V> { … }`.
 - Monomorphised at compile time; the call site is resolved statically, no vtable overhead.
 - Calls may be explicit (`total<Circle>(c)`) or inferred.
@@ -656,8 +694,8 @@ struct TypeC { int64 value; };
 struct TypeA<T, V> { T first; V second; };
 struct TypeB<T> { TypeA<T, TypeC> item; };
 
-void main() {
-    TypeB<String> b;
+fn main() {
+    let mut b : TypeB<String>;
     b.item.first = "nested";
     b.item.second.value = 7;
     assert(b.item.first == "nested" && b.item.second.value == 7);
@@ -667,7 +705,7 @@ void main() {
 The field of `TypeB<String>` becomes `TypeA<String, TypeC>`. `TypeB<int64>` has its own layout,
 methods and static fields. A template with identical canonical arguments reuses its instance;
 `String` and `std::core::String`, for example, do not produce duplicates. Unique imported type names and their module-qualified spellings also share an instance.
-Further nesting and reordered parameters work with generic functions, interface constraints,
+Further nesting and reordered parameters work with generic functions, trait constraints,
 enum payloads, containers, tuples, function values and references.
 Inside methods, `item.first`, `item = value` and `&item` follow the same layout and ownership rules as `self.item`.
 
@@ -689,17 +727,17 @@ covers runtime execution, instance reuse and invalid programs.
 ## 10. Control flow
 
 ```lepus
-void main() {
-    int64 i = 0;
+fn main() {
+    let mut i : int64 = 0;
     while (i < 3) { i = i + 1; }
     println("while={}", i);
-    int64 n = 0;
+    let mut n : int64 = 0;
     loop {
         n = n + 1;
         if (n >= 3) { yield n; }
     }
     println("loop={}", n);
-    int64 total = 0;
+    let mut total : int64 = 0;
     for (int64 k = 0; k < 5; k++) {
         if (k == 1) { continue; }
         total += k;
@@ -728,7 +766,7 @@ Three-part `for (int64 i = 0; i < n; i++) { ... }` scopes declarations to the lo
 
 > `loop { … }` is an **expression**, but a `loop` in statement position takes no trailing
 > semicolon; when a declaration, assignment, argument or return value receives it, the
-> enclosing statement supplies the semicolon (`int64 v = loop { … };`).
+> enclosing statement supplies the semicolon (`let mut v : int64 = loop { … };`).
 
 Both for forms support else with loop variables still in scope. C-style for exposes the final initialized state; for-in exposes its last value or an ordinary value default for empty input. Copyable borrowed elements are saved independently before the next iterator call can invalidate them. Handle noncopyable borrowed elements in the body; references without a proven valid origin cannot be read on empty paths. Plain break enters the fallback, while value-producing yield delivers the result and skips else.
 
@@ -737,13 +775,13 @@ Both for forms support else with loop variables still in scope. C-style for expo
 ## 11. Containers
 
 ```lepus
-void main() {
-    List<int64> xs;
+fn main() {
+    let mut xs : List<int64>;
     xs.push(1);
     xs.push(2);
     xs.push(3);
     println("len={} at1={} has2={}", xs.len(), xs.at(1), xs.has(2));
-    Map<String, int64> m;
+    let mut m : Map<String, int64>;
     m["a"] = 1;
     println("m={}", m["a"]);
 }
@@ -760,9 +798,9 @@ m=1
 | `Map<K, V>` | `[]` `has` `remove` `len` `keys` `values` |
 | `Set<T>` | `insert` `has` `remove` `len` |
 
-Collection literals: `[1, 2, 3]` is a `List`, `{1, 2, 3}` is a `Set`, and `{"a": 1}` is a `Map`. Write an empty list as `List<T> values = [];`. Empty braces require Set or Map context.
+Collection literals: `[1, 2, 3]` is a `List`, `{1, 2, 3}` is a `Set`, and `{"a": 1}` is a `Map`. Write an empty list as `let mut values : List<T> = [];`. Empty braces require Set or Map context.
 
-Iterator chains (`map` / `filter` / `collect`) need `import std::iter;` — see
+Iterator chains (`map` / `filter` / `collect`) are part of `std::core` and need no import — see
 [Language tour](02-language-tour.md#7-collections-and-iterators).
 
 ---
@@ -772,44 +810,24 @@ Iterator chains (`map` / `filter` / `collect`) need `import std::iter;` — see
 
 Write `int64 matrix[2, 3];` or `int64 cube[2, 3, 4];`. Chained brackets such as `int64 cube[2][3][4];` and mixed forms are equivalent, including array fields. Extents are positive compile-time integers. Storage is contiguous and row-major. `cube[i,j,k]` and `cube[i][j][k]` evaluate each index once and check every dimension; all indices are required. Assignment and value parameters preserve independent copies.
 
-Local owning arrays accept both `T[] a = new[n];` and `T a[] = new[n];`. Both forms use the same runtime array type and keep a fixed length after allocation. Parameters also accept `T[] a` and `T a[]`; value parameters copy independent elements and length, while `T[] const&` and `T[] mut&` borrow. Local arrays require an initializer: `new[n]`, an array variable or an array-valued call. `const T[] a = ...;` creates a read-only owning binding. Global owning declarations retain `T a[]`. Both local forms share copying, returns, cleanup and borrow checking; see the [runtime array declaration regression](../../tests/lepus_runtime_array_declarations.py). For growable storage, import `std::array` and use `std::array::DynamicArray<T>`, implemented in Lepus:
+Local owning arrays accept both `let mut a : T[] = new[n];` and `let mut a : T[] = new[n];`. Both forms use the same runtime array type and keep a fixed length after allocation. Parameters also accept `T[] a` and `T a[]`; value parameters copy independent elements and length, while `T[] &const` and `T[] &mut` borrow. Local arrays require an initializer: `new[n]`, an array variable or an array-valued call. `const T[] a = ...;` creates a read-only owning binding. Global owning declarations retain `T a[]`. Both local forms share copying, returns, cleanup and borrow checking; see the [runtime array declaration regression](../../tests/lepus_runtime_array_declarations.py). ### Explicit copying with `Copy<T>`
 
-```lepus
-import std::array;
-void main() {
-    DynamicArray<int64> values;
-    values.reserve(8);
-    values.push(7);
-    values.resize(3);
-    values.set(1, 9);
-    assert(values[0] == 7 && values[1] == 9 && values[2] == 0);
-    assert(values.len() == 3 && values.capacity() >= 8);
-}
-```
+`Copy<T>` declares `T copy();`, returning an independent value. For example: `struct Packet { String text; }; impl Copy<Packet> for Packet { fn copy() -> Packet { return self; } };`. Returning `self` follows existing value semantics: strings, owning fields and arrays are copied independently; reference fields remain borrowed and retain their lifetime limits. `DynamicArray<T>` implements `Copy<DynamicArray<T>>` and preserves length and capacity in the copy.
 
-`reserve(n)` only increases capacity; `push(value)` doubles capacity when full. `resize(n)` appends default values or releases removed values; `clear()` retains capacity. Read with `[]` / `at`, write with `set`. Invalid indices and negative lengths or capacities fail. `pop()` returns `Option<T>`; `toArray()` returns an independent runtime array. Copies own independent elements and buffers, cleaned up at scope exit. Growth replaces storage; do not retain references into the backing buffer. Growth currently follows runtime-array value copying; no speed advantage over builtin List is promised.
-
-
-### Explicit copying with `Copy<T>`
-
-`Copy<T>` declares `T copy();`, returning an independent value. For example: `struct Packet: Copy<Packet> { String text; Packet copy() { return self; } };`. Returning `self` follows existing value semantics: strings, owning fields and arrays are copied independently; reference fields remain borrowed and retain their lifetime limits. `DynamicArray<T>` implements `Copy<DynamicArray<T>>` and preserves length and capacity in the copy.
-
-Generic code may use `T duplicate<T: Copy<T>>(T const& value) { return value.copy(); }`; interface references can dispatch `copy()` too. An explicit interface declaration is required; a same-named method alone does not satisfy the constraint. This interface does not change assignment or value parameters, is not an implicit-copy eligibility marker, and does not override `@MoveOnly` or `Closeable` restrictions. `Copy<T>` and `@MoveOnly` are mutually exclusive, including inherited interfaces and host `impl` declarations. `Closeable` types receive the noncopyable flag automatically and cannot implement `Copy<T>`, even if the method would return a fresh object. Existing `Clone<T>::clone()` behavior remains available.
+Generic code may use `fn duplicate<T: Copy<T>>(T &const value) -> T { return value.copy(); }`; trait references can dispatch `copy()` too. An explicit trait declaration is required; a same-named method alone does not satisfy the constraint. This trait does not change assignment or value parameters, is not an implicit-copy eligibility marker, and does not override `@MoveOnly` or `Closeable` restrictions. `Copy<T>` and `@MoveOnly` are mutually exclusive, including inherited traits and host `impl` declarations. `Closeable` types receive the noncopyable flag automatically and cannot implement `Copy<T>`, even if the method would return a fresh object. Existing `Clone<T>::clone()` behavior remains available.
 
 ## 12. Modules and imports
 
 ```lepus
 module mylib::math;      // declare the module this file belongs to
-import std::iter;        // import a module
-import std::text;
+import std::core;        // import a module (optional; core is auto-loaded)
 ```
 
 - A module is declared with `module name::subname;`, usually on the first line. A user file without this declaration belongs to `program`; its declarations can be referenced as `program::name`.
-- Imported functions, constants, interfaces, enums, structs, and opcodes may use an unambiguous short name. Omit function type arguments when the arguments determine them: `foldValue(items, 0, add)`. Keep necessary type arguments in declarations, such as `List<int64>`, and use a qualified name to resolve conflicts.
+- Imported functions, constants, traits, enums, structs, and opcodes may use an unambiguous short name. Omit function type arguments when the arguments determine them: `foldValue(items, 0, add)`. Keep necessary type arguments in declarations, such as `List<int64>`, and use a qualified name to resolve conflicts.
 - The core module `std::core` (`println` / `format` / `assert` / `len` / `Any` …) is loaded
   automatically and needs no `import`.
-- Visibility, exports and cross-module generics: see
-  [`example/samples/import_names.lep`](../../example/samples/import_names.lep).
+- Visibility, exports and cross-module generics follow the module and import rules.
 
 ---
 
@@ -818,19 +836,35 @@ import std::text;
 Lepus's borrow checker can be pictured as a “dead-object detector”: it checks for invalidated origins at uses and constrains reference escapes. It still analyzes scopes and origin propagation; it does not rely solely on runtime dangling-reference detection or enforce Rust's exclusive mutable-borrow rule. See the [lifetime metaphor and its limits](11-algorithm-validation.md#a-lifetime-metaphor).
 
 ```lepus
-int64 value = 7;
-int64 mut& alias = &value;    // writable reference
-int64 const& view = &value;   // read-only reference (same as int64 &)
+let mut value : int64 = 7;
+let mut alias : int64 &mut = &value;    // writable reference
+int64 &const view = &value;   // read-only reference (same as int64 &)
 alias = 9;                    // writing through it writes value
 ```
 
 ```lepus
-T mut& owned = new T;         // heap object (element type from owned's type)
+let mut owned : T &mut = new T;         // heap object (element type from owned's type)
 owned.drop();                  // free
 ```
 
 Rules and restrictions (escape checking, `LEP1204`): see
 [Core concepts](03-core-concepts.md#2-references-non-null-and-never-outliving-their-target).
+
+### Concurrent holder modifiers
+
+`&arc`, `&weak`, `&atom` and `&rwlock` are postfix holder modifiers. Like borrow modifiers, they chain from left to right, wrapping from inside out:
+
+```lepus
+int64 &atom &arc counter;       // Arc<Atomic<int64>>
+int64 &rwlock &arc shared;      // Arc<RwLock<int64>>
+int64 &rwlock &weak observer;   // Weak<RwLock<int64>>
+```
+
+- `T &arc`: atomic reference-counted shared ownership; copying the handle increments the count. It provides read-only views by default; wrap the inner value in `&rwlock` or `&atom` for mutation.
+- `T &weak`: a weak reference; only `upgrade()` can produce a `T &arc`, and it cannot access the target directly.
+- `T &atom`: an atomic slot that only allows atomic operations and provides no `&const` / `&mut` views; elements are limited to integers, `bool` and raw pointers.
+- `T &rwlock`: a value protected by a read-write lock; read guards provide `T &const`, and write guards provide `T &mut`.
+- Holder modifiers cannot wrap borrows (for example, `T &mut &arc` is invalid); `&weak` may only appear at the outermost layer of a holder chain.
 
 ---
 
@@ -846,9 +880,9 @@ Helper names in a macro template must be visible at its definition. A caller loc
 $macro ADD<T:a>(a, b) -> {
 cast<T>(a + b)
 }
-void main() {
-    int32 value = 1;
-    int32 result = $ADD(value, 2);
+fn main() {
+    let mut value : int32 = 1;
+    let mut result : int32 = $ADD(value, 2);
 }
 ```
 
@@ -859,27 +893,6 @@ Use `$macro NAME(...) -> category { ... }` for an explicit result or `$macro NAM
 Fixed parameters and variadic tails support value, expr, ident, type, stmt, block and pattern categories. Value arguments evaluate once in source order and mutations affect their copies. Expression fragments execute at their placements, possibly repeatedly or never. References use value: `&n` is read-only and `mut &n` writes the source. Explicit results use `-> expr`, `-> stmt`, `-> item` or `-> member` for expressions, statements, module declarations and type members. `$fields<T>()`, `$member`, `$for`, `$if` and compile-time diagnostics generate operations over concrete struct fields. See the [macro tutorial](../book/en/22-macros.md).
 
 `$stringify(x)` reads original spelling; `$concat(a, b)` produces identifiers only. `$line`, `$file` and `$module` preserve origins. `$replace A(x) x + 1` is a single-line definition. See [hygienic macros](25-literals-operators-macros.md#compile-time-hygienic-ast-macros).
-
-## 15. Annotations and reflection
-
-```lepus
-@annotation Route(path: String, level: int32 = 2)
-
-@Route("/health", level: 1)
-int64 health() { return 200; }
-```
-
-- `@annotation Name(params)` declares an annotation type; parameters may have defaults.
-- Annotations can sit on structs, interfaces, enums, fields, methods, constructors and functions.
-- At run time you can query annotations, signatures, and layout for exposed declarations.
-
-Reflection artifacts require a capable target runtime. Compile explicitly with `--no-reflection` for
-a runtime built without reflection. Metadata and annotation rules are specified in the [reflection document](../19-reflection.md).
-
-Full examples: [`example/reflection/`](../../example/reflection/) (`annotations.lep`,
-`dispatch.lep`, `queries.lep`).
-
----
 
 ## 16. The C boundary: compile-time annotations and raw storage
 
@@ -904,7 +917,7 @@ A `struct` may declare any number of fields of `opcode` types. Each field mainta
 Both `new` and `drop` bindings are required. Copyable types also require a `copy`
 binding that creates an independent host record. `@MoveOnly` omits `copy` and
 prohibits copying during initialization, assignment, value arguments and value
-returns. It still supports ownership transfer with `T target = move source;`,
+returns. It still supports ownership transfer with `let mut target : T = move source;`,
 including explicit `move value` in value arguments and returns. This applies to
 all opcode types. A struct that implements `Closeable` follows the same rule
 automatically: a copy would mean two owners and two `close()` calls, so copying is
@@ -917,17 +930,13 @@ static methods. The language stores, copies and destroys ordinary fields; they
 do not describe the host object's memory layout. Methods may read `self.opcode`
 and pass it to glue. This internal handle is accessible only in its declaring
 module and is read-only after creation: assignment, compound assignment and
-mutable references are forbidden. Reflection follows the existing `@Reflect`
-rules and can read the object and its public fields, while excluding the internal
-`opcode` handle. Language-service suggestions exclude that internal handle.
+mutable references are forbidden. Language-service suggestions exclude that internal handle.
 Strings and arrays retain their value semantics.
-`String`, `File` and `Process` use `opcode` declarations in `std::core`. `BigInteger` and
-`BigDecimal` use `opcode` declarations in `std::big_number`. The frontend represents
-all five with the same `Kind` enumerator. Lowercase `string` is not a type alias for `String`.
+`String`, `File` and `Process` use `opcode` declarations in `std::core`. The frontend represents them with the same `Kind` enumerator. Lowercase `string` is not a type alias for `String`.
 
 ```lepus
 @Native("C", "./native.dll", "c_function")
-int64 c_function(int64 x);
+fn c_function(int64 x) -> int64 ;
 ```
 
 An `@Native` directive imports C ABI functions from a library. The path resolves relative to the declaring source file, and the library must sit next to the artifact.
@@ -938,7 +947,7 @@ Type mapping, nullable references and glue bindings: see
 
 `unsafe { ... }` grants raw-operation permission to the current block. An `unsafe T f(...)` declaration is a contract for callers. Unsafe operations in its body also require an explicit block. Closures are checked independently, and macro arguments retain the permissions of their call site. Ordinary array, reference and arithmetic checks remain active.
 
-`T*` is a read-only bare pointer and `T mut*` is writable. Each level has its own qualifier. For example, `T* mut*` can replace the read-only pointer value it points to. A writable pointer can implicitly become a read-only pointer to the same target type. Every dereference requires an explicit `unsafe` block. The keyword `null` is valid only in `==` and `!=` comparisons with bare pointers.
+`T*` is a read-only bare pointer and `T *mut` is writable. Each level has its own qualifier. For example, `T* *mut` can replace the read-only pointer value it points to. A writable pointer can implicitly become a read-only pointer to the same target type. Every dereference requires an explicit `unsafe` block. The keyword `null` is valid only in `==` and `!=` comparisons with bare pointers.
 
 `std::core::RawStorage<T>` owns capacity without constructing spare elements. `RawPtr<T>` carries a typed allocation identity and index without extending lifetime. `initAt`, `takeAt`, `dropAt`, `readAt`, `borrowAt` and `relocateNonOverlapping` require unsafe permission. The public `std::core::rawSize<T>()` needs no unsafe scope and returns the byte size of the current Lepus value layout: `rawSize<uint8>()` is 1 and `rawSize<int64>()` is 8; aggregates use the language layout. It does not report a dynamic object's allocation size or the host C ABI `sizeof`. Direct arrays, host aliases and void are unsupported; wrap arrays in a named struct. Internal `__rawSize(T)` and `__rawAlign(T)` remain restricted to unsafe kernels. Borrowed references must not outlive their allocation or initialized element.
 
@@ -978,26 +987,26 @@ Use `value.drop()` for explicit release of heap references, arrays and resource 
 
 The program entry `main` must return `void`. Function pointers can be array elements: `int64 fn(int64) a[] = new[2];`; assign elements before calling `let callback = a[0]; callback(value);`. Function types compose with arrays, tuples, containers and nested function types. Write an array-returning function type as `(int64[]) fn()` to distinguish it from an array of function pointers.
 
-Prefer return-first syntax: `int64 fn(int64, int64) callback` and `int64 fn(int64 x) { x + 1 }`. Starting with **0.12.0**, the old arrow forms are rejected. Omit the arrow for inferred results: `fn(int64 x) { x + 1 }`. Regenerate generic host glue and rebuild old caches when upgrading.
+Prefer return-first syntax: `int64 fn(int64, int64) callback` and `fn (int64 x) -> int64 { x + 1 }`. Starting with **0.12.0**, the old arrow forms are rejected. Omit the arrow for inferred results: `fn(int64 x) { x + 1 }`. Regenerate generic host glue and rebuild old caches when upgrading.
 
-Within the same block, a variable can be redeclared after its entire value has been moved, including with a different type: `String a="1"; String b=move a; String a="2";`. The declaration allocates independent storage; old references still identify the old object. Every path reaching the declaration must have moved the entire previous value. Moving a field, moving on only some branches, or assigning to the old variable after moving does not permit redeclaration.
+Within the same block, a variable can be redeclared after its entire value has been moved, including with a different type: `let mut a : String="1"; let mut b : String=move a; let mut a : String="2";`. The declaration allocates independent storage; old references still identify the old object. Every path reaching the declaration must have moved the entire previous value. Moving a field, moving on only some branches, or assigning to the old variable after moving does not permit redeclaration.
 
 For Any type checks and safe extraction, use `isType<T>`, `tryGet<T>`, `tryGetReference<T>` and `tryGetMut<T>`. `nameof` and the box’s `.name()` are not application API; see the [Any, explicit generics and data utilities](23-any-generics-data.md).
 
-An anonymous function returning another function may group its return type: `(int64 fn(int64)) fn(int64 fn(int64) a, int64 fn(int64) b) { int64 fn copy(int64 x) { a(b(x)) } }`. Neither trailing expression has a semicolon: the outer expression returns a closure and the inner expression returns an integer. The returned closure must own `a` and `b` rather than borrow parameters from an invocation that has ended. See the [function and closure examples](../book/en/19-closures.md).
+An anonymous function returning another function may group its return type: `fn (int64 fn(int64) a, int64 fn(int64) b) -> (int64 fn(int64)) { fn copy (int64 x) -> int64 { a(b(x)) } }`. Neither trailing expression has a semicolon: the outer expression returns a closure and the inner expression returns an integer. The returned closure must own `a` and `b` rather than borrow parameters from an invocation that has ended. See the [function and closure examples](../book/en/19-closures.md).
 
 ## fn capture modes
 
-External locals are captured by `const&` by default. `fn const(...)` is equivalent. Reads observe later changes in the source, while writes are rejected. `fn mut(...)` captures by `mut&` and writes back to the source. `fn copy(...)` owns mutable independent copies. `fn move(...)` transfers captured values into the closure and forbids reading or writing the old bindings. Declare new bindings before reuse. Copying a closure duplicates owned state and preserves references to borrowed sources. Reference captures must stay within the lifetime of their sources. Owned captures may escape only when their contents live long enough.
+External locals are captured by `&const` by default. `fn const(...)` is equivalent. Reads observe later changes in the source, while writes are rejected. `fn mut(...)` captures by `&mut` and writes back to the source. `fn copy(...)` owns mutable independent copies. `fn move(...)` transfers captured values into the closure and forbids reading or writing the old bindings. Declare new bindings before reuse. Copying a closure duplicates owned state and preserves references to borrowed sources. Reference captures must stay within the lifetime of their sources. Owned captures may escape only when their contents live long enough.
 
-Specify each variable's mode in a single list with `fn [mut a, move b, copy c, const d](int64 x) { ... }`. The equivalent grouped form is `fn mut[a] move[b] copy[c] const[d](int64 x) { ... }`. Other external locals used by the closure default to `const&`. One mode after the list can set a different default. In `fn [mut a] copy(int64 x) { ... }`, the closure captures `a` by `mut&` and copies the other captures. For a generic closure, place the list after the type parameters, as in `fn<T> [mut a] copy(T x) { ... }`.
+Specify each variable's mode in a single list with `fn [mut a, move b, copy c, const d](int64 x) { ... }`. The equivalent grouped form is `fn mut[a] move[b] copy[c] const[d](int64 x) { ... }`. Other external locals used by the closure default to `&const`. One mode after the list can set a different default. In `fn [mut a] copy(int64 x) { ... }`, the closure captures `a` by `&mut` and copies the other captures. For a generic closure, place the list after the type parameters, as in `fn<T> [mut a] copy(T x) { ... }`.
 
 ```lepus
-int64 n = 1;
-let read = int64 fn() { n };
-let write = int64 fn mut(int64 x) { n += x; return n; };
-let counter = int64 fn copy[n]() { n += 1; return n; };
-let transferred = int64 fn move[n]() { n += 1; return n; };
+let mut n : int64 = 1;
+let read = fn () -> int64 { n };
+let write = fn mut (int64 x) -> int64 { n += x; return n; };
+let counter = fn copy[n] () -> int64 { n += 1; return n; };
+let transferred = fn move[n] () -> int64 { n += 1; return n; };
 n = 10;
 assert(read() == 10);
 assert(write(1) == 11);
@@ -1007,7 +1016,7 @@ assert(transferred() == 2);
 
 Duplicate names, unknown variables, parameter conflicts, and mut/move captures of read-only sources are rejected. Listed variables are captured even when unused in the body. Capture applies to the whole variable. Copying or moving a reference does not own its referent or extend its lifetime. Direct global access uses global storage; explicitly list a global for a snapshot. Convert array values to containers or explicit references. File and process handles support move capture but cannot be copied, including through closure copies.
 
-Capturing a variable by reference (implicit `const&` or `fn mut`) and later moving it into another closure is allowed when the borrowing closure is last used before the move. Using a borrowing closure after its source has been moved, destroyed or freed is rejected with `LEP1205`; copying the closure preserves its dependency on that source. A closure escaping a source lifetime that is too short is rejected with `LEP1204`. Use `copy` for an independent snapshot when both closures must remain usable. Copying or moving a reference still does not extend its referent's lifetime. These checks cover borrow sources tracked by the compiler; raw memory and opaque host operations retain their interface contracts.
+Capturing a variable by reference (implicit `&const` or `fn mut`) and later moving it into another closure is allowed when the borrowing closure is last used before the move. Using a borrowing closure after its source has been moved, destroyed or freed is rejected with `LEP1205`; copying the closure preserves its dependency on that source. A closure escaping a source lifetime that is too short is rejected with `LEP1204`. Use `copy` for an independent snapshot when both closures must remain usable. Copying or moving a reference still does not extend its referent's lifetime. These checks cover borrow sources tracked by the compiler; raw memory and opaque host operations retain their trait contracts.
 
 ## Generic closures and specialization
 
@@ -1028,7 +1037,7 @@ Specializations are selected at compile time, rather than replaced at run time. 
 
 A struct may directly declare an `let f = fn<T>(T value) { value };` member and specialize it within the struct. Instances call it as `s.f(1)` or `s.f<String>("text")`. Default initialization resolves captures in the member's declaration scope, preserving isolation from same-named locals in the constructing caller. Existing restrictions on implicit captures of `self` and receiver fields remain applicable.
 
-Both ordinary and generic closure values can serve as a generic type parameter `F`, for example `int64 apply<F>(F f) { return f(3); }`; `apply(callback)` infers `F`. Generic aggregates such as `MyBox<F>` can store closure values. A generic closure retains its declaration identity and capture environment, without erasure to a single ordinary function-pointer signature. Borrow and move rules continue to apply.
+Both ordinary and generic closure values can serve as a generic type parameter `F`, for example `fn apply<F>(F f) -> int64 { return f(3); }`; `apply(callback)` infers `F`. Generic aggregates such as `MyBox<F>` can store closure values. A generic closure retains its declaration identity and capture environment, without erasure to a single ordinary function-pointer signature. Borrow and move rules continue to apply.
 
 ### Function-value declarations inside outer generics
 
@@ -1041,7 +1050,7 @@ struct CallbackPair<T> {
     int32 fn(T, int32) b;
 };
 
-int32 useCallbacks<T>(int32 c) {
+fn useCallbacks<T>(int32 c) -> int32 {
     T fn(T, int32) a;
     int32 fn(T, int32) b;
     return c;
@@ -1068,9 +1077,8 @@ Other value types implement `NextValue<T>`, whose method is `Option<T> nextValue
 For-in and while can produce values in initializers, assignments, arguments and return positions. An else result is required. `yield value;` exits the entire value expression with a result. Exhaustion, a false condition or a plain break reaches else if no value has been yielded. Continue starts the next iteration. A single-value branch may use `{ value }`; complex branches use `yield value;`.
 
 ```lepus
-void main()
-{
-    int64 first = for (let value in 1..8)
+fn main() {
+    let mut first : int64 = for (let value in 1..8)
     {
         if (value % 2 == 0)
         {
@@ -1078,7 +1086,7 @@ void main()
         }
     }
     else { -1 };
-    int64 fallback = while (false) { 1 } else { 7 };
+    let mut fallback : int64 = while (false) { 1 } else { 7 };
     assert(first == 2 && fallback == 7);
 }
 ```
@@ -1094,7 +1102,7 @@ Write `#NoNamingCheck` on its own line. A trailing line comment is allowed. This
 Use `break;` to exit the nearest loop. Prefix a `while`, `for-in`, or statement `loop` with a label, then use `break label;` to exit it. A label is visible inside its loop body and cannot cross a function boundary. Unknown labels and duplicate active labels are errors. When leaving scopes, deferred actions and resource cleanup run from inner to outer. Use `yield value;` when an expression needs a result.
 
 ```lepus
-void main() {
+fn main() {
     outer: while (true) {
         loop { break outer; };
     }
@@ -1115,7 +1123,7 @@ result. `eprintln()` writes only a newline. A single `String` expression is writ
 interpreting its braces or percent signs again.
 
 Files offer `File.print` / `File.println`, `FileStream.print` / `FileStream.println`, and the
-`std::io::filePrint` / `filePrintln` functions, with format strings and variable arguments.
+file-output entry points, which are not available in this release.
 File functions return the byte count; stream methods return `Result<int64, Error>`. Counts include
 the LF, and closed/read-only errors retain the existing write behavior. File `println` with no text
 writes one LF; it does not automatically flush or close the file.
@@ -1123,9 +1131,9 @@ writes one LF; it does not automatically flush or close the file.
 ```lepus
 import std::io;
 
-void main() {
+fn main() {
     eprintln("Task {} failed", 7);
-    FileStream log = FileStream::open("run.log", "wb").take();
+    let mut log : FileStream = FileStream::open("run.log", "wb").take();
     log.print("count={}", 3).unwrap();
     log.println(" hex={:X}", 255).unwrap();
     log.close();
@@ -1135,9 +1143,9 @@ void main() {
 A nonempty statement block can produce a value in an initializer, assignment, argument or return. Every normally completing path must exit using `yield value;`. Ordinary statement blocks retain their behavior; empty `{}` remains a collection literal.
 
 ```lepus
-void main() {
-    int32 a = { int32 b = 3; yield b; };
-    a = { int32 b = 4; yield b; };
+fn main() {
+    let mut a : int32 = { let mut b : int32 = 3; yield b; };
+    a = { let mut b : int32 = 4; yield b; };
     print(f"a={a};");
     println(f"next={a + 1}");
 }
@@ -1150,7 +1158,7 @@ For example, a loop can directly complete an enclosing block assignment, while n
 ```lepus
 (int64, String) found = {
     {
-        int64 i = 0;
+        let mut i : int64 = 0;
         while (i < 10) {
 
         if (i == 3) { yield (i, "found"); }
@@ -1160,7 +1168,7 @@ For example, a loop can directly complete an enclosing block assignment, while n
     }
     yield (-1, "missing");
 };
-int64 a = { int64 b = { yield 1; }; yield b + 1; }; // a == 2
+let mut a : int64 = { let mut b : int64 = { yield 1; }; yield b + 1; }; // a == 2
 ```
 
 See the [value break sample](../../example/samples/break_values.lep) for nested loops and cleanup checks.
@@ -1173,17 +1181,17 @@ A hygienic variadic macro can build a list:
 
 ```lepus
 $macro vec(T, ...values) -> {
-    List<T> result;
+    let mut result : List<T>;
     $for (item in values) {
-        { T itemValue = item; result.push(itemValue); }
+        { let mut itemValue : T = item; result.push(itemValue); }
     }
     yield result;
 }
 ```
 
-Use `List<int32> values = $vec(int32, 1, 2, 3);` or `values = $vec(int32, 4, 5);`. Ordinary local declarations are hygienic. Each argument is evaluated once, received using the requested type and appended in order with `push`. No elements produces an empty list. See the runnable [block example](../../example/samples/block_expression.lep) and [output example](../../example/samples/print_interpolation.lep).
+Use `let mut values : List<int32> = $vec(int32, 1, 2, 3);` or `values = $vec(int32, 4, 5);`. Ordinary local declarations are hygienic. Each argument is evaluated once, received using the requested type and appended in order with `push`. No elements produces an empty list. See the runnable [block example](../../example/samples/block_expression.lep) and [output example](../../example/samples/print_interpolation.lep).
 
-Use `fn` for anonymous functions: `let add = fn(int32 x) { x + 1 };`. An explicit result type precedes `fn`: `let add = int32 fn(int32 x) { return x + 1; };`. Capture modes and lists use `fn`. `int32 fn(int32)` still denotes a function type.
+Use `fn` for anonymous functions: `let add = fn(int32 x) { x + 1 };`. An explicit result type precedes `fn`: `let add = fn (int32 x) -> int32 { return x + 1; };`. Capture modes and lists use `fn`. `int32 fn(int32)` still denotes a function type.
 
 A `fn` expression can be passed directly to a named function or a function value. Each callback is
 checked against its parameter's function type, which also provides context for omitted parameter
@@ -1204,9 +1212,9 @@ Moving does not extend borrowed lifetimes, including references stored inside ag
 
 Every non-void value supports `String toString()` and conversion to String. Numbers display their values; booleans display `true`/`false`. Structs display field values in declaration order as `{value, value}`, List/arrays as `[...]`, Set as `{...}`, Map as `{key: value, ...}`, and tuples as `(...)`. Nested strings are double-quoted and escaped; a top-level string returns its own text. Any displays its payload, or `Any()` when empty. Enums display their variant and payloads. References, functions and opaque resources display `<type>` without dereferencing. Depth and cycle guards bound recursion. This text is not a reversible serialization format.
 
-A user-defined no-argument `String toString()` supplies an implicit String conversion when no dedicated conversion exists. An existing `ImplicitConvert<String>` supplies a missing no-argument toString. If both are explicit, each retains its own behavior. `cast<String>` first chooses `ExplicitConvert<String>`, then implicit conversion or default value text. When only `toString(String style)` exists, the generated no-argument method supplies an empty style. Standard ToString and ImplicitConvert<String> generic constraints recognize the default capability; unrelated user interfaces with the same name do not.
+A user-defined no-argument `String toString()` supplies an implicit String conversion when no dedicated conversion exists. An existing `ImplicitConvert<String>` supplies a missing no-argument toString. If both are explicit, each retains its own behavior. `cast<String>` first chooses `ExplicitConvert<String>`, then implicit conversion or default value text. When only `toString(String style)` exists, the generated no-argument method supplies an empty style. Standard ToString and ImplicitConvert<String> generic constraints recognize the default capability; unrelated user traits with the same name do not.
 
-Struct `{}` formatting reuses the no-argument method; styled overloads retain their behavior. Conversion evaluates its source once, preserves ownership, cleans up temporary sources, and works without reflection. Nested user methods must be read-only. Container snapshots isolate callback reentry and mutation, and callback failures preserve their original diagnostics. See the [value-text sample](../../example/samples/value_text.lep).
+Struct `{}` formatting reuses the no-argument method; styled overloads retain their behavior. Conversion evaluates its source once, preserves ownership, cleans up temporary sources, and works without reflection. Nested user methods must be read-only. Container snapshots isolate callback reentry and mutation, and callback failures preserve their original diagnostics. See the value-text sample.
 
 ## Returning control expressions
 
@@ -1214,11 +1222,11 @@ Struct `{}` formatting reuses the no-argument method; styled overloads retain th
 
 ## Named function declarations
 
-Statements accept `int64 add(int64 x) { return x + 1; }` and a local function binding prototype `int64 callback(int64 x);`. The declared result anchors checking. Captures default to const&, with explicit mut, copy or move before the body. Capture state moves into the binding; borrowed captures cannot outlive their sources. This syntax is absent from expression productions. See [named function rules](29-declaration-sugars.md).
+Statements accept `fn add(int64 x) -> int64 { return x + 1; }` and a local function binding prototype `fn callback(int64 x) -> int64 ;`. The declared result anchors checking. Captures default to &const, with explicit mut, copy or move before the body. Capture state moves into the binding; borrowed captures cannot outlive their sources. This syntax is absent from expression productions. See [named function rules](29-declaration-sugars.md).
 
-## Interfaces generated by member macros
+## Traits generated by member macros
 
-A `-> member` macro can add an interface to its host struct or enum with `$implement Interface;`. The interface can use the macro’s concrete type arguments, and the ordinary interface checker validates the generated methods. See [declaration macros](29-declaration-sugars.md).
+A `-> member` macro can add a trait to its host struct or enum with `$implement Trait;`. The trait can use the macro’s concrete type arguments, and the ordinary trait checker validates the generated methods. See [declaration macros](29-declaration-sugars.md).
 
 ## Lifetime contracts `@Borrow` / `@StaticSource`
 

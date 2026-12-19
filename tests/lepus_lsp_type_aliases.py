@@ -20,7 +20,7 @@ def main():
             dep = (root / 'dep.lep').as_uri()
             alias_source = 'module dep;\nstruct Cell<T> { T value; };\ntype alias Box<T = bool> = Cell<T>;'
             server.documents[dep] = dict(text=alias_source)
-            text = 'import dep;\nvoid main() { Box plain; dep::Box<int64> explicit; plain.value = true; explicit.value = 7; }'
+            text = 'import dep;\nfn main() { Box plain; dep::Box<int64> explicit; plain.value = true; explicit.value = 7; }'
             server.documents[uri] = dict(text=text)
             def at(marker, extra=0):
                 return dict(textDocument=dict(uri=uri), position=position(text, text.index(marker) + extra))
@@ -32,7 +32,7 @@ def main():
             assert 'type alias Box' in hover['contents']['value'] and 'Cell<bool>' in hover['contents']['value'], hover
             definitions = server.query('textDocument/definition', at('Box plain', 1))
             assert definitions and all(item.get('uri', item.get('targetUri')) == dep for item in definitions), definitions
-            text = 'import dep;\nvoid main() { Box plain; plain.'
+            text = 'import dep;\nfn main() { Box plain; plain.'
             server.documents[uri] = dict(text=text)
             completions = server.query('textDocument/completion', dict(textDocument=dict(uri=uri), position=position(text, len(text))))
             assert 'value' in {item['label'] for item in completions}, completions
@@ -47,7 +47,7 @@ def main():
             expanded = server.query('lepus/expandTypeAlias', declaration)
             assert expanded and expanded['mode'] == 'declaration' and expanded['type'] == 'Result<T, String>', expanded
 
-            text = ('import bridge;\nimport errors;\nvoid main() {\n'
+            text = ('import bridge;\nimport errors;\nfn main() {\n'
                     '    errors::TextResult<int64> qualified = Ok(1);\n'
                     '    Public<int64> shortName = qualified;\n'
                     '    StdResult<int64> standard = Ok(2);\n'
@@ -78,7 +78,7 @@ def main():
                 expanded = server.query('lepus/expandTypeAlias', at(alias, alias.index('int64')))
                 assert expanded and 'Result<int64' in expanded['type'] and expanded['mode'] == 'provisional', (alias, expanded)
 
-            text = 'import bridge;\nvoid main() { Public<int64> value = Ok(1); }'
+            text = 'import bridge;\nfn main() { Public<int64> value = Ok(1); }'
             server.documents[uri] = dict(text=text)
             expanded = server.query('lepus/expandTypeAlias', at('Public<int64>', 2))
             assert expanded and expanded['mode'] == 'resolved' and 'String' in expanded['type'], expanded
@@ -87,7 +87,7 @@ def main():
             # 变量名（样例、标准库与用户代码都可这样写），所以其余位置保持变量类别。
             highlight_uri = (root / 'highlight.lep').as_uri()
             highlight = ('type alias Byte = uint8;\n'
-                         'void main() {\n'
+                         'fn main() {\n'
                          '    int64 alias = 1;\n'
                          '    let value = alias + 1;\n'
                          '    value;\n'

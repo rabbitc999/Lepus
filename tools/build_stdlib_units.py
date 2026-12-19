@@ -45,7 +45,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix='stdlib-binary-') as folder:
         work = Path(folder)
         source = work / 'core.lep'
-        source.write_text('void main() {}\n', encoding='utf-8')
+        source.write_text('fn main() {}\n', encoding='utf-8')
         binary = work / 'core.unit'
         environment = dict(os.environ, LEPUS_LANG='zh')
         result = subprocess.run([*compiler, 'check', str(source), '--build-stdlib-unit', str(binary)],
@@ -62,7 +62,7 @@ def main():
         catalog = [(module.stem, 'std::' + module.stem) for module in sorted((ROOT / 'source/std').glob('*.lep')) if module.stem != 'core']
         catalog.append(('builtin_range', 'std::__range'))
         for stem, name in catalog:
-            source.write_text(('import ' + name + ';\n' if name != 'std::__range' else '') + 'void main(){}\n', encoding='utf-8')
+            source.write_text(('import ' + name + ';\n' if name != 'std::__range' else '') + 'fn main() {}\n', encoding='utf-8')
             output = work / (stem + '.unit')
             command = [*compiler, 'check', str(source), '--build-stdlib-module', name, str(output)]
             result = subprocess.run(command, cwd=work, env=environment, capture_output=True, timeout=180)
@@ -76,7 +76,7 @@ def main():
             print(name + ': ' + str(len(payload)) + ' 字节', flush=True)
         templates = []
         for stem, name in [('core_templates', 'std::core'), *catalog]:
-            source.write_text(('import ' + name + ';\n' if name not in ('std::core', 'std::__range') else '') + 'void main(){}\n', encoding='utf-8')
+            source.write_text(('import ' + name + ';\n' if name not in ('std::core', 'std::__range') else '') + 'fn main() {}\n', encoding='utf-8')
             output = work / (stem + '.templates')
             command = [*compiler, 'check', str(source), '--build-stdlib-templates', name, str(output)]
             result = subprocess.run(command, cwd=work, env=environment, capture_output=True, timeout=180)

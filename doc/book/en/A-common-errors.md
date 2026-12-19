@@ -23,10 +23,9 @@ Check a denominator before division; successful parsing does not make it nonzero
 
 <!-- fail -->
 ```lepus
-void main()
-{
-    int64 a = 1;
-    int64 b = 0;
+fn main() {
+    let mut a : int64 = 1;
+    let mut b : int64 = 0;
     println("{}", a / b);
 }
 ```
@@ -51,10 +50,9 @@ Check the target range before an explicit cast; do not truncate business data me
 
 <!-- fail -->
 ```lepus
-void main()
-{
-    int64 big = 70000;
-    int32 small = big;
+fn main() {
+    let mut big : int64 = 70000;
+    let mut small : int32 = big;
     // 缩窄：位宽变小
     println("{}", small);
 }
@@ -77,9 +75,8 @@ Choose a type that can represent the value or correct an invalid constant.
 
 <!-- fail -->
 ```lepus
-void main()
-{
-    uint8 b = 256;
+fn main() {
+    let mut b : uint8 = 256;
     // uint8 只到 255
 }
 ```
@@ -101,15 +98,14 @@ Bind a reference to an actual borrowable object; a numeric cast does not create 
 
 <!-- fail -->
 ```lepus
-void main()
-{
-    int64 mut& r = 5;
+fn main() {
+    let mut r : int64 &mut = 5;
     // 引用要从对象身上取地址，不能绑字面量
 }
 ```
 
 ```text
-lepus: hello.lep 第 3 行第 5 列：不能隐式转换：int64 -> int64 mut&（请显式强转）
+lepus: hello.lep 第 3 行第 5 列：不能隐式转换：int64 -> int64 &mut（请显式强转）
 ```
 
 ### Code walkthrough
@@ -125,22 +121,21 @@ Bind an object at declaration and keep it alive through the reference use.
 
 <!-- fail -->
 ```lepus
-void main()
-{
-    int64 mut& r;
+fn main() {
+    let mut r : int64 &mut;
     println("{}", r);
 }
 ```
 
 ```text
-lepus: hello.lep 第 3 行第 5 列：引用声明必须初始化，缺省值请使用 Option<T mut&>
+lepus: hello.lep 第 3 行第 5 列：引用声明必须初始化，缺省值请使用 Option<T &mut>
 ```
 
 ### Code walkthrough
 
-An ordinary reference declaration requires a valid source. `int64 mut& r;` supplies none and cannot create an empty reference to bind later. The declaration is already invalid before println.
+An ordinary reference declaration requires a valid source. `let mut r : int64 &mut;` supplies none and cannot create an empty reference to bind later. The declaration is already invalid before println.
 
-Bind a live object at declaration. If absence is meaningful, use a type or host interface designed to express it rather than treating an uninitialized reference as None. A later use cannot retroactively complete the declaration.
+Bind a live object at declaration. If absence is meaningful, use a type or host trait designed to express it rather than treating an uninitialized reference as None. A later use cannot retroactively complete the declaration.
 
 
 ## A.7 Extracting an absent value
@@ -149,9 +144,8 @@ Match Option or check isNone before extraction. Construct None explicitly for ab
 
 <!-- fail -->
 ```lepus
-void main()
-{
-    Option<int64> none = None;
+fn main() {
+    let mut none : Option<int64> = None;
     println("{}", none.unwrap());
 }
 ```
@@ -173,8 +167,7 @@ A qualified name does not replace `import`. Observe the diagnostic before `std::
 
 <!-- fail -->
 ```lepus
-void main()
-{
+fn main() {
     std::gui::drawText();
 }
 ```
@@ -192,9 +185,8 @@ With both the import and arguments supplied, use `lepus check hello.lep` to chec
 ```lepus
 import std::gui;
 
-void main()
-{
-    Point position;
+fn main() {
+    let mut position : Point;
     drawText("Hello", position, 20.0, (uint32)0xffffffff);
 }
 ```

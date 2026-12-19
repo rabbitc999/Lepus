@@ -29,7 +29,7 @@ def main():
     println("$for var in A }");
 }
 }
-void main(){int64 A=1;int64 var=2;$example(A)(var);let __boom = A+var;
+fn main() {int64 A=1;int64 var=2;$example(A)(var);let __boom = A+var;
     $if (!$!A) {
         println("{}", $!A);
     }

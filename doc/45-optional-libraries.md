@@ -122,8 +122,8 @@ crypto OK
 ```powershell
 python tools/setup_http_transfer.py
 ```
-导入 `std::net::http` 后，`HttpClient::open()` 创建会话，`downloadTo` 发起 GET 并写入新文件，`uploadFile` 以 PUT 流式读取源文件。同一会话重复请求时，libcurl 在协议允许的情况下复用连接。超时覆盖完整请求；同步回调收到已下载和已上传的字节数，返回非零可取消。`keepGoing` 只使用超时。HTTP 状态与传输失败分开返回，下载成功且响应为 2xx 才保留本次创建的文件。调用者使用 `close()` 关闭会话。
+原生 HTTP 扩展提供 `HttpClient`：，`HttpClient::open()` 创建会话，`downloadTo` 发起 GET 并写入新文件，`uploadFile` 以 PUT 流式读取源文件。同一会话重复请求时，libcurl 在协议允许的情况下复用连接。超时覆盖完整请求；同步回调收到已下载和已上传的字节数，返回非零可取消。`keepGoing` 只使用超时。HTTP 状态与传输失败分开返回，下载成功且响应为 2xx 才保留本次创建的文件。调用者使用 `close()` 关闭会话。
 
 Windows 可运行 [GUI 与音频](../example/desktop-gui)、[XML 示例](../example/xml/demo.lep) 和 [密码学示例](../example/crypto/demo.lep)。实现使用 [raylib](https://github.com/raysan5/raylib)、[raygui](https://github.com/raysan5/raygui)、[Expat](https://github.com/libexpat/libexpat)、[libsodium](https://doc.libsodium.org/) 与 [libcurl](https://curl.se/libcurl/)。
 
-[下载示例](../example/http-transfer/download.lep)。传入 URL 和尚不存在的目标路径。成功获取 200 响应时输出 HTTP 200，传输失败时输出具体错误。
+下载示例。传入 URL 和尚不存在的目标路径。成功获取 200 响应时输出 HTTP 200，传输失败时输出具体错误。

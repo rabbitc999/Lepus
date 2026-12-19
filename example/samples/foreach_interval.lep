@@ -1,10 +1,10 @@
 /* 区间内部使用 Iterator<T>；端点检查、惰性遍历及闭区间防溢出。 */
 int64 calls=0;
-int64 low(){calls+=1;return 0;}
-int64 high(){calls+=1;return 3;}
-int64 inferredKind(int32 value){return 32;}
-int64 inferredKind(int64 value){return 64;}
-void main(){
+fn low() -> int64 {calls+=1;return 0;}
+fn high() -> int64 {calls+=1;return 3;}
+fn inferredKind(int32 value) -> int64 {return 32;}
+fn inferredKind(int64 value) -> int64 {return 64;}
+fn main() {
     List<int32> inferred;inferred.push(cast<int32>(3));inferred.push(cast<int32>(4));
     int64 inferredSum=0;for(let item in inferred){assert(inferredKind(item)==32);inferredSum+=item;}
     assert(inferredSum==7);
@@ -32,12 +32,12 @@ void main(){
     for(uint8 x in 255..=255){continue;}
     List<int64 fn()> saved;
     for(int8 x in 0..=3){
-        let read=int8 fn(){x};assert(read()==x);
-        let tick=int8 fn mut(){x=(int8)(x+1);return x;};assert(tick()==read());
-        let copied=int64 fn copy[x](){return (int64)x;};saved.push(copied);
+        let read=fn () -> int8 {x};assert(read()==x);
+        let tick=fn mut () -> int8 {x=(int8)(x+1);return x;};assert(tick()==read());
+        let copied=fn copy[x] () -> int64 {return (int64)x;};saved.push(copied);
     }
     assert(saved[0]()==1 && saved[3]()==4);
-    int64 rounds=0;for(int8 x in 0..=2){let moved=int8 fn move[x](){x};assert(moved()==rounds);rounds+=1;}
+    int64 rounds=0;for(int8 x in 0..=2){let moved=fn move[x] () -> int8 {x};assert(moved()==rounds);rounds+=1;}
     assert(rounds==3);
     println("for intervals OK");
 }

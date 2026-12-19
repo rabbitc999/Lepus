@@ -3,7 +3,7 @@
  * 临时字符串用完就释放。递归深度决定前缀层数。 */
 
 /* 递归数字转字符串：先算高位，再拼低位 */
-String digits(int64 n) {
+fn digits(int64 n) -> String {
     if (n < 0) { return "-" + digits(-n); }
     if (n < 10) { return format("{}", n); }
     String head = digits(n / 10);
@@ -13,18 +13,18 @@ String digits(int64 n) {
 
 /* 递归反转字符串：先按 Unicode 码点拆开（String 的下标按字节算，
  * 直接切会把多字节字符切断），然后"反转其余部分 + 把首码点接到末尾"。 */
-String reverseFrom(List<String> const& points, int64 from) {
+fn reverseFrom(List<String> &const points, int64 from) -> String {
     if (from >= points.len()) { return ""; }
     return reverseFrom(points, from + 1) + points[from];
 }
 
-String reverse(String text) {
+fn reverse(String text) -> String {
     List<String> points = text.unicodeChars();
     return reverseFrom(&points, 0);
 }
 
 /* 递归缩进树状目录：深度决定前缀，子项递归加深一层 */
-String tree(int64 depth, String name) {
+fn tree(int64 depth, String name) -> String {
     String line = "";
     int64 i = 0;
     while (i < depth) {
@@ -36,7 +36,7 @@ String tree(int64 depth, String name) {
     return line + tree(depth + 1, "子 " + name);
 }
 
-void main() {
+fn main() {
     println("digits(90210) = {}", digits(90210));
     println("digits(-1234) = {}", digits(-1234));
     println("reverse(\"递归字符串\") = {}", reverse("递归字符串"));

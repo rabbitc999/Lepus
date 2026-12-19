@@ -6,14 +6,14 @@
 
 struct Item {
     int64 id;
-    int64 price;
+    int64 price; }; impl Item {
 
-    int64 total() {
+    fn total() -> int64 {
         return id * price;
     }
 };
 
-void main() {
+fn main() {
     Item items[3];       /* 结构体数组：每个元素占 2 个字段 = 16 字节 */
 
     int64 i = 0;
@@ -31,7 +31,7 @@ void main() {
     }
 
     /* 结构体引用 + 引用下标：p[i] 走的是同一个 stride（每个元素 16 字节） */
-    Item const& p = (Item const&)items;
+    Item &const p = (Item &const)items;
     println("p[2].id={} p[2].price={} p->id={}", p[2].id, p[2].price, p->id);
 
     /* 结构体赋值是**值拷贝**（深拷贝）：first 是独立的一份，

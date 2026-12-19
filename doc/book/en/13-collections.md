@@ -12,9 +12,8 @@ A matrix illustrates boundaries and copying. Any containers then distinguish het
 
 <!-- verify-book -->
 ```lepus
-void main()
-{
-    List<int64> scores;
+fn main() {
+    let mut scores : List<int64>;
     scores.push(30);
     scores.push(10);
     scores.push(20);
@@ -25,7 +24,7 @@ void main()
     scores.insert(0, 7);
     println("insert 后：{} len={}", scores[0], scores.len());
 
-    int64 last = scores.pop();
+    let mut last : int64 = scores.pop();
     println("pop={} len={}", last, scores.len());
 
     scores.remove(0);
@@ -56,8 +55,7 @@ Initialize a two-dimensional array, then copy it and modify the copy. Each index
 
 <!-- verify-book -->
 ```lepus
-void main()
-{
+fn main() {
     int64 matrix[2][3];
     for (int64 row in 0..2)
     {
@@ -83,23 +81,20 @@ Matrix has two rows and three columns, both indexed from zero. The outer range c
 Copied receives a value copy of the same-shaped array, then its bottom-right entry becomes 99. Printing twelve from the original and 99 from the copy demonstrates independent mutation for multidimensional arrays. Dimensions bound legal indices; `[2][3]` is not the final element. That position is `[1][2]`.
 
 
-Local runtime-length arrays accept brackets on either side: `T[] a = new[n];` and `T a[] = new[n];` are equivalent. Parameters also accept both `T[] a` and `T a[]`. Local owning arrays require initialization; copies and value parameters own independent elements. Borrow with `T[] const&` or `T[] mut&`. This example passes both local forms to both parameter forms and changes the copy independently:
+Local runtime-length arrays accept brackets on either side: `let mut a : T[] = new[n];` and `let mut a : T[] = new[n];` are equivalent. Parameters also accept both `T[] a` and `T a[]`. Local owning arrays require initialization; copies and value parameters own independent elements. Borrow with `T[] &const` or `T[] &mut`. This example passes both local forms to both parameter forms and changes the copy independently:
 
 <!-- verify-book -->
 ```lepus
-int64 firstType(int64[] values)
-{
+fn firstType(int64[] values) -> int64 {
     return values[0];
 }
-int64 firstName(int64 values[])
-{
+fn firstName(int64 values[]) -> int64 {
     return values[0];
 }
-void main()
-{
-    int64[] original = new[2];
+fn main() {
+    let mut original : int64[] = new[2];
     original[0] = 7;
-    int64 copied[] = original;
+    let mut copied : int64[] = original;
     copied[0] = 9;
     println("{} {}", firstName(original), firstType(copied));
 }
@@ -113,8 +108,7 @@ Read tuple elements with zero-based constant subscripts. Tuples inside arrays al
 
 <!-- verify-book -->
 ```lepus
-void main()
-{
+fn main() {
     (int64, String)[] pairs = new[1];
     pairs[0] = (3, "tuple");
     println("{} {}", pairs[0][0], pairs[0][1]);
@@ -131,34 +125,33 @@ List preserves sequence positions, Map associates keys with values, and Set keep
 
 <!-- verify-book -->
 ```lepus
-void main()
-{
-    List<Any> values = [1, "two", true];
+fn main() {
+    let mut values : List<Any> = [1, "two", true];
     values.push(1.5);
-    Any text = values[1];
+    let mut text : Any = values[1];
     match (tryGet<String>(&text)) {
         Value(value) => { println("{} {}", values.len(), value); }
         None => { println("类型不匹配"); }
     }
 
-    Set<Any> unique;
-    Any key = "key";
+    let mut unique : Set<Any>;
+    let mut key : Any = "key";
     unique.add(key);
     unique.add(key);
     unique.add(2);
     println("{}", unique.len());
 
-    Map<Any, Any> mixed;
+    let mut mixed : Map<Any, Any>;
     mixed.put(key, "stored");
     mixed.put(3, true);
-    Any saved = mixed[key];
+    let mut saved : Any = mixed[key];
     match (tryGet<String>(&saved)) {
         Value(value) => { println("{} {}", mixed.len(), value); }
         None => { println("类型不匹配"); }
     }
 
-    Map<String, Any> record = {"count": 3, "name": "Lepus"};
-    Any count = record["count"];
+    let mut record : Map<String, Any> = {"count": 3, "name": "Lepus"};
+    let mut count : Any = record["count"];
     match (tryGet<int64>(&count)) {
         Value(value) => { println("{}", value); }
         None => { println("类型不匹配"); }
@@ -197,8 +190,8 @@ Handle present and missing keys explicitly before using their values.
 
 <!-- verify-book -->
 ```lepus
-void main() {
-    Map<String, int64> scores;
+fn main() {
+    let mut scores : Map<String, int64>;
     scores.put("Ada", 42);
     println("{} {}", scores.getOption("Ada").isValue(), scores.getOption("Lin").isNone());
 }
@@ -223,11 +216,10 @@ struct Bag
     List<int64> items;
 }
 
-void main()
-{
-    Bag original;
+fn main() {
+    let mut original : Bag;
     original.items.push(1);
-    Bag copy = original;
+    let mut copy : Bag = original;
     copy.items.push(2);
     println("{} {}", original.items.len(), copy.items.len());
 }

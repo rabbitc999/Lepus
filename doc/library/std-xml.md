@@ -29,7 +29,7 @@ lepus run example/xml/demo.lep
 
 ```lepus
 import std::xml;
-void main() {
+fn main() {
     let document = parse("<message from='Lepus'>Hi<em>there</em></message>").unwrap();
     assert(document.name() == "message");
     assert(document.attribute("from").unwrap() == "Lepus");
@@ -52,20 +52,20 @@ void main() {
 
 | 所属类型 | 声明 | 说明 |
 | --- | --- | --- |
-| 模块 | <a id="symbol-560"></a>`struct XmlNode` | An XML element with ordered mixed content. |
+| 模块 | <a id="symbol-213"></a>`struct XmlNode` | An XML element with ordered mixed content. |
 
 ## 函数索引
 
 | 名称 | 声明 |
 | --- | --- |
-| [XmlNode::name](#api-0) | `String name()` |
-| [XmlNode::attribute](#api-1) | `Option<String> attribute(String name)` |
-| [XmlNode::childCount](#api-2) | `int64 childCount()` |
-| [XmlNode::child](#api-3) | `Option<XmlNode> child(int64 index)` |
-| [XmlNode::text](#api-4) | `Option<String> text(int64 index)` |
-| [parse](#api-5) | `Result<XmlNode,Error> parse(String text)` |
-| [escapeText](#api-6) | `String escapeText(String value)` |
-| [escapeAttribute](#api-7) | `String escapeAttribute(String value)` |
+| [XmlNode::name](#api-0) | `fn name() -> String` |
+| [XmlNode::attribute](#api-1) | `fn attribute(String name) -> Option<String>` |
+| [XmlNode::childCount](#api-2) | `fn childCount() -> int64` |
+| [XmlNode::child](#api-3) | `fn child(int64 index) -> Option<XmlNode>` |
+| [XmlNode::text](#api-4) | `fn text(int64 index) -> Option<String>` |
+| [parse](#api-5) | `fn parse(String text) -> Result<XmlNode,Error>` |
+| [escapeText](#api-6) | `fn escapeText(String value) -> String` |
+| [escapeAttribute](#api-7) | `fn escapeAttribute(String value) -> String` |
 
 <a id="api-0"></a>
 
@@ -74,7 +74,7 @@ void main() {
 **声明**
 
 ```lepus
-String name();
+fn name() -> String;
 ```
 
 **行为**
@@ -112,7 +112,7 @@ obj.name();
 **声明**
 
 ```lepus
-Option<String> attribute(String name);
+fn attribute(String name) -> Option<String>;
 ```
 
 **行为**
@@ -152,7 +152,7 @@ obj.attribute(name);
 **声明**
 
 ```lepus
-int64 childCount();
+fn childCount() -> int64;
 ```
 
 **行为**
@@ -190,7 +190,7 @@ obj.childCount();
 **声明**
 
 ```lepus
-Option<XmlNode> child(int64 index);
+fn child(int64 index) -> Option<XmlNode>;
 ```
 
 **行为**
@@ -230,7 +230,7 @@ obj.child(index);
 **声明**
 
 ```lepus
-Option<String> text(int64 index);
+fn text(int64 index) -> Option<String>;
 ```
 
 **行为**
@@ -270,7 +270,7 @@ obj.text(index);
 **声明**
 
 ```lepus
-Result<XmlNode,Error> parse(String text);
+fn parse(String text) -> Result<XmlNode,Error>;
 ```
 
 **行为**
@@ -296,7 +296,7 @@ Parse one UTF-8 document. Error messages include one-based line and column.
 **调用形式**
 
 ```lepus
-std::xml::parse(text);
+parse(text);
 ```
 
 **源码**：[library/xml/xml.lep.in:43](../../library/xml/xml.lep.in#L43)。
@@ -310,7 +310,7 @@ std::xml::parse(text);
 **声明**
 
 ```lepus
-String escapeText(String value);
+fn escapeText(String value) -> String;
 ```
 
 **行为**
@@ -350,7 +350,7 @@ escapeText(value);
 **声明**
 
 ```lepus
-String escapeAttribute(String value);
+fn escapeAttribute(String value) -> String;
 ```
 
 **行为**

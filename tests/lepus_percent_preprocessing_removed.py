@@ -29,25 +29,25 @@ def main():
                       'if 0', 'ifdef VALUE', 'ifndef VALUE', 'elif 1', 'else', 'endif',
                       'error removed', 'warning removed', 'include "probe.lep"', 'import "probe.lep"')
         for directive in directives:
-            text = '// 首行占位\n%' + directive + '\nvoid main() {}\n'
+            text = '// 首行占位\n%' + directive + '\nfn main() {}\n'
             source.write_text(text, encoding='utf-8')
             result = invoke(['check', source])
             assert result.returncode != 0 and 'main.lep' in result.stderr, (directive, result)
             result = invoke(['check', '--stdin'], text)
             assert result.returncode != 0, (directive, result)
 
-        source.write_text('void main() {}\n', encoding='utf-8')
+        source.write_text('fn main() {}\n', encoding='utf-8')
         for arguments in (['-DVALUE=1'], ['-D', 'VALUE'], ['--define', 'VALUE=1']):
             result = invoke(['check', source, *arguments])
             assert result.returncode == 2 and '不认识的选项' in result.stderr, result
         assert '--define' not in invoke(['--help']).stdout
 
-        source.write_text('import probe;\nvoid main() { assert(probe::value()==2); }\n', encoding='utf-8')
-        module.write_text('module probe;\nint64 value() { return 8 % 3; }\n', encoding='utf-8')
+        source.write_text('import probe;\nfn main() { assert(probe::value()==2); }\n', encoding='utf-8')
+        module.write_text('module probe;\nfn value() -> int64 { return 8 % 3; }\n', encoding='utf-8')
         arguments = ['check', source, '--incremental', '--cache-dir', work / 'cache']
         assert invoke(arguments).returncode == 0
         assert invoke(arguments).returncode == 0
-        module.write_text('module probe;\n// 保留第三行诊断\n%if 0\nint64 value() { return 99; }\n%endif\n', encoding='utf-8')
+        module.write_text('module probe;\n// 保留第三行诊断\n%if 0\nfn value() -> int64 { return 99; }\n%endif\n', encoding='utf-8')
         result = invoke(arguments)
         assert result.returncode != 0 and 'probe.lep' in result.stderr, result
         assert '第 3 行' in result.stderr or ':3:' in result.stderr, result.stderr
@@ -57,7 +57,7 @@ def main():
 $macro VALUE() -> {
 8 % 3
 }
-void main() {
+fn main() {
     assert($VALUE() == 2);
     String literal = "%define %if %warning";
     assert(literal.length() > 0);

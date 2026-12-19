@@ -3,7 +3,7 @@ import life_model;
 /**
  * @brief 核对稀疏棋盘编辑及经典图案的准确演化。
  */
-void main() {
+fn main() {
     life_model::Board board; board.reset();
     board.toggle(-10000, 20000); assert(board.at(-10000, 20000) == 1);
     board.toggle(-10000, 20000); assert(board.at(-10000, 20000) == 0 && board.population() == 0);

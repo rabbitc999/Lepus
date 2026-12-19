@@ -18,7 +18,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix='static-llvm-options-') as directory:
         work = Path(directory)
         source = work/'main.lep'
-        source.write_text('void main() { println("LLVM options OK"); }\n', encoding='utf-8')
+        source.write_text('fn main() { println("LLVM options OK"); }\n', encoding='utf-8')
         sentinel = work/'preserved.ll'
         sentinel.write_bytes(b'preserve existing output')
         def run(binary, *arguments):

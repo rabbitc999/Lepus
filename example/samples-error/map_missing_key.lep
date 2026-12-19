@@ -2,8 +2,8 @@
  *
  * 以前 `ages["zoe"]` 会给出一个"零值"，键拼错了也看不出来；
  * 现在明确报错，要"不在就走另一条路"就先用 `has(k)` 判断。 */
-void main() {
-    Map<String, int64> ages;
+fn main() {
+    let mut ages : Map<String, int64>;
     ages.put("amy", 11);
     std::core::println("{}", ages["amy"]);
     std::core::println("{}", ages["zoe"]);   /* 没有这个键 → 运行期错误 */

@@ -80,6 +80,11 @@
 %token STATIC "static"
 %token FN "fn"
 %token LET "let"
+%token CELL "cell"
+%token ARC "arc"
+%token WEAK "weak"
+%token ATOM "atom"
+%token RWLOCK "rwlock"
 %token COPY "copy"
 %token MOVE "move"
 %token INLINE "inline"
@@ -110,6 +115,7 @@
 %token DEFER "defer"
 %token SCOPE_EXIT "scope"
 %token WILDCARD "_"
+%token TRAIT "trait"
 %token INTERFACE "interface"
 %token TYPE_TAG "__typeTag"
 %token RAW_SIZE "__rawSize"
@@ -191,6 +197,15 @@
 %token TYPE_ARGS_BEGIN ""
 %token TYPE_ARGS_END ""
 %token RAW_STAR ""
+/* 后置引用修饰符：词法后处理把 `& mut` / `& const` 合并成单 token，
+ * 避免 `name_token &` 在语句开头被误当位与表达式（`name_token &mut` 无此歧义）。 */
+%token REF_MUT "&mut"
+%token REF_CONST "&const"
+%token REF_CELL "&cell"
+%token REF_ARC "&arc"
+%token REF_WEAK "&weak"
+%token REF_ATOM "&atom"
+%token REF_RWLOCK "&rwlock"
 
 %posttokens include "syntax/type_argument_tokens.inc"
 

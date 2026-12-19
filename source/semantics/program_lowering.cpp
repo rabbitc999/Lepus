@@ -12,7 +12,7 @@
  *   * `sizeof(Box)` 也就对了（3 个槽）。
  *
  * 叶子名带上外层字段名（`inner.x`）：数据区正文 / 反汇编里看得懂，也不会和外层撞。
- * 引用字段（`Point mut&`）**不往下钻**：它本来就只占一个槽（存地址），指哪是哪。
+ * 引用字段（`Point &mut`）**不往下钻**：它本来就只占一个槽（存地址），指哪是哪。
  *
  * @param name struct 名。
  * @param stack 正在展开的 struct 名（用来报"值字段绕回自己"）。
@@ -28,7 +28,7 @@ bool FlattenStructFields(const Memory::String &name, Memory::Vector<Memory::Stri
     {
         return Fail("struct " + name + " 的值字段绕回了自己：值字段要占地方，装不下自己；"
                                        "要指自己就写引用字段（`"
-                    + name + " mut&`）");
+                    + name + " &mut`）");
     }
     stack->push_back(name);
     int slot = 0;
@@ -210,7 +210,7 @@ bool LowerGlobals(ast::Program &program)
             }
             if (!CheckDeclaredType(type, decl.s)) return false;
             if (type->kind == MType::Ptr && decl.kids[0] < 0)
-                return Fail(LEPUS_TEXT("引用声明必须初始化，缺省值请使用 Option<T mut&>"));
+                return Fail(LEPUS_TEXT("引用声明必须初始化，缺省值请使用 Option<T &mut>"));
             if (IsRuntimeArray(type) && !InitIsRuntimeArray(decl.kids[0]))
             {
                 Fail("全局的运行时数组只能用 `new [N]` 初始化：" + decl.s);
@@ -218,7 +218,8 @@ bool LowerGlobals(ast::Program &program)
             }
 
             program.addVariable(emitted, LowerType(type, emitted));
-            const bool isConst = (decl.type2 != 0);
+            const bool isConst = (decl.type2 == 1);
+            const bool isCell = (decl.type2 == 2);
             if (isConst && decl.kids[0] < 0)
             {
                 Fail("不可变变量（const）必须给初值：" + decl.s);
@@ -233,6 +234,7 @@ bool LowerGlobals(ast::Program &program)
             var.type = type;
             var.emitted = emitted;
             var.isConst = isConst;
+            var.isCell = isCell;
             if (isConst) var.constantExpression = decl.kids[0];
             g_scope[0][ModuleSymbol(decl.module, decl.s)] = var;
             /*
@@ -241,7 +243,7 @@ bool LowerGlobals(ast::Program &program)
              * 全局**不进**"出块自动释放"名单（`g_ownedScopes` 里根本没有全局那一层，
              * 硬塞进去会让每个 `return` 的 `AppendDropsAll` 都去还全局），只登记到
              * 停机清理清单：它是最外层（深度 = `g_cleanupBase`），所以停机时会软释放
-             * 一次，并跑 `Drop` 析构。`T mut&` 这类"程序自己 `drop`"的仍然不登记。
+             * 一次，并跑 `Drop` 析构。`T &mut` 这类"程序自己 `drop`"的仍然不登记。
              */
             if (IsOwnedKind(type))
                 NoteCleanup(emitted, g_cleanupBase, IsRuntimeArray(type), false, false,
@@ -304,8 +306,8 @@ bool LowerGlobals(ast::Program &program)
  *
  *     int __lepus_iface.Shape.area(胖引用 __lepus_self) {
  *         (__lepus_t, __lepus_addr) = 接收者视图(__lepus_self)
- *         if (__lepus_t == __typeTag(Circle mut&)) { return Circle.area(__lepus_addr) }
- *         if (__lepus_t == __typeTag(Square mut&)) { return Square.area(__lepus_addr) }
+ *         if (__lepus_t == __typeTag(Circle &mut)) { return Circle.area(__lepus_addr) }
+ *         if (__lepus_t == __typeTag(Square &mut)) { return Square.area(__lepus_addr) }
  *         __std_iface_fail(__lepus_t, "Shape.area")        // 空引用 / 没实现 → 运行期错误
  *         return 0
  *     }
@@ -367,7 +369,7 @@ ast::Function MakeInterfaceDispatcher(const Memory::String &iface,
             callValues.push_back(Node::var(argNames[index]));
         }
         const std::shared_ptr<MType> named = NamedType(item.first);
-        /* `const&` 与 `mut&` 两种都认（可写性由接它的变量说了算）。 */
+        /* `&const` 与 `&mut` 两种都认（可写性由接它的变量说了算）。 */
         NodePtr condition = Node::binary("==", Node::var("__lepus_t"),
                                          Node::i(TypeIdOf(PointerType(named, false))));
         condition = Node::binary(
@@ -1039,8 +1041,10 @@ int NamedConstructorFactoryBody(const Memory::String &owner, const MMethod &meth
     const int arguments = M_List();
     for (const auto &param : method.params)
     {
-        const int argument = M_Var(M_Name(param.source.c_str()));
+        int argument = M_Var(M_Name(param.source.c_str()));
         g_nodes[argument].bindingIdentity = param.bindingIdentity;
+        /* 不可复制的形参在工厂转发时直接移动，避免构造体前再复制一次。 */
+        if (HasNonCopyableValue(param.type)) argument = M_Move(argument);
         M_ListAdd(arguments, argument);
     }
     const auto local = AllocateName("__new_result");

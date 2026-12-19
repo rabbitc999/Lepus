@@ -13,13 +13,12 @@ from pathlib import Path
 def cases():
     """覆盖显式/自动推导、复合函数类型、复制环境、容器和非法返回。"""
     declarations = '''
-int64 inc(int64 x) { return x + 1; }
-int64 twice(int64 x) { return x * 2; }
-T fn(T) compose<T>(T fn(T) a, T fn(T) b)
-{
+fn inc(int64 x) -> int64 { return x + 1; }
+fn twice(int64 x) -> int64 { return x * 2; }
+fn compose<T>(T fn(T) a, T fn(T) b) -> T fn(T) {
     return fn copy(T x) { a(b(x)) };
 }
-T fn(T) offset<T>(T bias) { return fn copy(T x) { x + bias }; }
+fn offset<T>(T bias) -> T fn(T) { return fn copy(T x) { x + bias }; }
 '''
     bodies = [
         ('implicit', '    let f = compose(inc, twice); assert(f(6) == 13);'),
@@ -36,28 +35,28 @@ T fn(T) offset<T>(T bias) { return fn copy(T x) { x + bias }; }
     result = [dict(group='generic_return', name=name, source=program(body, declarations),
                    expected='limits-ok\n', outcome='success') for name, body in bodies]
     for name, extra, body in [
-        ('string_result', 'String suffix(String x) { return x + "!"; }\nString prefix(String x) { return "[" + x; }',
+        ('string_result', 'fn suffix(String x) -> String { return x + "!"; }\nfn prefix(String x) -> String { return "[" + x; }',
          '    let f = compose(suffix, prefix); assert(f("ok") == "[ok!");'),
-        ('overloaded_callback', 'int64 inc(int64 x, int64 y) { return x + y; }',
+        ('overloaded_callback', 'fn inc(int64 x, int64 y) -> int64 { return x + y; }',
          '    let f = compose(inc, twice); assert(f(6) == 13);'),
-        ('overloaded_callback_types', 'String inc(String x) { return x + "!"; }',
+        ('overloaded_callback_types', 'fn inc(String x) -> String { return x + "!"; }',
          '    let f = compose(inc, twice); assert(f(6) == 13);'),
-        ('overloaded_callback_explicit', 'int64 inc(int64 x, int64 y) { return x + y; }',
+        ('overloaded_callback_explicit', 'fn inc(int64 x, int64 y) -> int64 { return x + y; }',
          '    let f = compose<int64>(inc, twice); assert(f(6) == 13);'),
-        ('nested_factory_type', 'T applyFactory<T>((T fn(T)) fn(T fn(T), T fn(T)) factory, T fn(T) a, T fn(T) b, T x) { return factory(a, b)(x); }',
+        ('nested_factory_type', 'fn applyFactory<T>((T fn(T)) fn(T fn(T), T fn(T)) factory, T fn(T) a, T fn(T) b, T x) -> T { return factory(a, b)(x); }',
          '    assert(applyFactory<int64>(compose<int64>, inc, twice, 6) == 13);'),
     ]:
         result.append(dict(group='generic_return', name=name, source=program(body, declarations + extra),
                            expected='limits-ok\n', outcome='success'))
     for name, declaration, diagnostic in [
-        ('wrong_value', 'T fn(T) bad<T>(T fn(T) a, T fn(T) b) { return 42; }', '不能隐式转换'),
-        ('borrowed_local', 'T fn(T) bad<T>(T fn(T) a, T fn(T) b) { return fn(T x) { a(b(x)) }; }', 'LEP1204'),
+        ('wrong_value', 'fn bad<T>(T fn(T) a, T fn(T) b) -> T fn(T) { return 42; }', '不能隐式转换'),
+        ('borrowed_local', 'fn bad<T>(T fn(T) a, T fn(T) b) -> T fn(T) { return fn(T x) { a(b(x)) }; }', 'LEP1204'),
     ]:
         result.append(dict(group='generic_return', name=name, source=program('    let f = bad(inc, twice); assert(f(6) == 13);', declarations + declaration),
                            expected='limits-ok\n', outcome='reject', diagnostic=diagnostic))
     result.append(dict(group='generic_return', name='ambiguous_callbacks', source=program(
         '    let f = compose(inc, twice); assert(f(6) == 13);',
-        declarations + 'String inc(String x) { return x + "!"; }\nString twice(String x) { return x + x; }'),
+        declarations + 'fn inc(String x) -> String { return x + "!"; }\nfn twice(String x) -> String { return x + x; }'),
         expected='limits-ok\n', outcome='reject', diagnostic='多个匹配重载'))
     return result
 

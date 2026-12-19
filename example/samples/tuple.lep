@@ -1,10 +1,8 @@
-(int64, String) makePair(int64 value)
-{
+fn makePair(int64 value) -> (int64, String) {
     return (value, "made");
 }
 
-int64 sum((int64, int64) value)
-{
+fn sum((int64, int64) value) -> int64 {
     return value[0] + value[1];
 }
 
@@ -13,8 +11,7 @@ struct Envelope
     (int64, String) content;
 };
 
-void main()
-{
+fn main() {
     let mixed = (7, 2.5, "hello");
     println("{} {} {}", mixed[0], mixed[1], mixed[2]);
 

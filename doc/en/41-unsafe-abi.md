@@ -9,13 +9,11 @@
 `inline unsafe T f(...)` declares module visibility and an unsafe calling contract. Put unsafe operations in the implementation inside explicit `unsafe { ... }` blocks. Closures are checked independently. A macro block grants permission to its own template and to macros called by that template. Argument fragments keep the permissions of the call site.
 
 ```lepus
-import std::memory;
-
-void main() {
-    RawStorage<String> slots = RawStorage<String>::allocate(8);
+fn main() {
+    let mut slots : RawStorage<String> = RawStorage<String>::allocate(8);
     unsafe {
         initAt<String>(slots.pointer(0), "hello");
-        String value = takeAt<String>(slots.pointer(0));
+        let mut value : String = takeAt<String>(slots.pointer(0));
         assert(value == "hello");
     }
     slots.close();
@@ -38,7 +36,7 @@ The public `std::core::rawSize<T>()` queries the same value layout from safe cod
 
 For statically identifiable slots, borrow analysis tracks references returned by `borrowAt` through their last use. It diagnoses intervening moves, drops, relocation and closure of the storage. For a dynamic index, `withBorrowAt(pointer, callback)` borrows during one synchronous callback. The runtime rejects conflicting operations and ends the borrow when the callback finishes.
 
-Type identity, capacity overflow, alignment, initialization state and allocation lifetime checks remain. Supported raw alignment is at most 16 bytes. Unsafe operations impose extra obligations on the caller; these interfaces are not a safe reference API that bypasses ownership rules.
+Type identity, capacity overflow, alignment, initialization state and allocation lifetime checks remain. Supported raw alignment is at most 16 bytes. Unsafe operations impose extra obligations on the caller; these traits are not a safe reference API that bypasses ownership rules.
 
 ### Type-erased bare pointers and byte operations
 
@@ -46,11 +44,11 @@ Type identity, capacity overflow, alignment, initialization state and allocation
 
 ```lepus
 unsafe {
-    BarePtr<int64> p = barePointer<int64>(slots.pointer(0));
-    BarePtr<int64> q = p + 1;
+    let mut p : BarePtr<int64> = barePointer<int64>(slots.pointer(0));
+    let mut q : BarePtr<int64> = p + 1;
     assert(q - p == 1);
     memset<int64>(p, (uint8)0, 8);
-    int64 mut& value = dereference<int64>(p);
+    let mut value : int64 &mut = dereference<int64>(p);
     *value = 42;
 }
 ```
@@ -76,7 +74,7 @@ Default List, Map and Set growth, lookup, insertion, deletion, copying and clear
 
 A compact numeric List can read its length through an LLVM view guarded by a revision and clear its occupied slots in one operation after validating the borrow state. Map and Set read the candidate slot and its cached hash together, then compare keys with matching hashes. Short String patterns use a first-byte scan followed by candidate comparison. The 64-bit native fast path can scan a validated span in bulk. Longer patterns use KMP.
 
-Native optimization can store a borrowed interface's logical receiver address and concrete type tag in a compact slot. The object store shares the type name and formatting layout for the same binding. Dispatch validates the complete handle, and general object operations materialize the regular representation on demand. The concrete type's copy and drop protocols manage owned interface values.
+Native optimization can store a borrowed trait's logical receiver address and concrete type tag in a compact slot. The object store shares the type name and formatting layout for the same binding. Dispatch validates the complete handle, and general object operations materialize the regular representation on demand. The concrete type's copy and drop protocols manage owned trait values.
 
 Linked lists, stacks, queues, deques, ring buffers, binary search trees, red-black trees, general trees, min-heaps, graphs and union-find use Lepus implementations in their standard modules. List traversal, function-value callbacks, folds, binary search, extremes and stable index-merge sorting also run in the language. Algorithm leases retain the source and prevent structural movement during callbacks. String ownership, search, comparison, classification, UTF-8 decoding, slicing, transformations, splitting, joining and byte conversion, together with IEEE754 codecs and KMP, are implemented in Lepus.
 
@@ -94,10 +92,10 @@ Ordinary `@Native` declarations can be called directly. Use an explicit `unsafe 
 
 ```lepus
 @Native("C", "./native.dll", "calc")
-int32 nativeCalc(int32 x);
+fn nativeCalc(int32 x) -> int32 ;
 
 @Export("calc")
-int32 calc(int32 x) { return (int32)(x + (int32)1); }
+fn calc(int32 x) -> int32 { return (int32)(x + (int32)1); }
 ```
 
 Imports are declarations without bodies. The arguments specify calling convention, library path and native symbol; currently the convention is `"C"`. `@Export("symbol")` selects the native symbol; `lepus build FILE --shared --out OUTPUT.dll` selects the output library. Export names must be valid, unique C identifiers outside runtime-reserved prefixes.

@@ -6,7 +6,7 @@
  * 样例演示字符串比较、布尔与空字符串。
  */
 
-void main() {
+fn main() {
     String greeting = "hello";
     String target = "world";
     String space = " ";

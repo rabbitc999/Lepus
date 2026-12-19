@@ -3,12 +3,12 @@
 
 let global_value = 9;
 
-let make_adder() {
+fn make_adder() -> (int32 fn(int32)) {
     return fn (int32 n) { n + 10 };
 }
 
-void main() {
-    let add32 = int32 fn(int32 x, int32 y) { x + y };
+fn main() {
+    let add32 = fn (int32 x, int32 y) -> int32 { x + y };
     let mul32 = fn(int32 x, int32 y) { x * y };
     let sub32 = fn (int32 x, int32 y) { x - y };
     let inferred = fn (x, y) { x + y };
@@ -19,7 +19,7 @@ void main() {
         return doubled;
     };
     int32 fn(int32, int32) divided =
-    int32 fn(int32 x, int32 y) { x / y };
+    fn (int32 x, int32 y) -> int32 { x / y };
 
     int32 a = 8;
     int32 b = 3;

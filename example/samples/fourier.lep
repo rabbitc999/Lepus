@@ -20,29 +20,29 @@ int64 ORDER = 8;                       /* 点数 N */
 
 /* ---------------- 复数（float64 定义） ---------------- */
 
-struct Complex : Add<Complex, Complex>, Multiply<Complex, Complex> {
+struct Complex {
     float64 re;
-    float64 im;
+    float64 im; } impl Add<Complex, Complex> for Complex {} impl Multiply<Complex, Complex> for Complex {}; impl Complex {
 
     /* 方法：就地赋值 */
-    void assign(float64 real, float64 imag) {
+    fn assign(float64 real, float64 imag) {
         re = real;
         im = imag;
     }
 
     /* 方法：就地加上另一个复数（累加器用它） */
-    void add_in_place(Complex other) {
+    fn add_in_place(Complex other) {
         re = re + other.re;
         im = im + other.im;
     }
-    Complex leftAdd(Complex right) {
+    fn leftAdd(Complex right) -> Complex {
         Complex result;
         result.re = re + right.re;
         result.im = im + right.im;
         return result;
     }
     /* (a+bi)(c+di) = (ac−bd) + (ad+bc)i */
-    Complex leftMul(Complex right) {
+    fn leftMul(Complex right) -> Complex {
         Complex result;
         result.re = re * right.re - im * right.im;
         result.im = re * right.im + im * right.re;
@@ -51,7 +51,7 @@ struct Complex : Add<Complex, Complex>, Multiply<Complex, Complex> {
 };
 
 /* 共轭：把虚部取反 */
-Complex conj(Complex value) {
+fn conj(Complex value) -> Complex {
     Complex result;
     result.re = value.re;
     result.im = 0.0 - value.im;
@@ -62,7 +62,7 @@ Complex conj(Complex value) {
 
 float64 pi = 3.14159265358979;
 
-float64 my_sin(float64 x) {
+fn my_sin(float64 x) -> float64 {
     while (x > pi) {
         x = x - 2.0 * pi;
     }
@@ -80,7 +80,7 @@ float64 my_sin(float64 x) {
     return sum;
 }
 
-float64 my_cos(float64 theta) {
+fn my_cos(float64 theta) -> float64 {
     while (theta > pi) {
         theta = theta - 2.0 * pi;
     }
@@ -99,7 +99,7 @@ float64 my_cos(float64 theta) {
 }
 
 /* e^{-j·angle} = cos − j·sin：DFT 的旋转因子 */
-Complex twiddle(float64 angle) {
+fn twiddle(float64 angle) -> Complex {
     Complex w;
     w.re = my_cos(angle);
     w.im = 0.0 - my_sin(angle);
@@ -107,7 +107,7 @@ Complex twiddle(float64 angle) {
 }
 
 /* 浮点累加会留下 ±1e-16 的尾巴（打出来是 -0.000）；小于 5e-4 就当 0，频谱好读 */
-float64 clean(float64 value) {
+fn clean(float64 value) -> float64 {
     if (value < 0.0005 && value > -0.0005) {
         return 0.0;
     }
@@ -118,7 +118,7 @@ float64 clean(float64 value) {
 
 /* 打印 signal[0..ORDER-1] 的频谱。实输入的频谱前后共轭对称，看前 N/2+1 个就够。
  * `title` 是 String（数据区里的字节串），用 %s 打出来。 */
-void dft(float64 const& signal, String title) {
+fn dft(float64 &const signal, String title) {
     println("{}", title);
 
     int64 k = 0;
@@ -148,7 +148,7 @@ void dft(float64 const& signal, String title) {
     }
 }
 
-void main() {
+fn main() {
     /* 1) 单位冲激：频谱是平的，每个 X[k] 都是 (1.000, 0.000) */
     float64 impulse[8];
     impulse[0] = 1.0;

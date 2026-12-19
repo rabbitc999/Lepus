@@ -3,15 +3,15 @@
  *   2) 再放宽到 int64 → float64（只有整数能喂给 float64 形参）；
  *   3) 同一档里有两个都能接住 → 不猜，直接报错。 */
 
-int64 twice(int64 value) {
+fn twice(int64 value) -> int64 {
     return value * 2;
 }
 
-float64 twice(float64 value) {
+fn twice(float64 value) -> float64 {
     return value * 2.0;
 }
 
-int64 max2(int64 a, int64 b) {
+fn max2(int64 a, int64 b) -> int64 {
     if (a > b) {
         return a;
     } else {
@@ -19,7 +19,7 @@ int64 max2(int64 a, int64 b) {
     }
 }
 
-float64 max2(float64 a, float64 b) {
+fn max2(float64 a, float64 b) -> float64 {
     if (a > b) {
         return a;
     } else {
@@ -29,18 +29,18 @@ float64 max2(float64 a, float64 b) {
 
 /* 方法也能重载：同一个 struct 里同名、参数类型不同 */
 struct Box {
-    int64 value;
+    int64 value; }; impl Box {
 
-    int64 show(int64 extra) {
+    fn show(int64 extra) -> int64 {
         return value + extra;
     }
 
-    float64 show(float64 extra) {
+    fn show(float64 extra) -> float64 {
         return (float64)value + extra;
     }
 };
 
-void main() {
+fn main() {
     int64 i = 7;
     Box rect;
     rect.value = 10;

@@ -16,16 +16,16 @@
  *   * 结构体连同嵌套值字段按副本存；显式引用仍保存地址。
  */
 
-struct Pair : Equal<bool, Pair>, Hash<Pair> {
+struct Pair {
     int64 x;
-    int64 y;
-    bool leftEqual(Pair value) { return self.x == value.x && self.y == value.y; }
-    uint64 hash(Pair value) { return (uint64)(self.x ^ self.y); }
+    int64 y; } impl Equal<bool, Pair> for Pair {} impl Hash<Pair> for Pair {}; impl Pair {
+    fn leftEqual(Pair value) -> bool { return self.x == value.x && self.y == value.y; }
+    fn hash(Pair value) -> uint64 { return (uint64)(self.x ^ self.y); }
 };
 
 Pair p;
 
-void main() {
+fn main() {
     /* ---------- List<T>：有序表，按下标增删改查 ---------- */
     List<int64> v;
     v.push(30);

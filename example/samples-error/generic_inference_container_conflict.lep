@@ -1,6 +1,6 @@
-T sameContainer<T>(T left, T right) { return left; }
-void main() {
-    std::core::List<int64> numbers;
-    std::core::List<String> strings;
+fn sameContainer<T>(T left, T right) -> T { return left; }
+fn main() {
+    let mut numbers : std::core::List<int64>;
+    let mut strings : std::core::List<String>;
     sameContainer(numbers, strings);
 }

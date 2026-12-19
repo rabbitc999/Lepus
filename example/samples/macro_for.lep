@@ -28,7 +28,7 @@ println("({}, {})", a, b);
 }
 }
 
-void main() {
+fn main() {
     $PRINT_ALL("值={}", 1);
     $PRINT_ALL("值={}", 2, 3, 4);
     $SUM_SQUARES(2, 3, 4);

@@ -1,12 +1,12 @@
-struct LoopItem : Drop {
-    String text;
-    void drop() { assert(self.text != ""); }
+struct LoopItem {
+    String text; } impl Drop for LoopItem {}; impl LoopItem {
+    fn drop() { assert(self.text != ""); }
 };
-String loopText() { return "fresh"; }
-List<int64> loopList() { List<int64> value; value.push(7); return value; }
-LoopItem loopItem() { LoopItem value; value.text="item"; return value; }
-String returnLoopText() { return loop { String local="returned"; yield (local); }; }
-void main() {
+fn loopText() -> String { return "fresh"; }
+fn loopList() -> List<int64> { List<int64> value; value.push(7); return value; }
+fn loopItem() -> LoopItem { LoopItem value; value.text="item"; return value; }
+fn returnLoopText() -> String { return loop { String local="returned"; yield (local); }; }
+fn main() {
     for (int64 i=0; i<10; i++) {
 
         String fresh=loop { yield (loopText()); };

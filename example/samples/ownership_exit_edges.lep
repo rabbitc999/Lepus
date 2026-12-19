@@ -1,16 +1,16 @@
 // 枚举载荷替换、容器复制、提前退出与 ? 传播的组合边界。
 enum Packet<T> {Empty, Value(T value);};
-Result<String,String> step(bool ok){
+fn step(bool ok) -> Result<String,String> {
     List<String> scratch;scratch.push("scratch");
     if(!ok){return Result<String,String>::Fail("failure");}
     return Result<String,String>::Ok(scratch[0]+"!");
 }
-Result<String,String> propagate(bool ok){
+fn propagate(bool ok) -> Result<String,String> {
     List<String> owned;owned.push("local");
     String value=step(ok)?;
     return Result<String,String>::Ok(owned[0]+value);
 }
-void main(){
+fn main() {
     {
         int64 iteration=0;
         while (iteration<64) {

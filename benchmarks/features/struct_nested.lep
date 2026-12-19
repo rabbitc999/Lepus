@@ -5,7 +5,7 @@ struct Record { Transform transform; int64 payload[8]; int64 flags; };
 Record records[256];
 
 #export("feature_setup")
-void setup() {
+fn setup() {
     int64 i = 0;
     while (i < 256) {
         records[i].transform.position.x = i * 3 + 1;
@@ -24,11 +24,11 @@ void setup() {
 }
 
 #export("feature_work")
-int64 work(int64 seed) {
+fn work(int64 seed) -> int64 {
     int64 acc = seed; int64 i = 0;
     while (i < 262144) {
         int64 index = (i * 13 + (acc & 255)) & 255;
-        Record const& record = &records[index];
+        Record &const record = &records[index];
         int64 value = record.transform.position.x + record.transform.position.z
                     + record.transform.velocity.y + record.transform.weights[i & 3]
                     + record.payload[(i + seed) & 7] + record.flags;

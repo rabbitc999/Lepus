@@ -1,6 +1,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cstdint>
+#include <cstring>
 #include <map>
 #include <set>
 #include <string>
@@ -443,6 +444,373 @@ void collectGenericOperatorSwitches(Memory::String &source, Memory::Map<Memory::
  * @brief 归一化顶层声明中名称后置的泛型参数，正文仍由生成解析器处理。
  * @param source 原地规范化的源码，保留行数以映射诊断。
  */
+/**
+ * @brief 判断位置是否位于代码遮罩的标识符起始。
+ * @param mask 代码遮罩文本。
+ * @param at 字符位置。
+ * @return 可作为标识符首字符时返回 true。
+ */
+bool maskIdentStart(const Memory::String &mask, std::size_t at)
+{
+    return at < mask.size() && identStart(mask[at]);
+}
+
+/**
+ * @brief 跳过指定字符后返回下一个非空白位置。
+ * @param text 文本。
+ * @param at 输入起点并接收结果。
+ */
+void skipMaskSpace(const Memory::String &text, std::size_t &at)
+{
+    while (at < text.size() && std::isspace(static_cast<unsigned char>(text[at]))) ++at;
+}
+
+/**
+ * @brief 从 `impl` 方法中提取形如 `fn name<R>(...)` 的方法模板并移除原声明。
+ *
+ * 生成的模板声明是一个独立 `impl Owner { fn TemplateName(params) { ... } }`，
+ * 实例化时把方法名替换为 `Owner__method__实参` 并作为普通方法声明解析。
+ * @param source 待扫描的源码，原地移除已提取的泛型方法并保留行数。
+ * @param error 失败时接收诊断。
+ * @return 模板解析成功时返回 true。
+ */
+bool extractGenericMethodsImpl(Memory::String &source, Memory::String &error, bool registerTemplates = true)
+{
+    Memory::String mask = lepus_lambda::codeMask(source);
+    Memory::String currentModule;
+    int depth = 0;
+    auto eraseRange = [&](std::size_t begin, std::size_t end) {
+        for (std::size_t at = begin; at < end && at < source.size(); ++at)
+            if (source[at] != '\n' && source[at] != '\r')
+            {
+                source[at] = ' ';
+                if (at < mask.size()) mask[at] = ' ';
+            }
+    };
+    for (std::size_t at = 0; at < mask.size();)
+    {
+        if (mask[at] == '{')
+        {
+            ++depth;
+            ++at;
+            continue;
+        }
+        if (mask[at] == '}')
+        {
+            --depth;
+            ++at;
+            continue;
+        }
+        if (depth == 0 && wordAt(mask, at, "module"))
+        {
+            std::size_t nameAt = at + 6u;
+            skipMaskSpace(mask, nameAt);
+            std::size_t end = nameAt;
+            while (end < mask.size() && (identPart(mask[end]) || mask[end] == ':')) ++end;
+            currentModule = mask.substr(nameAt, end - nameAt);
+            if (currentModule == "__root") currentModule.clear();
+            at = end;
+            continue;
+        }
+        if (depth != 0 || !wordAt(mask, at, "impl"))
+        {
+            ++at;
+            continue;
+        }
+        const std::size_t implAt = at;
+        std::size_t open = at + 4u;
+        skipMaskSpace(mask, open);
+        while (open < mask.size() && mask[open] != '{' && mask[open] != ';') ++open;
+        if (open >= mask.size() || mask[open] != '{')
+        {
+            at = open < mask.size() ? open + 1u : mask.size();
+            continue;
+        }
+        std::size_t close = 0;
+        if (!balanced(mask, open, '{', '}', close))
+        {
+            error = "impl 块缺少 }";
+            return false;
+        }
+        const Memory::String ownerHeader = trim(mask.substr(implAt + 4u, open - (implAt + 4u)));
+        std::size_t relative = 0;
+        std::size_t cursor = open + 1u;
+        while (cursor < close)
+        {
+            if (mask[cursor] == '{')
+            {
+                ++relative;
+                ++cursor;
+                continue;
+            }
+            if (mask[cursor] == '}')
+            {
+                --relative;
+                ++cursor;
+                continue;
+            }
+            if (relative != 0 || !identStart(mask[cursor]))
+            {
+                ++cursor;
+                continue;
+            }
+            const std::size_t wordStart = cursor;
+            while (cursor < close && identPart(mask[cursor])) ++cursor;
+            const Memory::String word = mask.substr(wordStart, cursor - wordStart);
+            std::size_t methodStart = wordStart;
+            std::size_t fnAt = Memory::String::npos;
+            if (word == "fn")
+                fnAt = wordStart;
+            else if (word == "static")
+            {
+                std::size_t afterStatic = cursor;
+                skipMaskSpace(mask, afterStatic);
+                if (wordAt(mask, afterStatic, "fn")) fnAt = afterStatic;
+            }
+            if (fnAt == Memory::String::npos) continue;
+            std::size_t nameAt = fnAt + 2u;
+            skipMaskSpace(mask, nameAt);
+            if (!maskIdentStart(mask, nameAt)) continue;
+            std::size_t nameEnd = nameAt;
+            while (nameEnd < close && identPart(mask[nameEnd])) ++nameEnd;
+            const Memory::String methodName = mask.substr(nameAt, nameEnd - nameAt);
+            std::size_t genericOpen = nameEnd;
+            skipMaskSpace(mask, genericOpen);
+            if (genericOpen >= close || mask[genericOpen] != '<') continue;
+            std::size_t genericClose = 0;
+            if (!balanced(mask, genericOpen, '<', '>', genericClose) || genericClose >= close)
+            {
+                error = "泛型方法 " + methodName + " 的类型参数缺少 >";
+                return false;
+            }
+            const Memory::String genericText = mask.substr(genericOpen + 1u, genericClose - genericOpen - 1u);
+            Memory::Vector<Parameter> methodParams;
+            {
+                std::size_t item = 0;
+                while (item <= genericText.size())
+                {
+                    std::size_t comma = item;
+                    int nested = 0;
+                    while (comma < genericText.size())
+                    {
+                        if (genericText[comma] == '<' || genericText[comma] == '(') ++nested;
+                        else if (genericText[comma] == '>' || genericText[comma] == ')') --nested;
+                        else if (genericText[comma] == ',' && nested == 0) break;
+                        ++comma;
+                    }
+                    const Memory::String part = trim(genericText.substr(item, comma - item));
+                    if (!part.empty())
+                    {
+                        std::size_t colon = Memory::String::npos;
+                        int level = 0;
+                        for (std::size_t index = 0; index < part.size(); ++index)
+                        {
+                            if (part[index] == '<' || part[index] == '(') ++level;
+                            else if (part[index] == '>' || part[index] == ')') --level;
+                            else if (part[index] == ':' && level == 0)
+                            {
+                                colon = index;
+                                break;
+                            }
+                        }
+                        const Memory::String paramName = trim(part.substr(0, colon));
+                        if (paramName.empty() || !identStart(paramName.front()))
+                        {
+                            error = "方法 " + methodName + " 的泛型参数名无效：" + part;
+                            return false;
+                        }
+                        for (const char character : paramName)
+                            if (!identPart(character))
+                            {
+                                error = "方法 " + methodName + " 的泛型参数名无效：" + part;
+                                return false;
+                            }
+                        Parameter parameter;
+                        parameter.name = paramName;
+                        if (colon != Memory::String::npos) parameter.constraint = trim(part.substr(colon + 1u));
+                        methodParams.push_back(std::move(parameter));
+                    }
+                    if (comma >= genericText.size()) break;
+                    item = comma + 1u;
+                }
+            }
+            /* 找到参数表与函数体/声明结尾。 */
+            std::size_t paramsOpen = genericClose + 1u;
+            skipMaskSpace(mask, paramsOpen);
+            if (paramsOpen >= close || mask[paramsOpen] != '(')
+            {
+                error = "泛型方法 " + methodName + " 缺少参数表";
+                return false;
+            }
+            std::size_t paramsClose = 0;
+            if (!balanced(mask, paramsOpen, '(', ')', paramsClose) || paramsClose >= close)
+            {
+                error = "泛型方法 " + methodName + " 的参数表缺少 )";
+                return false;
+            }
+            std::size_t bodyOpen = paramsClose + 1u;
+            int bracket = 0;
+            while (bodyOpen < close)
+            {
+                const char ch = mask[bodyOpen];
+                if (ch == '(' || ch == '[' || ch == '<') ++bracket;
+                else if (ch == ')' || ch == ']' || ch == '>') --bracket;
+                else if (bracket <= 0 && (ch == '{' || ch == ';')) break;
+                ++bodyOpen;
+            }
+            if (bodyOpen >= close)
+            {
+                error = "泛型方法 " + methodName + " 缺少函数体";
+                return false;
+            }
+            std::size_t methodEnd = bodyOpen + 1u;
+            if (mask[bodyOpen] == '{')
+            {
+                std::size_t bodyClose = 0;
+                if (!balanced(mask, bodyOpen, '{', '}', bodyClose))
+                {
+                    error = "泛型方法 " + methodName + " 缺少 }";
+                    return false;
+                }
+                methodEnd = bodyClose + 1u;
+            }
+            /* 构造独立 impl 声明文本并移除方法自身泛型形参表。 */
+            Memory::String methodText = source.substr(methodStart, methodEnd - methodStart);
+            const std::size_t eraseAt = genericOpen - methodStart;
+            const std::size_t eraseCount = genericClose - genericOpen + 1u;
+            methodText.erase(eraseAt, eraseCount);
+            std::size_t ownerSanitized = 0;
+            Memory::String ownerKey;
+            bool lastUnderscore = false;
+            for (const char character : ownerHeader)
+            {
+                if (identPart(character))
+                {
+                    ownerKey += character;
+                    lastUnderscore = character == '_';
+                }
+                else if (std::isspace(static_cast<unsigned char>(character)))
+                {
+                    if (!ownerKey.empty() && !lastUnderscore)
+                    {
+                        ownerKey += '_';
+                        lastUnderscore = true;
+                    }
+                }
+                else if (!lastUnderscore)
+                {
+                    ownerKey += '_';
+                    lastUnderscore = true;
+                }
+            }
+            while (!ownerKey.empty() && ownerKey.back() == '_') ownerKey.pop_back();
+            const Memory::String baseName = ownerKey + "__" + methodName;
+            Memory::String declaration = "impl " + ownerHeader + " {\n" + methodText + "\n}\n";
+            const std::size_t prefixLength = std::string("impl ").size() + ownerHeader.size() + 3u;
+            Generic generic;
+            generic.name = baseName;
+            generic.sourceName = baseName;
+            generic.module = currentModule;
+            generic.params = std::move(methodParams);
+            generic.declaration = declaration;
+            generic.nameOffset = prefixLength + (nameAt - methodStart);
+            generic.methodTemplate = true;
+            generic.methodOwner = ownerHeader;
+            generic.methodName = methodName;
+            generic.methodStatic = methodStart != fnAt;
+            generic.origin.file = std::string("<方法泛型 ") + baseName.c_str() + ">";
+            generic.origin.line = 1u;
+            const std::size_t lines = static_cast<std::size_t>(std::count(declaration.begin(), declaration.end(), '\n')) + 1u;
+            for (std::size_t index = 0; index < lines; ++index) generic.declarationOrigins.push_back(generic.origin);
+            if (registerTemplates)
+            {
+                auto existing = session.generics.find(baseName);
+                if (existing != session.generics.end() && !existing->second.methodTemplate)
+                {
+                    error = "方法模板名称与泛型声明冲突：" + baseName;
+                    return false;
+                }
+                if (existing == session.generics.end())
+                    session.generics.emplace(baseName, std::move(generic));
+            }
+            eraseRange(methodStart, methodEnd);
+            cursor = methodEnd;
+        }
+        at = close + 1u;
+    }
+    return true;
+}
+
+/**
+ * @brief 按所属类型与方法名查找已提取的泛型方法模板。
+ * @param owner 所属类型名称（可带模块前缀）。
+ * @param method 方法名。
+ * @return 找到时返回模板；否则为空。
+ */
+bool stripGenericMethods(Memory::String &source, Memory::String &error)
+{
+    return extractGenericMethodsImpl(source, error, false);
+}
+
+const Generic *FindMethodTemplate(const Memory::String &owner, const Memory::String &method, bool wantStatic)
+{
+    auto bare = [](const Memory::String &value) {
+        const auto split = value.rfind("::");
+        return split == Memory::String::npos ? value : value.substr(split + 2u);
+    };
+    for (const auto &entry : session.generics)
+    {
+        const auto &generic = entry.second;
+        if (!generic.methodTemplate || generic.methodName != method || generic.methodStatic != wantStatic) continue;
+        if (generic.methodOwner == owner || bare(generic.methodOwner) == bare(owner)) return &generic;
+    }
+    return nullptr;
+}
+
+/**
+ * @brief 判断声明头是否为接口实现模板前缀（`impl [!] I [for]`）。
+ * @param head 关键字前的声明头文本。
+ * @return 符合接口实现模板头部时返回 true。
+ */
+bool interfaceImplHead(const Memory::String &head)
+{
+    std::size_t at = 0;
+    while (at < head.size() && std::isspace(static_cast<unsigned char>(head[at]))) ++at;
+    if (!wordAt(head, at, "impl")) return false;
+    at += 4u;
+    while (at < head.size() && std::isspace(static_cast<unsigned char>(head[at]))) ++at;
+    if (at < head.size() && head[at] == '!')
+    {
+        ++at;
+        while (at < head.size() && std::isspace(static_cast<unsigned char>(head[at]))) ++at;
+    }
+    if (at >= head.size() || !identStart(head[at])) return false;
+    while (at < head.size() && (identPart(head[at]) || head[at] == ':')) ++at;
+    /* trait 可带泛型实参：`impl Trait<T> for Target<T>`。 */
+    std::size_t probe = at;
+    while (probe < head.size() && std::isspace(static_cast<unsigned char>(head[probe]))) ++probe;
+    if (probe < head.size() && head[probe] == '<')
+    {
+        int depth = 0;
+        for (; probe < head.size(); ++probe)
+        {
+            if (head[probe] == '<') ++depth;
+            else if (head[probe] == '>')
+            {
+                --depth;
+                if (depth == 0) { ++probe; break; }
+            }
+        }
+        if (depth != 0) return false;
+        at = probe;
+    }
+    while (at < head.size() && std::isspace(static_cast<unsigned char>(head[at]))) ++at;
+    if (!wordAt(head, at, "for")) return false;
+    at += 3u;
+    while (at < head.size() && std::isspace(static_cast<unsigned char>(head[at]))) ++at;
+    return at == head.size();
+}
+
 void normalizeGenericSyntax(Memory::String &source)
 {
     struct Edit
@@ -578,10 +946,42 @@ void normalizeGenericSyntax(Memory::String &source)
         while (nameEnd > declaration && std::isspace(static_cast<unsigned char>(source[nameEnd - 1]))) --nameEnd;
         std::size_t name = nameEnd;
         while (name > declaration && identPart(source[name - 1])) --name;
-        const auto head = trim(source.substr(declaration, name - declaration));
+        std::size_t headBegin = declaration;
+        skipSpace(source, headBegin);
+        /* 前置编译期注解（如 @MoveOnly）属于声明文本，判断声明类别时跳过。 */
+        for (;;)
+        {
+            static const char *const compileTimeAnnotations[] = {
+                "@MoveOnly", "@CopyOnly", "@OperatorDerive", "@OperatorRight",
+                "@Borrow", "@StaticSource", "@Native", "@Export" };
+            bool skipped = false;
+            for (const char *annotation : compileTimeAnnotations)
+            {
+                const std::size_t length = std::strlen(annotation);
+                if (source.compare(headBegin, length, annotation) == 0 && headBegin + length < name
+                    && !identPart(source[headBegin + length]))
+                {
+                    std::size_t cursor = headBegin + length;
+                    skipSpace(source, cursor);
+                    if (cursor < name && source[cursor] == '(')
+                    {
+                        std::size_t directiveEnd = 0;
+                        if (balanced(source, cursor, '(', ')', directiveEnd)) cursor = directiveEnd + 1u;
+                    }
+                    headBegin = cursor;
+                    skipSpace(source, headBegin);
+                    skipped = true;
+                    break;
+                }
+            }
+            if (!skipped) break;
+        }
+        const auto head = trim(source.substr(headBegin, name - headBegin));
         std::size_t after = close + 1u;
         skipSpace(source, after);
-        const bool nominal = head == "struct" || head == "enum" || head == "interface" || head == "type";
+        const bool nominal = head == "struct" || head == "enum" || head == "trait" || head == "type"
+            || (head == "impl" && after < source.size() && source[after] == '{')
+            || (interfaceImplHead(head) && after < source.size() && source[after] == '{');
         const bool function = !head.empty() && head.find('=') == Memory::String::npos && after < source.size() && source[after] == '(';
         if (!nominal && !function)
         {
@@ -611,6 +1011,7 @@ bool collect(Memory::String &source, const Memory::Vector<preprocess::LineOrigin
              Memory::Map<Memory::String, Generic> &generics, Memory::String &error)
 {
     Memory::String currentModule;
+    Memory::Vector<Generic> implPending;
     for (std::size_t at = 0; at < source.size();)
     {
         if (source.compare(at, 2, "//") == 0)
@@ -661,6 +1062,7 @@ bool collect(Memory::String &source, const Memory::Vector<preprocess::LineOrigin
         }
         const std::size_t start = at;
         Generic item;
+        bool implTemplate = false;
         std::size_t end = 0;
         int cached = 0;
         const auto sourceLine = lineOf(source, start);
@@ -697,20 +1099,93 @@ bool collect(Memory::String &source, const Memory::Vector<preprocess::LineOrigin
             const auto parameters = source.substr(at + 1u, paramsEnd - at - 1u);
             std::size_t decl = paramsEnd + 1;
             skipSpace(source, decl);
-            std::size_t nameAt = Memory::String::npos;
-            const bool structDecl = wordAt(source, decl, "struct");
-            const bool enumDecl = wordAt(source, decl, "enum");
-            const bool interfaceDecl = wordAt(source, decl, "interface");
-            const bool hostTypeDecl = wordAt(source, decl, "type");
-            if (structDecl || enumDecl || interfaceDecl)
+            /* 前置编译期注解（如 @MoveOnly）属于声明文本，定位声明类别时跳过。 */
+            std::size_t keywordAt = decl;
+            for (;;)
             {
-                nameAt = decl + (structDecl ? 6u : interfaceDecl ? 9u :
-                                                                   4u);
-                skipSpace(source, nameAt);
+                static const char *const compileTimeAnnotations[] = {
+                    "@MoveOnly", "@CopyOnly", "@OperatorDerive", "@OperatorRight",
+                    "@Borrow", "@StaticSource", "@Native", "@Export" };
+                bool skipped = false;
+                for (const char *annotation : compileTimeAnnotations)
+                {
+                    const std::size_t length = std::strlen(annotation);
+                    if (source.compare(keywordAt, length, annotation) == 0
+                        && !identPart(source[keywordAt + length]))
+                    {
+                        std::size_t cursor = keywordAt + length;
+                        skipSpace(source, cursor);
+                        if (cursor < source.size() && source[cursor] == '(')
+                        {
+                            std::size_t directiveEnd = 0;
+                            if (balanced(source, cursor, '(', ')', directiveEnd)) cursor = directiveEnd + 1u;
+                        }
+                        keywordAt = cursor;
+                        skipSpace(source, keywordAt);
+                        skipped = true;
+                        break;
+                    }
+                }
+                if (!skipped) break;
+            }
+            std::size_t nameAt = Memory::String::npos;
+            const bool structDecl = wordAt(source, keywordAt, "struct");
+            const bool enumDecl = wordAt(source, keywordAt, "enum");
+            const bool interfaceDecl = wordAt(source, keywordAt, "trait");
+            const bool hostTypeDecl = wordAt(source, keywordAt, "type");
+            const bool implDecl = wordAt(source, keywordAt, "impl");
+            bool implFor = false;
+            bool implNegative = false;
+            Memory::String implInterface;
+            if (structDecl || enumDecl || interfaceDecl || implDecl)
+            {
+                if (implDecl)
+                {
+                    std::size_t cursor = keywordAt + 4u;
+                    skipSpace(source, cursor);
+                    bool negative = false;
+                    if (cursor < source.size() && source[cursor] == '!')
+                    {
+                        negative = true;
+                        ++cursor;
+                        skipSpace(source, cursor);
+                    }
+                    std::size_t ifaceBegin = cursor;
+                    if (cursor < source.size() && identStart(source[cursor]))
+                    {
+                        while (cursor < source.size() && (identPart(source[cursor]) || source[cursor] == ':')) ++cursor;
+                        if (cursor < source.size() && source[cursor] == '<')
+                        {
+                            std::size_t traitArgsEnd = 0;
+                            if (balanced(source, cursor, '<', '>', traitArgsEnd)) cursor = traitArgsEnd + 1u;
+                        }
+                        const std::size_t ifaceEnd = cursor;
+                        std::size_t afterIface = cursor;
+                        skipSpace(source, afterIface);
+                        if (wordAt(source, afterIface, "for"))
+                        {
+                            std::size_t afterFor = afterIface + 3u;
+                            skipSpace(source, afterFor);
+                            if (afterFor < source.size() && identStart(source[afterFor]))
+                            {
+                                implFor = true;
+                                implNegative = negative;
+                                implInterface = source.substr(ifaceBegin, ifaceEnd - ifaceBegin);
+                                nameAt = afterFor;
+                            }
+                        }
+                    }
+                }
+                if (!implFor)
+                {
+                    nameAt = keywordAt + (structDecl ? 6u : interfaceDecl ? 5u : 4u);
+                    skipSpace(source, nameAt);
+                }
+                implTemplate = implDecl;
             }
             else if (hostTypeDecl)
             {
-                nameAt = decl + 4u;
+                nameAt = keywordAt + 4u;
                 skipSpace(source, nameAt);
                 if (wordAt(source, nameAt, "alias"))
                 {
@@ -723,7 +1198,7 @@ bool collect(Memory::String &source, const Memory::Vector<preprocess::LineOrigin
             {
                 std::size_t open = Memory::String::npos;
                 int angleDepth = 0;
-                std::size_t signatureBegin = decl;
+                std::size_t signatureBegin = keywordAt;
                 // 生命周期契约保留在声明中，但其括号不是泛型函数的参数表。
                 while (source.compare(signatureBegin, 7, "@Borrow") == 0 || source.compare(signatureBegin, 14, "@StaticSource") == 0)
                 {
@@ -779,8 +1254,8 @@ bool collect(Memory::String &source, const Memory::Vector<preprocess::LineOrigin
                     return false;
                 }
                 nameAt = open;
-                while (nameAt > decl && std::isspace(static_cast<unsigned char>(source[nameAt - 1]))) --nameAt;
-                while (nameAt > decl && identPart(source[nameAt - 1])) --nameAt;
+                while (nameAt > keywordAt && std::isspace(static_cast<unsigned char>(source[nameAt - 1]))) --nameAt;
+                while (nameAt > keywordAt && identPart(source[nameAt - 1])) --nameAt;
             }
             if (nameAt >= source.size() || !identStart(source[nameAt]))
             {
@@ -791,13 +1266,18 @@ bool collect(Memory::String &source, const Memory::Vector<preprocess::LineOrigin
             while (nameEnd < source.size() && identPart(source[nameEnd])) ++nameEnd;
             item.name = source.substr(nameAt, nameEnd - nameAt);
             item.sourceName = item.name;
-            auto keyword = decl + 4u;
+            if (implFor)
+            {
+                item.implInterface = implInterface;
+                item.implNegative = implNegative;
+            }
+            auto keyword = keywordAt + 4u;
             skipSpace(source, keyword);
             const bool aliasDecl = hostTypeDecl && keyword != nameAt;
             if ((!aliasDecl || !trim(parameters).empty()) && !parseParameters(parameters, item.params, error)) return false;
             const std::size_t semicolon = source.find(';', nameEnd);
             const std::size_t body = source.find('{', nameEnd);
-            const bool hostFunctionDecl = !structDecl && !enumDecl && !interfaceDecl && !hostTypeDecl && semicolon != Memory::String::npos && (body == Memory::String::npos || semicolon < body);
+            const bool hostFunctionDecl = !structDecl && !enumDecl && !interfaceDecl && !hostTypeDecl && !implDecl && semicolon != Memory::String::npos && (body == Memory::String::npos || semicolon < body);
             if (hostTypeDecl || hostFunctionDecl)
             {
                 end = semicolon;
@@ -823,7 +1303,7 @@ bool collect(Memory::String &source, const Memory::Vector<preprocess::LineOrigin
                 }
                 end = bodyEnd + 1;
                 skipSpace(source, end);
-                if ((structDecl || enumDecl || interfaceDecl) && end < source.size() && source[end] == ';') ++end;
+                if ((structDecl || enumDecl || interfaceDecl || implDecl) && end < source.size() && source[end] == ';') ++end;
             }
             if (aliasDecl)
             {
@@ -836,8 +1316,11 @@ bool collect(Memory::String &source, const Memory::Vector<preprocess::LineOrigin
                     return false;
                 }
             }
-            item.declaration = source.substr(decl, end - decl);
-            item.nameOffset = nameAt - decl;
+            /* 前置编译期注解（如 @MoveOnly）单独保存，实例化时再前缀到声明前，
+             * 使声明文本仍以关键字开头，便于其它逻辑按首词判断声明类别。 */
+            item.operatorSwitches = source.substr(decl, keywordAt - decl);
+            item.declaration = source.substr(keywordAt, end - keywordAt);
+            item.nameOffset = nameAt - keywordAt;
             const std::size_t line = lineOf(source, start);
             if (line < lines.size()) item.origin = lines[line];
             const auto declarationLine = lineOf(source, decl);
@@ -853,6 +1336,14 @@ bool collect(Memory::String &source, const Memory::Vector<preprocess::LineOrigin
             item.name = item.sourceName;
             /* 匹配原文保留在只读资产表，当前实例会话不再复制一份模板正文。 */
             Memory::String{}.swap(item.sourceTemplate);
+        }
+        if (implTemplate)
+        {
+            implPending.push_back(std::move(item));
+            for (std::size_t erase = start; erase < end; ++erase)
+                if (source[erase] != '\n' && source[erase] != '\r') source[erase] = ' ';
+            at = end;
+            continue;
         }
         if (generics.count(item.name))
         {
@@ -874,6 +1365,108 @@ bool collect(Memory::String &source, const Memory::Vector<preprocess::LineOrigin
         for (std::size_t erase = start; erase < end; ++erase)
             if (source[erase] != '\n' && source[erase] != '\r') source[erase] = ' ';
         at = end;
+    }
+    /* 泛型 impl 块并进同名类型模板：实例化时在类型声明后一并输出 impl 块，
+     * 方法体里的类型参数由普通模板替换统一改名。 */
+    for (auto &impl : implPending)
+    {
+        Generic *target = nullptr;
+        for (auto &entry : generics)
+        {
+            const bool typeDeclaration = wordAt(entry.second.declaration, 0, "struct")
+                || wordAt(entry.second.declaration, 0, "enum") || wordAt(entry.second.declaration, 0, "opcode");
+            if (typeDeclaration && entry.second.sourceName == impl.sourceName && entry.second.module == impl.module)
+            {
+                target = &entry.second;
+                break;
+            }
+        }
+        if (!target)
+        {
+            error = "impl 的目标泛型类型没有声明：" + impl.sourceName;
+            return false;
+        }
+        if (target->params.size() != impl.params.size())
+        {
+            error = "impl " + impl.sourceName + " 的泛型参数数量与类型声明不一致";
+            return false;
+        }
+        if (!impl.implInterface.empty())
+        {
+            if (target->params.size() != impl.params.size())
+            {
+                error = "impl " + impl.sourceName + " 的泛型参数数量与类型声明不一致";
+                return false;
+            }
+            Memory::Map<Memory::String, Memory::String> traitRename;
+            for (std::size_t index = 0; index < target->params.size(); ++index)
+                if (impl.params[index].name != target->params[index].name)
+                    traitRename[impl.params[index].name] = target->params[index].name;
+            Memory::String traitInterface = impl.implInterface;
+            if (!traitRename.empty())
+                traitInterface = substituteIdentifiers(traitInterface, traitRename, Memory::String::npos, Memory::String());
+            Memory::String header = "impl " + Memory::String(impl.implNegative ? "! " : "") + traitInterface + " for " + target->sourceName + "<";
+            for (std::size_t index = 0; index < target->params.size(); ++index)
+            {
+                if (index) header += ", ";
+                header += target->params[index].name;
+            }
+            header += "> ";
+            if (target->declaration.find(header) != Memory::String::npos) continue;
+            Memory::String body = impl.declaration;
+            const std::size_t open = body.find('{');
+            std::size_t closeAt = 0;
+            if (open == Memory::String::npos || !balanced(body, open, '{', '}', closeAt))
+            {
+                error = "impl " + impl.sourceName + " 的主体不完整";
+                return false;
+            }
+            body = body.substr(open, closeAt - open + 1u);
+            if (!traitRename.empty())
+                body = substituteIdentifiers(body, traitRename, Memory::String::npos, Memory::String());
+            const Memory::String appended = Memory::String("\n") + header + body;
+            std::size_t newlines = 0;
+            for (const char character : appended)
+                if (character == '\n') ++newlines;
+            target->declaration += appended;
+            for (std::size_t index = 0; index < newlines; ++index)
+                target->declarationOrigins.push_back(index < impl.declarationOrigins.size() ? impl.declarationOrigins[index] : impl.origin);
+            continue;
+        }
+        Memory::Map<Memory::String, Memory::String> rename;
+        bool needRename = false;
+        for (std::size_t index = 0; index < target->params.size(); ++index)
+            if (impl.params[index].name != target->params[index].name)
+            {
+                rename[impl.params[index].name] = target->params[index].name;
+                needRename = true;
+            }
+        Memory::String body = impl.declaration;
+        const std::size_t open = body.find('{');
+        std::size_t closeAt = 0;
+        if (open == Memory::String::npos || !balanced(body, open, '{', '}', closeAt))
+        {
+            error = "impl " + impl.sourceName + " 的主体不完整";
+            return false;
+        }
+        body = body.substr(open, closeAt - open + 1u);
+        if (needRename) body = substituteIdentifiers(body, rename, Memory::String::npos, Memory::String());
+        Memory::String header = "impl " + target->sourceName + "<";
+        for (std::size_t index = 0; index < target->params.size(); ++index)
+        {
+            if (index) header += ", ";
+            header += target->params[index].name;
+        }
+        header += "> ";
+        /* 缓存模板资产可能已经携带上次合并的 impl 块：同一模板只合并一次。 */
+        if (target->declaration.find(header) != Memory::String::npos) continue;
+        const Memory::String appended = Memory::String("\n") + header + body;
+        std::size_t newlines = 0;
+        for (const char character : appended)
+            if (character == '\n') ++newlines;
+        target->declaration += appended;
+        for (std::size_t index = 0; index < newlines; ++index)
+            target->declarationOrigins.push_back(index < impl.declarationOrigins.size() ? impl.declarationOrigins[index] : impl.origin);
     }
     return true;
 }
@@ -934,7 +1527,7 @@ void collectInterfaces(const Memory::String &source,
             module = text.substr(begin, at - begin);
             if (module == "__root") module.clear();
         }
-        bool structure = wordAt(text, at, "struct"), isInterface = wordAt(text, at, "interface"), enumeration = wordAt(text, at, "enum");
+        bool structure = wordAt(text, at, "struct"), isInterface = wordAt(text, at, "trait"), enumeration = wordAt(text, at, "enum");
         if (!structure && !isInterface && !enumeration) continue;
         at += structure ? 6 : isInterface ? 9 :
                                             4;
@@ -1188,7 +1781,7 @@ void collectCoreAliasShadows(const Memory::String &source)
             nominalTypeImports[module].insert(source.substr(name, at - name));
             continue;
         }
-        if (word != "struct" && word != "enum" && word != "type" && word != "interface" && word != "opcode") continue;
+        if (word != "struct" && word != "enum" && word != "type" && word != "trait" && word != "opcode") continue;
         skipSpace(source, at);
         auto name = at;
         if (word == "type" && wordAt(source, at, "alias"))
@@ -1219,10 +1812,10 @@ void collectCoreAliasShadows(const Memory::String &source)
 Memory::String canonicalTypeImpl(Memory::String value, const Memory::String *module, Memory::String *error)
 {
     value = trim(value);
-    /* 引用限定符与 & 之间的空白不参与泛型类型身份。 */
+    /* 引用修饰符与 & 之间的空白不参与泛型类型身份：`T & const` 归一为 `T &const`。 */
     for (std::size_t pos = value.find('&'); pos != Memory::String::npos; pos = value.find('&', pos + 1u))
-        while (pos > 0u && std::isspace(static_cast<unsigned char>(value[pos - 1u])))
-            value.erase(--pos, 1u);
+        while (pos + 1u < value.size() && std::isspace(static_cast<unsigned char>(value[pos + 1u])))
+            value.erase(pos + 1u, 1u);
     /* 内部类型文本也使用可由 0.12.0 文法重新解析的返回类型前置形式。 */
     {
         int paren = 0, angle = 0;
@@ -1260,13 +1853,13 @@ Memory::String canonicalTypeImpl(Memory::String value, const Memory::String *mod
     /* 复合类型先递归归一叶子，避免别名因引用或元组包装产生不同实例。 */
     if (value.size() > 2u && value.compare(value.size() - 2u, 2u, "[]") == 0)
         return canonicalTypeImpl(value.substr(0, value.size() - 2u), module, error) + "[]";
-    for (const Memory::String suffix : { Memory::String(" const&"), Memory::String(" mut&") })
+    for (const Memory::String suffix : { Memory::String(" &const"), Memory::String(" &mut"), Memory::String(" &cell") })
     {
         if (value.size() > suffix.size() && value.compare(value.size() - suffix.size(), suffix.size(), suffix) == 0)
             return canonicalTypeImpl(value.substr(0, value.size() - suffix.size()), module, error) + suffix;
     }
     if (!value.empty() && value.back() == '&')
-        return canonicalTypeImpl(value.substr(0, value.size() - 1u), module, error) + " const&";
+        return canonicalTypeImpl(value.substr(0, value.size() - 1u), module, error) + " &const";
     if (value.size() > 2u && value.front() == '(' && value.back() == ')')
     {
         const auto parts = splitTop(value.substr(1, value.size() - 2u));
@@ -1480,7 +2073,7 @@ Memory::String substitute(const Expansion &expansion)
             const std::size_t parameter = method == "error" ? 1u : 0u;
             if (parameter >= expansion.args.size()) continue;
             const auto &reference = expansion.args[parameter];
-            if (reference.find("mut&") == Memory::String::npos && reference.find("const&") == Memory::String::npos) continue;
+            if (reference.find("&mut") == Memory::String::npos && reference.find("&const") == Memory::String::npos && reference.find("&cell") == Memory::String::npos) continue;
             const auto begin = result.find(" " + method + "(");
             if (begin == Memory::String::npos) continue;
             const auto open = result.find('{', begin);
@@ -1578,8 +2171,14 @@ bool bareAliasUse(const Memory::String &text, std::size_t begin, std::size_t aft
         skipSpace(text, after);
     }
     if (after < text.size() && identStart(text[after])) return true;
+    /* 后置返回类型：`-> 别名` 后接函数体、分号或参数分隔。 */
+    {
+        auto arrow = before;
+        while (arrow && std::isspace(static_cast<unsigned char>(text[arrow - 1u]))) --arrow;
+        if (arrow >= 2u && text[arrow - 1u] == '>' && text[arrow - 2u] == '-') return true;
+    }
     if (before && text[before - 1u] == ':' && (before < 2u || text[before - 2u] != ':')
-        && (text[after] == '{' || text[after] == ',' || text[after] == '='))
+        && (text[after] == '{' || text[after] == ',' || text[after] == '=' || text[after] == ';'))
         return true;
     return false;
 }
@@ -1682,7 +2281,7 @@ bool rewrite(Memory::String &text, const Memory::Map<Memory::String, Generic> &g
         const std::size_t begin = at++;
         while (at < text.size() && identPart(text[at])) ++at;
         const Memory::String name = text.substr(begin, at - begin);
-        if (hasAliases && !typeFragment && (name == "struct" || name == "enum" || name == "interface"))
+        if (hasAliases && !typeFragment && (name == "struct" || name == "enum" || name == "trait"))
             typeHead = true;
         if (hasAliases && !typeFragment && name == "type")
         {
@@ -1780,7 +2379,7 @@ bool rewrite(Memory::String &text, const Memory::Map<Memory::String, Generic> &g
         std::size_t close = 0;
         const auto &declaration = generic->second.declaration;
         const bool functionTemplate = !generic->second.intrinsic && !wordAt(declaration, 0, "struct")
-                                      && !wordAt(declaration, 0, "enum") && !wordAt(declaration, 0, "interface")
+                                      && !wordAt(declaration, 0, "enum") && !wordAt(declaration, 0, "trait")
                                       && !wordAt(declaration, 0, "type");
         const bool closed = bareAlias || balanced(text, open, '<', '>', close);
         if (bareAlias) close = at - 1u;
@@ -2189,7 +2788,7 @@ bool run(preprocess::Result &result, Memory::String &error)
             const Memory::String name = (side == "Left") ? item.first : ("Right" + item.first);
             const Memory::String method = (side == "Left" ? "left" : "right") + item.second;
             addBuiltin(name, { resultType, operand },
-                       "interface " + name + " { R " + method + "(T value); };", 10u);
+                       "trait " + name + " { fn " + method + "(T value) -> R; };", 6u);
         }
     }
     /* 一元运算符：接口方法只有一个参数，就是**操作数本身**（接收者）。
@@ -2202,34 +2801,34 @@ bool run(preprocess::Result &result, Memory::String &error)
     for (const auto &item : unaryOperators)
     {
         addBuiltin(item.first, { resultType, operand },
-                   "interface " + item.first + " { R " + item.second + "(T value); };", 10u);
+                   "trait " + item.first + " { fn " + item.second + "(T value) -> R; };", 6u);
     }
     addBuiltin("Hash", { Parameter{ "T", "", "std::core::Any" } },
-               "interface Hash { uint64 hash(T value); };", 10u);
+               "trait Hash { fn hash(T value) -> uint64; };", 6u);
     addBuiltin("Clone", { Parameter{ "T", "", "std::core::Any" } },
-               "interface Clone { T clone(); };", 10u);
+               "trait Clone { fn clone() -> T; };", 6u);
     addBuiltin("Copy", { Parameter{ "T", "", "std::core::Any" } },
-               "interface Copy { T copy(); };", 10u);
+               "trait Copy { fn copy() -> T; };", 6u);
     addBuiltin("ExplicitConvert", { Parameter{ "T", "", "std::core::Any" } },
-               "interface ExplicitConvert { T explicitConvert(); };", 10u);
+               "trait ExplicitConvert { fn explicitConvert() -> T; };", 6u);
     addBuiltin("ImplicitConvert", { Parameter{ "T", "", "std::core::Any" } },
-               "interface ImplicitConvert { T implicitConvert(); };", 10u);
+               "trait ImplicitConvert { fn implicitConvert() -> T; };", 6u);
     addBuiltin("Index", { Parameter{ "R", "", "std::core::Any" }, Parameter{ "T", "", "std::core::Any" } },
-               "interface Index { R index(T key); };", 10u);
+               "trait Index { fn index(T key) -> R; };", 6u);
     addBuiltin("Iterator", { Parameter{ "R", "", "std::core::Any" } },
-               R"LEPUS(interface Iterator {
-    Option<R> iterator(int64 index);
+               R"LEPUS(trait Iterator {
+    fn iterator(int64 index) -> Option<R> ;
 };)LEPUS",
-               10u);
+               6u);
     const auto addPointerConversion = [&](const Memory::String &name, const Memory::String &declaration) {
         addBuiltin(name, { Parameter{ "T", "", "std::core::Any" } }, declaration, declaration.find(name));
         generics[name].module = "std::core";
     };
-    addPointerConversion("toReference", R"LEPUS(T mut& toReference(Option<T mut&> value) {
+    addPointerConversion("toReference", R"LEPUS(fn toReference(Option<T &mut> value) -> T &mut {
     return value.unwrap();
 })LEPUS");
-    const Memory::String toOptional = R"LEPUS(Option<T mut&> toOptional(T mut& value) {
-    return Option<T mut&>::Value(value);
+    const Memory::String toOptional = R"LEPUS(fn toOptional(T &mut value) -> Option<T &mut> {
+    return Option<T &mut>::Value(value);
 })LEPUS";
     addPointerConversion("toOptional", toOptional);
 
@@ -2237,7 +2836,7 @@ bool run(preprocess::Result &result, Memory::String &error)
      * Lepus 包装函数。限定名约束避免误改用户自己的 `findValue<T>` 等泛型。
      *
      * 算法分两组：`xxxValue` 收 / 返回 `std::core::List<T>`（保持原有的列表语义），
-     * `xxxPointer` 收 `T mut&` / `T const&` + 个数、直接在调用者缓冲区上操作
+     * `xxxPointer` 收 `T &mut` / `T &const` + 个数、直接在调用者缓冲区上操作
      * （见下面 `module std::algorithms;` 里的那批泛型函数）。 */
     Memory::Map<Memory::String, Generic> algorithmIntrinsics;
     for (const Memory::String &name : { Memory::String("range"), Memory::String("rangeEq") })
@@ -2277,12 +2876,12 @@ bool run(preprocess::Result &result, Memory::String &error)
     const Memory::String rangeBuiltinRaw = R"LEPUS(
 module std::core;
 
-struct __Range : Iterator<int64> {
+struct __Range  {
     int64 start;
     int64 stop;
-    int64 step;
+    int64 step; } impl Iterator<int64> for __Range {}; impl __Range {
 
-    Option<int64> iterator(int64 index) {
+    fn iterator(int64 index) -> Option<int64> {
         int64 value = self.start + index * self.step;
         if (self.step > 0 && value < self.stop) { return Option<int64>::Value(value); }
         if (self.step < 0 && value > self.stop) { return Option<int64>::Value(value); }
@@ -2290,7 +2889,7 @@ struct __Range : Iterator<int64> {
     }
 };
 
-__Range range(int64 start, int64 stop) {
+fn range(int64 start, int64 stop) -> __Range {
     __Range result;
     result.start = start;
     result.stop = stop;
@@ -2298,7 +2897,7 @@ __Range range(int64 start, int64 stop) {
     return result;
 }
 
-__Range range(int64 start, int64 stop, int64 step) {
+fn range(int64 start, int64 stop, int64 step) -> __Range {
     std::core::assert(step != 0, "range 的步长不能为 0");
     __Range result;
     result.start = start;
@@ -2313,7 +2912,7 @@ __Range range(int64 start, int64 stop, int64 step) {
  * @param stop 包含在区间内的终点。
  * @return 保存独立游标的闭区间值。
  */
-__Interval_int64 rangeEq(int64 start, int64 stop) {
+fn rangeEq(int64 start, int64 stop) -> __Interval_int64 {
     return __interval_int64(start, stop, true);
 }
 
@@ -2340,7 +2939,7 @@ module std::algorithms;
  */
 
 /** 从表里随机取一个元素；空表直接停机（和 `at` 越界一个口径）。 */
-T choiceValue<T>(std::core::List<T> items, uint64 seed) {
+fn choiceValue<T>(std::core::List<T> items, uint64 seed) -> T {
     std::core::assert(items.len() > 0, "std::algorithms::choiceValue 不能作用在空表上");
     return items.at((int64)(seed % (uint64)items.len()));
 }
@@ -2349,7 +2948,7 @@ T choiceValue<T>(std::core::List<T> items, uint64 seed) {
  * Fisher-Yates 洗牌，返回**打乱后的副本**（原表不动）。
  * 从后往前逐个和前面 `[0, i]` 里的一个随机位置交换；同一个 `seed` 结果可复现。
  */
-std::core::List<T> shuffleValue<T>(std::core::List<T> items, uint64 seed) {
+fn shuffleValue<T>(std::core::List<T> items, uint64 seed) -> std::core::List<T> {
     std::core::List<T> result = items;
     uint64 state = seed;
     int64 index = result.len() - 1;
@@ -2369,7 +2968,7 @@ std::core::List<T> shuffleValue<T>(std::core::List<T> items, uint64 seed) {
  * Fisher-Yates 洗牌的**引用形式**：直接在 `data` 里 `count` 个元素上原地打乱。
  * 同一个 `seed` 结果可复现，和 `shuffleValue` 用同一条 LCG。
  */
-void shuffleReference<T>(T mut& data, int64 count, uint64 seed) {
+fn shuffleReference<T>(T &mut data, int64 count, uint64 seed) {
     uint64 state = seed;
     int64 index = count - 1;
     while (index > 0) {
@@ -2383,7 +2982,7 @@ void shuffleReference<T>(T mut& data, int64 count, uint64 seed) {
 }
 
 /** Pair corresponding elements; excess elements in the longer list are ignored. */
-std::core::List<(T, U)> zipValue<T, U>(std::core::List<T> left, std::core::List<U> right) {
+fn zipValue<T, U>(std::core::List<T> left, std::core::List<U> right) -> std::core::List<(T, U)> {
     std::core::List<(T, U)> result;
     int64 count = left.len();
     if (right.len() < count) { count = right.len(); }
@@ -2400,7 +2999,7 @@ std::core::List<(T, U)> zipValue<T, U>(std::core::List<T> left, std::core::List<
 /* ---- 引用形式的算法族 ----
  *
  * 上面这批（`sortValue` / `findValue` / `binarySearchValue` / `foldValue` …）都收 `std::core::List<T>`，
- * `sortValue` 还要复制一份；这里给对照：统一收 `T mut& data, int64 count`，直接在调用者的
+ * `sortValue` 还要复制一份；这里给对照：统一收 `T &mut data, int64 count`，直接在调用者的
  * 缓冲区上读写，不造列表副本、不经过 运行时 容器对象。`&raw[0]` / `raw`（运行时数组会
  * 自动退化）/ `std::memory::Span<T>.data` 都能直接喂进来。
  *
@@ -2413,12 +3012,12 @@ std::core::List<(T, U)> zipValue<T, U>(std::core::List<T> left, std::core::List<
 /** 原地排序，O(1) 额外空间：`data` 里 `count` 个元素直接排好。
  * 默认是插入排序（稳定）；构建编译器时定义 `SIMPLE_SORT` 改用希尔排序（把间距逐步
  * 缩到 1，同样就地、不额外分配，但**不稳定**）。列表排序 `sortValue` 使用独立的语言稳定归并实现，不受此开关影响。 */
-void sortReference<T>(T mut& data, int64 count) {
+fn sortReference<T>(T &mut data, int64 count) {
 @@SORT_POINTER_IMPL@@
 }
 
 /** 原地反转 `[0, count)`。 */
-void reverseReference<T>(T mut& data, int64 count) {
+fn reverseReference<T>(T &mut data, int64 count) {
     int64 left = 0;
     int64 right = count - 1;
     while (left < right) {
@@ -2431,7 +3030,7 @@ void reverseReference<T>(T mut& data, int64 count) {
 }
 
 /** 线性查找，返回下标；找不到返回 -1。 */
-int64 findReference<T>(T const& data, int64 count, T value) {
+fn findReference<T>(T &const data, int64 count, T value) -> int64 {
     int64 index = 0;
     while (index < count) {
         if (std::core::index(data, index) == value) { return index; }
@@ -2441,7 +3040,7 @@ int64 findReference<T>(T const& data, int64 count, T value) {
 }
 
 /** 在按 `>` 升序排好的区间上二分，返回下标；找不到返回 -1。 */
-int64 binarySearchReference<T>(T const& data, int64 count, T value) {
+fn binarySearchReference<T>(T &const data, int64 count, T value) -> int64 {
     int64 low = 0;
     int64 high = count - 1;
     while (low <= high) {
@@ -2453,31 +3052,31 @@ int64 binarySearchReference<T>(T const& data, int64 count, T value) {
 }
 
 /** 最小元素的地址；空区间返回 `None`。拿着它可以直接改元素。 */
-Option<T mut&> minReference<T>(T mut& data, int64 count) {
-    if (count <= 0) { return Option<T mut&>::None; }
-    T mut& best = data;
+fn minReference<T>(T &mut data, int64 count) -> Option<T &mut> {
+    if (count <= 0) { return Option<T &mut>::None; }
+    T &mut best = data;
     int64 index = 1;
     while (index < count) {
         if (*best > std::core::index(data, index)) { best = &std::core::index(data, index); }
         index = index + 1;
     }
-    return Option<T mut&>::Value(best);
+    return Option<T &mut>::Value(best);
 }
 
 /** 最大元素的地址；空区间返回 `None`。 */
-Option<T mut&> maxReference<T>(T mut& data, int64 count) {
-    if (count <= 0) { return Option<T mut&>::None; }
-    T mut& best = data;
+fn maxReference<T>(T &mut data, int64 count) -> Option<T &mut> {
+    if (count <= 0) { return Option<T &mut>::None; }
+    T &mut best = data;
     int64 index = 1;
     while (index < count) {
         if (std::core::index(data, index) > *best) { best = &std::core::index(data, index); }
         index = index + 1;
     }
-    return Option<T mut&>::Value(best);
+    return Option<T &mut>::Value(best);
 }
 
 /** 等于 `value` 的元素个数。 */
-int64 countReference<T>(T const& data, int64 count, T value) {
+fn countReference<T>(T &const data, int64 count, T value) -> int64 {
     int64 total = 0;
     int64 index = 0;
     while (index < count) {
@@ -2488,7 +3087,7 @@ int64 countReference<T>(T const& data, int64 count, T value) {
 }
 
 /** 求和；空区间直接停机（泛型里没有通用的"零值"可造）。 */
-T sumReference<T>(T mut& data, int64 count) {
+fn sumReference<T>(T &mut data, int64 count) -> T {
     std::core::assert(count > 0, "std::algorithms::sumReference 需要至少一个元素");
     T total = std::core::index(data, 0);
     int64 index = 1;
@@ -2514,12 +3113,12 @@ module std::core;
 
 module std::core;
 
-int64 __sharedCreate<T>(T value);
-T __sharedGet<T>(int64 handle);
-void __sharedSet<T>(int64 handle, T value);
-T __sharedSwap<T>(int64 handle, T value);
+fn __sharedCreate<T>(T value) -> int64 ;
+fn __sharedGet<T>(int64 handle) -> T ;
+fn __sharedSet<T>(int64 handle, T value) ;
+fn __sharedSwap<T>(int64 handle, T value) -> T ;
 
-interface Drop { void drop(); };
+trait Drop { fn drop() ; };
 
 /* Closeable：把"释放宿主句柄"从"释放结构体自身资源"里分出来。
  *
@@ -2527,7 +3126,7 @@ interface Drop { void drop(); };
  * `close()`；用户显式调用过 `close()` 的变量不会再自动调用。Drop 与 Closeable 可以同时
  * 实现：析构顺序是先 `drop()` 再 `close()`。close() 应当对"未打开的句柄"（0）安全，
  * 因为它可能在默认初始化的值上跑。 */
-interface Closeable { void close(); };
+trait Closeable { fn close() ; };
 
 /*
 /* `Text`（字符串工具族）与 `__str*` 宿主签名已迁到 std/text.lep：
@@ -2575,7 +3174,7 @@ interface Closeable { void close(); };
     {
         const Memory::String valueType = type;
         const Memory::String owner = "__Interval_" + valueType;
-        rangeBuiltin += "struct " + owner + " : Iterator<" + valueType + "> { " + valueType + " current; " + valueType + " stop; bool inclusive; bool finished; " + "Option<" + valueType + "> iterator(int64 index) { " + "if(self.finished || (!self.inclusive && self.current==self.stop)){self.finished=true;return Option<" + valueType + ">::None;} " + valueType + " value=self.current; if(self.current==self.stop){self.finished=true;} " + "else{self.current=(" + valueType + ")(self.current+1);} return Option<" + valueType + ">::Value(value); } };\n" + owner + " __interval_" + valueType + "(" + valueType + " start," + valueType + " stop,bool inclusive){" + owner + " result;result.current=start;result.stop=stop;result.inclusive=inclusive;result.finished=false;return result;}\n";
+        rangeBuiltin += "struct " + owner + " { " + valueType + " current; " + valueType + " stop; bool inclusive; bool finished; }; impl Iterator<" + valueType + "> for " + owner + " {} impl " + owner + " { " + "fn iterator(int64 index) -> Option<" + valueType + "> { " + "if(self.finished || (!self.inclusive && self.current==self.stop)){self.finished=true;return Option<" + valueType + ">::None;} " + valueType + " value=self.current; if(self.current==self.stop){self.finished=true;} " + "else{self.current=(" + valueType + ")(self.current+1);} return Option<" + valueType + ">::Value(value); } };\n" + "fn __interval_" + valueType + "(" + valueType + " start," + valueType + " stop,bool inclusive) -> " + owner + " {" + owner + " result;result.current=start;result.stop=stop;result.inclusive=inclusive;result.finished=false;return result;}\n";
     }
 
     const Memory::String sortReferenceMarker = "@@SORT_POINTER_IMPL@@";
@@ -2610,12 +3209,13 @@ interface Closeable { void close(); };
         if (!templateNames.insert(sourceName).second) session.ambiguousTemplateNames.insert(sourceName);
         const auto key = generic.module.empty() ? generic.sourceName : generic.module + "::" + generic.sourceName;
         const auto switched = operatorSwitches.find(key);
-        if (switched != operatorSwitches.end()) generic.operatorSwitches = switched->second;
+        if (switched != operatorSwitches.end()) generic.operatorSwitches = switched->second + generic.operatorSwitches;
     }
     auto &implemented = session.implemented;
     collectInterfaces(result.text, implemented);
     auto &made = session.made;
     auto &pending = session.pending;
+    if (!extractGenericMethodsImpl(result.text, error)) return false;
     if (!rewrite(result.text, generics, implemented, made, pending, error, 0u, {}, false, true)) return false;
     Memory::String generated;
     Memory::Vector<preprocess::LineOrigin> generatedOrigins;
@@ -2624,6 +3224,7 @@ interface Closeable { void close(); };
         const Expansion expansion = made[pending[index]];
         Memory::String declaration = "module " + (expansion.generic->module.empty() ? Memory::String("__root") : expansion.generic->module) + ";\n" + substitute(expansion);
         if (!rewrite(declaration, generics, implemented, made, pending, error)) return false;
+        if (!extractGenericMethodsImpl(declaration, error)) return false;
         const Memory::String module = expansion.generic->module.empty() ? Memory::String("__root") : expansion.generic->module;
         generated += "\nmodule " + module + ";\n" + declaration + "\n";
         appendInstantiationOrigins(expansion, declaration, generatedOrigins);
@@ -2661,6 +3262,7 @@ bool instantiate(const Memory::String &name, const Memory::Vector<Memory::String
         const Expansion expansion = session.made.at(session.pending[session.emitted++]);
         auto declaration = "module " + (expansion.generic->module.empty() ? Memory::String("__root") : expansion.generic->module) + ";\n" + substitute(expansion);
         if (!rewrite(declaration, session.generics, session.implemented, session.made, session.pending, error)) return false;
+        if (!extractGenericMethodsImpl(declaration, error)) return false;
         generated += "\nmodule " + (expansion.generic->module.empty() ? Memory::String("__root") : expansion.generic->module)
                      + ";\n" + declaration + "\n";
         if (origins) appendInstantiationOrigins(expansion, declaration, *origins);

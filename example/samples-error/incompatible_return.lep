@@ -1,7 +1,7 @@
-int64 wrong() {
+fn wrong() -> int64 {
     return "text";
 }
 
-void main() {
+fn main() {
     return wrong();
 }

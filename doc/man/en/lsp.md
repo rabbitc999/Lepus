@@ -16,12 +16,12 @@ The compiler exports macro-generated structs and methods from its registered dec
 
 Closures without an explicit result type infer it from their tail expression and `return` expressions. Generic closures retain type parameters and instantiate them at calls. When a closure returns another closure or a named function, hints preserve the parameters and result at every `fn` level; successive calls unwrap one level at a time. Struct members initialized with `let` closures share this inference. Integer arithmetic follows the compiler's literal range adaptation, width and unsigned rules; comparisons respect operator precedence. Ambiguous results remain unknown rather than guessing a concrete type.
 
-Explicit higher-order closures retain their outer signature. For example, `let f = int64 fn(int64) fn(int64 fn(int64) a, int64 fn(int64) b) { a };` displays as `(int64 fn(int64)) fn(int64 fn(int64), int64 fn(int64))`. Calling `f(a, b)` retains the returned function signature; another call yields `int64`. Undefined type spellings remain as written and are reported by compiler diagnostics rather than silently corrected.
+Explicit higher-order closures retain their outer signature. For example, `let f = fn (int64 fn(int64) a, int64 fn(int64) b) -> (int64 fn(int64)) { a };` displays as `(int64 fn(int64)) fn(int64 fn(int64), int64 fn(int64))`. Calling `f(a, b)` retains the returned function signature; another call yields `int64`. Undefined type spellings remain as written and are reported by compiler diagnostics rather than silently corrected.
 
 Recursive closures declare the function variable first and assign a closure referring to that binding afterwards: the declaration supplies the complete signature, the closure body resolves the name to the declared binding, and calls happen after assignment. The assignment target supplies the omitted parameter types. In the following example, `x` is `int64` both in the parameter list and the body; LSP provides hover, completion details and an inlay type hint. Calls occur after assignment:
 
 ```lepus
-void main() {
+fn main() {
     int64 fn(int64) fac;
     fac = fn(x) { if (x >= 1) { fac(x - 1) * x } else { 1 } };
     println("fac(3)={}", fac(3));

@@ -5,12 +5,12 @@
  * 地址可以复用，但借用身份不会复活；释放前建立的旧别名禁止再解引用。
  * 此处从新分配的引用读取 22；旧别名的拒绝场景见 samples-error/heap_stale_alias.lep。
  */
-void main() {
-    int64 mut& first = new int64;
+fn main() {
+    int64 &mut first = new int64;
     *first = 11;
     first.drop();
 
-    int64 mut& second = new int64;
+    int64 &mut second = new int64;
     *second = 22;
     println("{}", *second);
     second.drop();

@@ -2,5 +2,5 @@ module build_option_flags;
 $macro ENABLED() -> expr {
 $!A
 }
-String targetSystem() { return $system; }
-String targetCpu() { return $cpu; }
+fn targetSystem() -> String { return $system; }
+fn targetCpu() -> String { return $cpu; }

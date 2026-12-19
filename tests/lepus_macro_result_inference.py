@@ -23,56 +23,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--lepus', type=Path, default=compiler_path())
     compiler = parser.parse_args().lepus.resolve()
-    valid = DEFINITION + '''
-int64 calls = 0;
-int64 nextA(){calls=calls*10+1;return 3;}
-int16 nextB(){calls=calls*10+2;return (int16)4;}
-int32 returned(){return $Example((int64)5,(int16)6);}
-int32 consume(int32 value){return value;}
-interface Value { int64 get(); }
-struct Box: Value { int64 get(){return 42;} }
-$macro Wrap<T:res, U:b>(a,b) -> {
-{
-    T result=b;
-    yield result;
-}
-}
-T genericReturn<T>(int64 a,int16 b){return $Example(a,b);}
-$replace Inline<T:res, U:b>(a,b) cast<T>(a)+cast<T>(b)
-$macro Forward<T:res, U:b>(a,b) -> {
-    $Example<T,U>(a,b)
-}
-$macro Nested(a,b) -> {
-    $Example(a,b)
-}
-void main(){
-    int32 initialized=$Example(nextA(),nextB());
-    assert(initialized==7 && calls==12);
-    int32 assigned=0;assigned=$Example((int64)7,(int16)8);
-    assert(assigned==15 && returned()==11);
-    assert(consume($Example((int64)9,(int16)10))==19);
-    int32 nested=$Forward((int64)11,(int16)12);assert(nested==23);
-    int32 nestedExpected=$Nested((int64)11,(int16)12);assert(nestedExpected==23);
-    let explicitValue=$Example<int32,int16>((int64)13,(int16)14);
-    assert(explicitValue==27);
-    float64 real=$Example(1.25,2.5);assert(real==3.75);
-    float64 explicitWins=$Example<int32,float64>(1.75,2.5);assert(explicitWins==3.0);
-    int32 inlineResult=$Inline((int64)3,(int16)4);assert(inlineResult==7);
-    assert(genericReturn<int32>(3,(int16)4)==7);
-    Box box;Value owned=$Wrap(0,box);assert(owned.get()==42);
-}
-'''
+    valid = DEFINITION + '\nint64 calls = 0;\nfn nextA() -> int64 {calls=calls*10+1;return 3;}\nfn nextB() -> int16 {calls=calls*10+2;return (int16)4;}\nfn returned() -> int32 {return $Example((int64)5,(int16)6);}\nfn consume(int32 value) -> int32 {return value;}\ntrait Value { fn get() -> int64 ; }\nstruct Box { } impl Value for Box {}; impl Box { fn get() -> int64 {return 42;} }\n$macro Wrap<T:res, U:b>(a,b) -> {\n{\n    T result=b;\n    yield result;\n}\n}\nfn genericReturn<T>(int64 a,int16 b) -> T {return $Example(a,b);}\n$replace Inline<T:res, U:b>(a,b) cast<T>(a)+cast<T>(b)\n$macro Forward<T:res, U:b>(a,b) -> {\n    $Example<T,U>(a,b)\n}\n$macro Nested(a,b) -> {\n    $Example(a,b)\n}\nfn main() {\n    int32 initialized=$Example(nextA(),nextB());\n    assert(initialized==7 && calls==12);\n    int32 assigned=0;assigned=$Example((int64)7,(int16)8);\n    assert(assigned==15 && returned()==11);\n    assert(consume($Example((int64)9,(int16)10))==19);\n    int32 nested=$Forward((int64)11,(int16)12);assert(nested==23);\n    int32 nestedExpected=$Nested((int64)11,(int16)12);assert(nestedExpected==23);\n    let explicitValue=$Example<int32,int16>((int64)13,(int16)14);\n    assert(explicitValue==27);\n    float64 real=$Example(1.25,2.5);assert(real==3.75);\n    float64 explicitWins=$Example<int32,float64>(1.75,2.5);assert(explicitWins==3.0);\n    int32 inlineResult=$Inline((int64)3,(int16)4);assert(inlineResult==7);\n    assert(genericReturn<int32>(3,(int16)4)==7);\n    Box box;Value owned=$Wrap(0,box);assert(owned.get()==42);\n}\n'
     rejected = [
-        (DEFINITION + 'void main(){let value=$Example(1,2);}', '缺少静态类型约束'),
-        (DEFINITION + 'void main(){int32 value=$Example<int32>(1,2);}', '类型实参数量'),
-        ('$macro Bad<T:missing>(a) -> {\ncast<T>(a)\n}\nvoid main(){int64 x=$Bad(1);}', '推导来源不是形参'),
-        ('''interface Expected { int64 get(); }
-struct Unrelated { int64 value; }
-$macro Wrap<T:res,U:b>(a,b) -> {
-{ T result=b; yield result; }
-}
-void main(){Unrelated source;Expected result=$Wrap(0,source);}
-''', '类型未实现目标接口'),
+        (DEFINITION + 'fn main() {let value=$Example(1,2);}', '缺少静态类型约束'),
+        (DEFINITION + 'fn main() {int32 value=$Example<int32>(1,2);}', '类型实参数量'),
+        ('$macro Bad<T:missing>(a) -> {\ncast<T>(a)\n}\nfn main() {int64 x=$Bad(1);}', '推导来源不是形参'),
+        ('trait Expected { fn get() -> int64 ; }\nstruct Unrelated { int64 value; }\n$macro Wrap<T:res,U:b>(a,b) -> {\n{ T result=b; yield result; }\n}\nfn main() {Unrelated source;Expected result=$Wrap(0,source);}\n', '类型未实现目标接口'),
     ]
     with tempfile.TemporaryDirectory(prefix='macro-result-inference-') as directory:
         work = Path(directory)

@@ -1,4 +1,4 @@
-void main() {
-    uint8 const& bytes = (uint8 const&)0;
-    Option<float64> result = std::core::bytesToFloat64(bytes, 8);
+fn main() {
+    uint8 &const bytes = (uint8 &const)0;
+    let mut result : Option<float64> = std::core::bytesToFloat64(bytes, 8);
 }

@@ -4,6 +4,6 @@ $macro ADD(x, y) -> {
 ((x) + (y))
 }
 
-void main() {
+fn main() {
     let total = ADD(1);
 }

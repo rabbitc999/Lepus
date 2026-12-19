@@ -21,14 +21,14 @@ def main():
                               capture_output=True, encoding="utf-8", errors="replace", timeout=60)
 
     cases = {
-        "zero_args": 'int64 f(int64 number=1){return 1;}int64 f(String text="x"){return 2;}void main(){let __boom = f();}',
-        "same_prefix": 'int64 f(int64 x,int64 number=1){return 1;}int64 f(int64 x,String text="x"){return 2;}void main(){let __boom = f(1);}',
-        "exact_arity": 'int64 f(int64 x){return 1;}int64 f(int64 x,int64 number=1){return 2;}void main(){let __boom = f(1);}',
-        "instance": 'struct S{int64 f(int64 number=1){return 1;}int64 f(String text="x"){return 2;}};void main(){S s;let __boom = s.f();}',
-        "static": 'struct S{static int64 f(int64 number=1){return 1;}static int64 f(String text="x"){return 2;}};void main(){let __boom = S::f();}',
-        "constructor": 'struct S{S(int64 number=1){}S(String text="x"){}};void main(){S s=new S();}',
-        "variadic": 'int64 f(int64 number=1,int64... rest){return 1;}int64 f(String text="x"){return 2;}void main(){let __boom = f();}',
-        "named_constructor": 'struct S{static S create(int64 number=1){}static S create(String text="x"){}};void main(){S s=S::create();}',
+        "zero_args": 'fn f(int64 number=1) -> int64 {return 1;}fn f(String text="x") -> int64 {return 2;}fn main() {let __boom = f();}',
+        "same_prefix": 'fn f(int64 x,int64 number=1) -> int64 {return 1;}fn f(int64 x,String text="x") -> int64 {return 2;}fn main() {let __boom = f(1);}',
+        "exact_arity": 'fn f(int64 x) -> int64 {return 1;}fn f(int64 x,int64 number=1) -> int64 {return 2;}fn main() {let __boom = f(1);}',
+        "instance": 'struct S{ }; impl S {fn f(int64 number=1) -> int64 {return 1;}fn f(String text="x") -> int64 {return 2;}};fn main() {S s;let __boom = s.f();}',
+        "static": 'struct S{ }; impl S {static fn f(int64 number=1) -> int64 {return 1;}static fn f(String text="x") -> int64 {return 2;}};fn main() {let __boom = S::f();}',
+        "constructor": 'struct S{ }; impl S {fn S(int64 number=1) {}fn S(String text="x") {}};fn main() {S s=new S();}',
+        "variadic": 'fn f(int64 number=1,int64... rest) -> int64 {return 1;}fn f(String text="x") -> int64 {return 2;}fn main() {let __boom = f();}',
+        "named_constructor": 'struct S{ }; impl S {static fn create(int64 number=1) -> S {}static fn create(String text="x") -> S {}};fn main() {S s=S::create();}',
     }
     with tempfile.TemporaryDirectory(prefix="lepus-default-ambiguity-") as directory:
         work = Path(directory)
@@ -53,11 +53,11 @@ def main():
             if name == "variadic":
                 assert "... rest" in message, message
         ordinary = work / "ordinary.lep"
-        ordinary.write_text('int64 f(float64 x,int64 y){return 1;}int64 f(int64 x,float64 y){return 2;}void main(){let __boom = f(1,2);}', encoding="utf-8")
+        ordinary.write_text('fn f(float64 x,int64 y) -> int64 {return 1;}fn f(int64 x,float64 y) -> int64 {return 2;}fn main() {let __boom = f(1,2);}', encoding="utf-8")
         result = run(compiler, "check", ordinary, "json")
         assert result.returncode != 0 and "多个重载同样匹配" in result.stdout and "默认参数歧义" not in result.stdout, result
         valid = work / "valid.lep"
-        valid.write_text('int64 f(int64 x,int64 number=1){return 1;}int64 f(int64 x,String text="x"){return 2;}int64 pick(int64 x,int64 n=1){return 3;}int64 pick(float64 x,int64 n=1){return 4;}void main(){assert(f(1,2)==1 && f(1,"x")==2 && pick(1)==3 && pick(1.0)==4);}', encoding="utf-8")
+        valid.write_text('fn f(int64 x,int64 number=1) -> int64 {return 1;}fn f(int64 x,String text="x") -> int64 {return 2;}fn pick(int64 x,int64 n=1) -> int64 {return 3;}fn pick(float64 x,int64 n=1) -> int64 {return 4;}fn main() {assert(f(1,2)==1 && f(1,"x")==2 && pick(1)==3 && pick(1.0)==4);}', encoding="utf-8")
         result = run(compiler, "run", valid, "out", work / "valid")
         assert (result.returncode, result.stdout, result.stderr) == (0, "", ""), result
     print("默认参数歧义诊断回归通过（8 类歧义、普通歧义兼容、显式消歧与匹配优先级）")

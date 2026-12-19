@@ -6,9 +6,9 @@
  * 位模式看待（`int8 x = 0xFF;` 照旧放行）。
  */
 
-int32 twice(int32 value) { return value * 2; }
+fn twice(int32 value) -> int32 { return value * 2; }
 
-void main() {
+fn main() {
     int32 a = 1;
     println("a = {}", a);
 
@@ -21,7 +21,7 @@ void main() {
     int32 sum = 1 + 2;               /* 两边都是字面量：按 int32 槽位定型 */
     println("sum = {}", sum);
 
-    let scaled = twice(b) + 3;      /* 相邻操作数是 int32，结果也是 int32 */
+    let mut scaled = twice(b) + 3;      /* 相邻操作数是 int32，结果也是 int32 */
     int32 keep = scaled;
     println("scaled = {}", keep);
 

@@ -1,4 +1,4 @@
-void main() {
-    std::core::List<int64> values;
+fn main() {
+    let mut values : std::core::List<int64>;
     values.push("wrong");
 }

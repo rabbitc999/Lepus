@@ -30,22 +30,22 @@ def main():
         rejected = 0
         for name, subject, lo, hi in (('float', '1.0', '0.0', '2.0'), ('string', '"m"', '"a"', '"z"')):
             source = work / (name + '-interval.lep')
-            source.write_text('void main(){match(' + subject + '){(' + lo + ',' + hi + ')=>{let __boom = 1;} _=>{return;}}}\n', encoding='utf-8')
+            source.write_text('fn main() {match(' + subject + '){(' + lo + ',' + hi + ')=>{let __boom = 1;} _=>{return;}}}\n', encoding='utf-8')
             result = run(compiler, '--check', source)
             assert result.returncode != 0 and result.stderr, result
             assert 'match 区间模式只支持整数或 char' in result.stderr, result
             rejected += 1
         source = work / 'tuple3.lep'
-        source.write_text('void main(){match(1){(0,1,2)=>{let __boom = 1;} _=>{return;}}}\n', encoding='utf-8')
+        source.write_text('fn main() {match(1){(0,1,2)=>{let __boom = 1;} _=>{return;}}}\n', encoding='utf-8')
         result = run(compiler, '--check', source)
         assert result.returncode != 0 and result.stderr, result
         rejected += 1
         source = work / 'intervals.lep'
-        source.write_text('void main(){int64 hits=0;match(1){(0,2)=>{hits+=1;} _=>{}}match(2){(0,=2)=>{hits+=2;} _=>{}}match(0){(=0,2)=>{hits+=4;} _=>{}}match(2){(=0,=2)=>{hits+=8;} _=>{}}assert(hits==15);println("interval patterns OK");}\n', encoding='utf-8')
+        source.write_text('fn main() {int64 hits=0;match(1){(0,2)=>{hits+=1;} _=>{}}match(2){(0,=2)=>{hits+=2;} _=>{}}match(0){(=0,2)=>{hits+=4;} _=>{}}match(2){(=0,=2)=>{hits+=8;} _=>{}}assert(hits==15);println("interval patterns OK");}\n', encoding='utf-8')
         result = run(compiler, 'run', source, 'out', work / 'intervals')
         assert result.returncode == 0 and result.stdout == 'interval patterns OK\n' and (not result.stderr), result
         source = work / 'boundaries.lep'
-        source.write_text('void main(){\n        let pair=(1,2);assert(pair[0]==1 && pair[1]==2);\n        match(0){(=0,=0)=>{} _=>{assert(false);}}\n        match(0){(=0,0)=>{assert(false);} _=>{}}\n        match(1.0){_ if 0.0 <= 1.0 && 1.0 < 1.0 =>{assert(false);} _=>{}}\n        match(1.0){1.0=>{} _=>{assert(false);}}\n        match(""){""=>{} _=>{assert(false);}}\n        match(""){_ if false=>{assert(false);} _=>{}}\n        return;\n    }\n', encoding='utf-8')
+        source.write_text('fn main() {\n        let pair=(1,2);assert(pair[0]==1 && pair[1]==2);\n        match(0){(=0,=0)=>{} _=>{assert(false);}}\n        match(0){(=0,0)=>{assert(false);} _=>{}}\n        match(1.0){_ if 0.0 <= 1.0 && 1.0 < 1.0 =>{assert(false);} _=>{}}\n        match(1.0){1.0=>{} _=>{assert(false);}}\n        match(""){""=>{} _=>{assert(false);}}\n        match(""){_ if false=>{assert(false);} _=>{}}\n        return;\n    }\n', encoding='utf-8')
         result = run(compiler, 'run', source, 'out', work / 'boundaries')
         assert result.returncode == 0 and (not result.stderr), result
         print(f'match pattern samples and {rejected} rejection cases passed', flush=True)

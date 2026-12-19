@@ -30,10 +30,10 @@ def generate():
     groups = {
         '2.': 'int8 int16 int32 int64 uint8 uint16 uint32 uint64 float32 float64 bool char void true false',
         '3.': 'let const static type', '4.': 'return new move export @Export', '5.': 'cast',
-        '5.': 'cast OperatorDerive OperatorRight @OperatorDerive @OperatorRight', '6.': 'struct', '7.': 'enum match _', '8.': 'interface',
+        '5.': 'cast OperatorDerive OperatorRight @OperatorDerive @OperatorRight', '6.': 'struct', '7.': 'enum match _', '8.': 'trait interface',
         '10.': 'if elif else while do for loop continue in',
-        '12.': 'module import inline', '13.': 'mut',
-        '15.': '@annotation', '16.': '@Native opcode @MoveOnly unsafe null __rawSize __rawAlign', 'fn 捕获': 'fn copy move',
+        '12.': 'module import inline', '13.': 'mut cell arc weak atom rwlock',
+        '16.': '@Native opcode @MoveOnly unsafe null __rawSize __rawAlign', 'fn 捕获': 'fn copy move',
         '返回控制表达式': 'return', '具名函数声明': 'fn mut copy move', '生命周期契约': '@Borrow @StaticSource',
         '运算符推导开关': '@OperatorDerive @OperatorRight', '按值形参的传参约定': '@MoveOnly @CopyOnly',
         'for-in 整数': 'for let in', '带值退出': 'break yield',
@@ -57,6 +57,9 @@ def generate():
             selected = [(ROOT / source).read_text(encoding='utf-8')]
         if word == 'impl':
             source = 'doc/book/25-与C互操作.md'
+            selected = [(ROOT / source).read_text(encoding='utf-8')]
+        if word == '@annotation':
+            source = 'doc/book/23-注解与反射.md'
             selected = [(ROOT / source).read_text(encoding='utf-8')]
         assert selected, f'关键字缺少明确的文档映射：{word}'
         if word in ('return', 'fn', 'copy', 'move', 'mut'):

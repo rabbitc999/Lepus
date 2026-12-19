@@ -14,11 +14,11 @@ $macro CALL(prefix, value) -> {
 }
 
 /* `$concat` 拼出的是普通标识符，能和真正的函数同名（宏调用必须带 `$`）。 */
-int64 double_of(int64 x) { return x * 2; }
+fn double_of(int64 x) -> int64 { return x * 2; }
 
-int64 triple_of(int64 x) { return x * 3; }
+fn triple_of(int64 x) -> int64 { return x * 3; }
 
-void main() {
+fn main() {
     $DECLARE(localCount, 11);
     $DECLARE(partTwo, 7);
     $DECLARE(tripleTwo, 6);

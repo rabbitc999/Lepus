@@ -1,14 +1,13 @@
-import std::iter;
 // 被取引用的标量、字符串、函数值及定长数组均使用当前递归调用自己的存储。
-String fn() callback(String mut& text) { return fn() { text }; }
-int64 recurseStorage(int64 depth) {
-    int64 marker = depth;
-    int64 mut& alias = &marker;
-    String text = format("level {}", depth);
-    String const& borrowed = &text;
-    String constant="constant";
+fn callback(String &mut text) -> String fn() { return fn() { text }; }
+fn recurseStorage(int64 depth) -> int64 {
+    let mut marker = depth;
+    int64 &mut alias = &marker;
+    let mut text = format("level {}", depth);
+    String &const borrowed = &text;
+    let mut constant="constant";
     String fn() function = callback(&text);
-    (String fn()) const& functionRef = &function;
+    (String fn()) &const functionRef = &function;
     String fn() functions[2];
     functions[0] = callback(&text);
     functions[1] = callback(&constant);
@@ -28,19 +27,19 @@ int64 recurseStorage(int64 depth) {
     assert(marker == depth + 10);
     return total;
 }
-List<int64> madeValues(int64 depth) {
+fn madeValues(int64 depth) -> List<int64> {
     List<int64> values;
     values.push(depth);
     return values;
 }
-int64 recurseTemporary(int64 depth) {
-    let cursor = madeValues(depth).iter();
+fn recurseTemporary(int64 depth) -> int64 {
+    let mut cursor = madeValues(depth).iter();
     if (depth > 0) { recurseTemporary(depth - 1); }
     int64 value = cursor.next().unwrap();
     assert(value == depth);
     return value;
 }
-void main() {
+fn main() {
     assert(recurseStorage(6) == 21);
     assert(recurseTemporary(6) == 6);
     println("recursive reference storage OK");

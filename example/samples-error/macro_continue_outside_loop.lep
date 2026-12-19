@@ -4,6 +4,6 @@ $if (false) {
 }
 }
 
-void main() {
+fn main() {
     $misplaced();
 }

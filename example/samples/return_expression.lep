@@ -2,70 +2,70 @@ int64 insideHandle = 0;
 String outside = "outside";
 int64 drops = 0;
 int64 closes = 0;
-struct ReturnOwner : Drop, Closeable {
-    String text;
-    void close() { assert(self.text == "owner"); closes++; }
-    void drop() { assert(self.text == "owner"); drops++; }
+struct ReturnOwner {
+    String text; } impl Drop for ReturnOwner {} impl Closeable for ReturnOwner {}; impl ReturnOwner {
+    fn close() { assert(self.text == "owner"); closes++; }
+    fn drop() { assert(self.text == "owner"); drops++; }
 };
-String internalValue() {
+fn internalValue() -> String {
     return {
         String local = "inside";
         unsafe { memcpy(&insideHandle, &local, 8); }
         yield (local);
     };
 }
-String externalValue() { return { yield (outside); }; }
-String constValue() { return { const String local = "constant"; yield (local); }; }
-ReturnOwner ownedValue() {
+fn externalValue() -> String { return { yield (outside); }; }
+fn constValue() -> String { return { const String local = "constant"; yield (local); }; }
+fn ownedValue() -> ReturnOwner {
     return {
         ReturnOwner local; local.text = "owner";
         yield (local);
     };
 }
-int32 conditional(bool yes) { return if (yes) { 11 } else { 12 }; }
-int64 matched(int64 number) {
+fn conditional(bool yes) -> int32 { return if (yes) { 11 } else { 12 }; }
+fn matched(int64 number) -> int64 {
     return match (number) { 1 => { yield (21); } _ => { yield (22); } };
 }
-int64 looped() { return loop { yield (31); }; }
-int64 callback() { return { let work = int64 fn() { return 41; }; yield (work()); }; }
-String cleanup() { return { String local = "cleanup"; defer { closes++; } yield (local); }; }
+fn looped() -> int64 { return loop { yield (31); }; }
+fn callback() -> int64 { return { let work = fn () -> int64 { return 41; }; yield (work()); }; }
+fn cleanup() -> String { return { String local = "cleanup"; defer { closes++; } yield (local); }; }
 struct ReturnPayload { String text; }
-T genericBlock<T>(T value) { return { T local = value; yield (local); }; }
-T genericLoop<T>(T value) { return loop { T local = value; yield (local); }; }
-T genericIf<T>(bool yes, T left, T right) {
+fn genericBlock<T>(T value) -> T { return { T local = value; yield (local); }; }
+fn genericLoop<T>(T value) -> T { return loop { T local = value; yield (local); }; }
+fn genericIf<T>(bool yes, T left, T right) -> T {
     return if (yes) { T local = left; yield (local); } else { yield (right); };
 }
-T genericMatch<T>(int64 index, T value) {
+fn genericMatch<T>(int64 index, T value) -> T {
     return match (index) { 0 => { T local = value; yield (local); } _ => { yield (value); } };
 }
-String[] internalArray() {
+fn internalArray() -> String[] {
     return { String values[] = new[2]; values[0] = "first"; values[1] = "second"; yield (values); };
 }
-String[] returnedExternalArray() {
+fn returnedExternalArray() -> String[] {
     String original[] = new[1]; original[0] = "copied";
     return { yield (original); };
 }
-int64[] conditionalArray(bool yes) {
+fn conditionalArray(bool yes) -> int64[] {
     return if (yes) { int64 values[] = new[1]; values[0] = 3; yield (values); }
     else { int64 values[] = new[1]; values[0] = 4; yield (values); };
 }
-String[] matchedArray() {
+fn matchedArray() -> String[] {
     return match (0) { 0 => { String values[] = new[1]; values[0] = "matched"; yield (values); }
         _ => { String values[] = new[0]; yield (values); } };
 }
-T[] genericArray<T>(T value) { return { T values[] = new[1]; values[0] = value; yield (values); }; }
-String[] externalArray() {
+fn genericArray<T>(T value) -> T[] { return { T values[] = new[1]; values[0] = value; yield (values); }; }
+fn externalArray() -> String[] {
     String original[] = new[2]; original[0] = "left"; original[1] = "right";
-    let copied = { yield (original); };
+    let mut copied = { yield (original); };
     copied[0] = "changed";
     assert(original[0] == "left" && original[1] == "right");
     return copied;
 }
-ReturnOwner[] ownedArray() {
+fn ownedArray() -> ReturnOwner[] {
     return { ReturnOwner values[] = new[1]; values[0].text = "owner"; yield (values); };
 }
-int64[] emptyArray() { return loop { int64 values[] = new[0]; yield (values); }; }
-void main() {
+fn emptyArray() -> int64[] { return loop { int64 values[] = new[0]; yield (values); }; }
+fn main() {
     String value = internalValue(); int64 received = 0;
     unsafe { memcpy(&received, &value, 8); } assert(received == insideHandle);
     String copied = externalValue(); int64 original = 0;

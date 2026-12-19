@@ -45,20 +45,20 @@ def main():
             run(['gcc', '-c', '-O2', *(['-fPIC'] if os.name != 'nt' else []), source, '-o', output], work)
             return output
 
-        first = obj('first', 'int tail(void);int first(void){return tail()+2;}')
-        tail = obj('tail', 'int tail(void){return 40;}')
-        second = obj('second', 'int first(void);int second(void){return first();}')
+        first = obj('first', 'fn tail(void) -> int ;fn first(void) -> int {return tail()+2;}')
+        tail = obj('tail', 'fn tail(void) -> int {return 40;}')
+        second = obj('second', 'fn first(void) -> int ;fn second(void) -> int {return first();}')
         # A→B→A，第二个 A 成员需要在 B 被提取之后再次扫描。
-        first = obj('first', 'int second(void);int first(void){return second()+2;}')
-        second = obj('second', 'int tail(void);int second(void){return tail();}')
-        unused = obj('unused', 'int missing_never_called(void);int unused(void){return missing_never_called();}')
+        first = obj('first', 'fn second(void) -> int ;fn first(void) -> int {return second()+2;}')
+        second = obj('second', 'fn tail(void) -> int ;fn second(void) -> int {return tail();}')
+        unused = obj('unused', 'fn missing_never_called(void) -> int ;fn unused(void) -> int {return missing_never_called();}')
         liba, libb = work/'libalpha.a', work/'libbeta.a'
         run([compiler, 'ar', first, tail, unused, '--out', liba, *ar_backend], work)
         snapshot = liba.read_bytes()
         run([compiler, 'ar', first, tail, unused, '--out', liba, *ar_backend], work)
         assert liba.read_bytes() == snapshot and snapshot.startswith(b'!<arch>\n')
         run([compiler, 'ar', second, '--out', libb, *ar_backend], work)
-        main_object = obj('main', 'int first(void);int main(void){return first()==42?0:19;}')
+        main_object = obj('main', 'fn first(void) -> int ;fn main(void) -> int {return first()==42?0:19;}')
         product = work/('program & 中文.exe' if os.name == 'nt' else 'program & 中文')
         run([compiler, 'link', main_object, liba, libb, '--out', product, *backend], work)
         run([product], work)
@@ -116,7 +116,7 @@ def main():
              '--out', product, *backend], work)
         run([product], work)
         consumer = work/'consumer.lep'
-        consumer.write_text('@Native("C","@link","first") int32 first();\nvoid main(){println("linked {}",first());}\n', encoding='utf-8')
+        consumer.write_text('@Native("C","@link","first") fn first() -> int32 ;\nfn main() {println("linked {}",first());}\n', encoding='utf-8')
         run([compiler, 'build', consumer, '--emit-obj', '--out', work/'consumer', *backend], work)
         language_object = work/'consumer.o'
         language_output = work/('language.exe' if os.name == 'nt' else 'language')
@@ -124,7 +124,7 @@ def main():
         assert run([language_output], work).stdout == 'linked 42\n'
         # 缺失、重复、截断、薄归档、目标错误均不能覆盖已有成功产物。
         preserved = product.read_bytes()
-        duplicate = obj('duplicate', 'int first(void){return 0;}')
+        duplicate = obj('duplicate', 'fn first(void) -> int {return 0;}')
         bad = work/'bad.o'; bad.write_bytes(b'\x64\x86\x01')
         thin = work/'thin.a'; thin.write_bytes(b'!<thin>\n')
         for inputs in [[main_object], [main_object, first, duplicate], [bad], [thin], [work/'absent.o']]:
@@ -147,7 +147,7 @@ def main():
             coff = work/'library.lib'
             run([compiler, 'ar', tail, '--out', coff, *ar_backend], work)
             assert coff.read_bytes().startswith(b'!<arch>\n')
-        exported = obj('exported', 'int visible(void){return 73;}int hidden(void){return 17;}')
+        exported = obj('exported', 'fn visible(void) -> int {return 73;}fn hidden(void) -> int {return 17;}')
         shared = work/('exports.dll' if os.name == 'nt' else 'exports.so')
         run([compiler, 'link', exported, '--shared', '--export', 'visible', '--out', shared, *backend], work)
         library = ctypes.CDLL(str(shared))
@@ -166,10 +166,10 @@ def main():
         host = work/'shared-host.c'
         host.write_text('''/** @brief 由独立链接的共享库提供整数结果。
  * @return 已实现的测试结果 73。 */
-int visible(void);
+fn visible(void) -> int ;
 /** @brief 从独立链接的实际库文件建立导入并核对导出函数。
  * @return 结果一致时为零，否则失败。 */
-int main(void){return visible()==73?0:1;}
+fn main(void) -> int {return visible()==73?0:1;}
 ''', encoding='utf-8')
         host_product = work/('shared-host.exe' if os.name == 'nt' else 'shared-host')
         run(['gcc', host, shared, *([] if os.name == 'nt' else ['-Wl,-rpath,'+str(work)]), '-o', host_product], work)

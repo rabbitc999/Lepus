@@ -1,1 +1,1 @@
-void main() { std::core::Map<String,int64> value; std::core::Map<String,int64> const& ref = &value; ref.put("x",1); }
+fn main() { let mut value : std::core::Map<String,int64>; std::core::Map<String,int64> &const ref = &value; ref.put("x",1); }

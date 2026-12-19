@@ -4,12 +4,12 @@ struct Point {
     int64 x;
 };
 
-int64 size(int64 value) {
+fn size(int64 value) -> int64 {
     return value;
 }
 
-void main() {
-    Point p;
+fn main() {
+    let mut p : Point;
     p.x = 1;
     std::core::println("{}", size(p));
 }

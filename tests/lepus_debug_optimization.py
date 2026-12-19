@@ -16,7 +16,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix='debug-optimization-') as temporary:
         work = Path(temporary)
         source = work / 'main.lep'
-        source.write_text('void main(){\n int64 value=7;\n println("{}",value);\n}\n', encoding='utf-8')
+        source.write_text('fn main() {\n int64 value=7;\n println("{}",value);\n}\n', encoding='utf-8')
         cases = [(['--debug'], False), (['--debug-optimized'], True),
                  (['--debug-optimized', '--debug'], False), (['--debug', '--debug-optimized'], True),
                  (['--debug-optimized', '--no-debug'], None), (['--no-debug', '--debug-optimized'], True)]

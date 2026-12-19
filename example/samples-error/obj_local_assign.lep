@@ -1,7 +1,7 @@
 struct Pair { int64 x; int64 y; };
 
-void main() {
-    Pair local;
-    std::core::Any box;
+fn main() {
+    let mut local : Pair;
+    let mut box : std::core::Any;
     box = local;
 }

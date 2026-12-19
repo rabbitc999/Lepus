@@ -31,8 +31,7 @@ lepus run example/desktop-gui/audio.lep
 
 ```lepus
 import std::audio;
-import std::thread;
-void main(List<String> args) {
+fn main(List<String> args) {
     if (args.len() != 1) { println("pass one audio file path"); return; }
     if (!open()) { println("audio device unavailable"); return; }
     int64 sound = load(args[0]);
@@ -53,13 +52,13 @@ void main(List<String> args) {
 
 | 名称 | 声明 |
 | --- | --- |
-| [open](#api-0) | `bool open()` |
-| [load](#api-1) | `int64 load(String path)` |
-| [play](#api-2) | `bool play(int64 id)` |
-| [stop](#api-3) | `bool stop(int64 id)` |
-| [isPlaying](#api-4) | `bool isPlaying(int64 id)` |
-| [unload](#api-5) | `bool unload(int64 id)` |
-| [close](#api-6) | `void close()` |
+| [open](#api-0) | `fn open() -> bool` |
+| [load](#api-1) | `fn load(String path) -> int64` |
+| [play](#api-2) | `fn play(int64 id) -> bool` |
+| [stop](#api-3) | `fn stop(int64 id) -> bool` |
+| [isPlaying](#api-4) | `fn isPlaying(int64 id) -> bool` |
+| [unload](#api-5) | `fn unload(int64 id) -> bool` |
+| [close](#api-6) | `fn close()` |
 
 <a id="api-0"></a>
 
@@ -68,7 +67,7 @@ void main(List<String> args) {
 **声明**
 
 ```lepus
-bool open();
+fn open() -> bool;
 ```
 
 **行为**
@@ -104,7 +103,7 @@ open();
 **声明**
 
 ```lepus
-int64 load(String path);
+fn load(String path) -> int64;
 ```
 
 **行为**
@@ -142,7 +141,7 @@ load(path);
 **声明**
 
 ```lepus
-bool play(int64 id);
+fn play(int64 id) -> bool;
 ```
 
 **行为**
@@ -180,7 +179,7 @@ play(id);
 **声明**
 
 ```lepus
-bool stop(int64 id);
+fn stop(int64 id) -> bool;
 ```
 
 **行为**
@@ -218,7 +217,7 @@ stop(id);
 **声明**
 
 ```lepus
-bool isPlaying(int64 id);
+fn isPlaying(int64 id) -> bool;
 ```
 
 **行为**
@@ -256,7 +255,7 @@ isPlaying(id);
 **声明**
 
 ```lepus
-bool unload(int64 id);
+fn unload(int64 id) -> bool;
 ```
 
 **行为**
@@ -294,7 +293,7 @@ unload(id);
 **声明**
 
 ```lepus
-void close();
+fn close();
 ```
 
 **行为**

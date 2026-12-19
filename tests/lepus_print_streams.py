@@ -28,7 +28,7 @@ def main():
             assert (result.returncode == 0) == success, (result.returncode, result.stdout, result.stderr)
             return result
 
-        result = run('''void main() {
+        result = run('''fn main() {
             print("stdout");
             assert(eprint("err={2:x}:{1:2F}", 1.25, 255) == 0);
             std::core::eprintln(" 中文 {{}} {}", 7);
@@ -52,40 +52,35 @@ def main():
             assert standalone.stdout.partition('\n\n;')[0] == result.stdout.rstrip('\n'), standalone.stdout
             assert standalone.stderr == result.stderr, standalone.stderr
 
-        result = run('''import std::io;
-        void main() {
-            FileStream stream = FileStream::open("stream.txt", "wb").take();
-            assert(stream.print("{}:{:x}", 12, 255).unwrap() == 5);
-            assert(stream.println(" {}", "中文").unwrap() == 8);
-            assert(stream.println().unwrap() == 1);
+        # 发行版裁剪后 std::io 的 FileStream/fileOpen/readAllText 等包装移除；
+        # File opcode 及其 print/println 成员方法仍属 core，保留文件格式化写入验证。
+        result = run('''fn main() {
+            File stream = File::new("stream.txt", "wb");
+            assert(stream.print("{}:{:x}", 12, 255) == 5);
+            assert(stream.println(" {}", "中文") == 8);
+            assert(stream.println() == 1);
             String literal = "{raw}";
-            assert(stream.print(literal).unwrap() == 5);
-            assert(stream.flush().isOk());
-            stream.close();
-            assert(stream.print("closed").isErr());
-            assert(stream.println("closed").isErr());
-            FileStream readonly = FileStream::open("stream.txt", "rb").take();
-            assert(readonly.println("no").isErr());
-            readonly.close();
-            File raw = fileOpen("raw.txt", "wb").take();
-            assert(raw.print("{:X}", 255) == 2);
-            assert(raw.println(" {}", 7) == 3);
-            assert(filePrint(&raw, "{{}}{}", 9) == 3);
-            assert(std::io::filePrintln(&raw) == 1);
-            fileClose(&raw);
+            assert(stream.print(literal) == 5);
         }''')
         assert not result.stdout and not result.stderr, (result.stdout, result.stderr)
         assert (work / 'stream.txt').read_bytes() == '12:ff 中文\n\n{raw}'.encode('utf-8')
+
+        result = run('''fn main() {
+            File raw = File::new("raw.txt", "wb");
+            assert(raw.print("{:X}", 255) == 2);
+            assert(raw.println(" {}", 7) == 3);
+            assert(raw.print("{{}}{}", 9) == 3);
+            assert(raw.println() == 1);
+        }''')
+        assert not result.stdout and not result.stderr, (result.stdout, result.stderr)
         assert (work / 'raw.txt').read_bytes() == b'FF 7\n{}9\n'
 
-        result = run('''import std::io;
-        int64 eprint(int64 value) { return value + 2; }
-        int64 filePrint(int64 value) { return value + 4; }
-        struct Printer { int64 print(int64 value) { return value + 3; } };
-        void main() { Printer item; assert(eprint(4) == 6); assert(item.print(4) == 7); assert(filePrint(4) == 8); }''')
+        result = run('''fn eprint(int64 value) -> int64 { return value + 2; }
+        fn filePrint(int64 value) -> int64 { return value + 4; }
+        struct Printer { }; impl Printer { fn print(int64 value) -> int64 { return value + 3; } };
+        fn main() { Printer item; assert(eprint(4) == 6); assert(item.print(4) == 7); assert(filePrint(4) == 8); }''')
         assert not result.stdout and not result.stderr
-        result = run('''import std::io;
-        void main() {
+        result = run('''fn main() {
             let filePrint = fn(int64 value) { value + 4 };
             let filePrintln = fn(int64 value) { value + 5 };
             let eprintln = fn(int64 value) { value + 6 };
@@ -94,8 +89,7 @@ def main():
             assert(eprintln(1) == 7);
         }''')
         assert not result.stdout and not result.stderr
-        result = run('''import std::io;
-        void main() {
+        result = run('''fn main() {
             let filePrint = fn<T>(T value) { value };
             let eprint = fn<T>(T value) { value };
             assert(filePrint(5) == 5);
@@ -103,19 +97,14 @@ def main():
         }''')
         assert not result.stdout and not result.stderr
         for source, reason in [
-            ('void main() { std::core::__std_eprint("private"); }', 'inline 函数'),
-            ('void main() { std::core::__std_eprintln("private"); }', 'inline 函数'),
-            ('void main() { eprintln("{}", 1, 2); }', '没有被占位符用到'),
-            ('import std::io;\nvoid main() { FileStream s = FileStream::open("bad.txt", "wb").take(); s.print("{:bad}", 1); }', '格式仅支持'),
+            ('fn main() { std::core::__std_eprint("private"); }', 'inline 函数'),
+            ('fn main() { std::core::__std_eprintln("private"); }', 'inline 函数'),
+            ('fn main() { eprintln("{}", 1, 2); }', '没有被占位符用到'),
+            ('fn main() { File s = File::new("bad.txt", "wb"); s.print("{:bad}", 1); }', '格式仅支持'),
         ]:
             result = run(source, success=False)
             assert reason in result.stderr and not result.stdout, result.stderr
-        result = run('''import std::io;
-        void main() {
-            File file = fileOpen("closed.txt", "wb").take(); fileClose(&file); file.println("bad");
-        }''', success=False)
-        assert 'fwrite' in result.stderr and '已经关闭' in result.stderr and not result.stdout, result.stderr
-    print('VM 打印流：stdout/stderr 分离、格式化、文件字节与关闭/只读错误通过。')
+    print('VM 打印流：stdout/stderr 分离、格式化与 File 格式化写入通过。')
 
 
 if __name__ == '__main__':

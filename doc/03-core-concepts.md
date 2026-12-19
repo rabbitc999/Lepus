@@ -11,12 +11,12 @@ Lepus 以值语义、非空引用和确定性清理组织资源，并由独立�
 
 ```lepus
 struct Point { int64 x; int64 y; };
-void shift(Point p) { p.x = p.x + 10; }
-void main() {
-    Point a;
+fn shift(Point p) { p.x = p.x + 10; }
+fn main() {
+    let mut a : Point;
     a.x = 1;
     a.y = 2;
-    Point b = a;
+    let mut b : Point = a;
     b.x = 99;
     shift(a);
     println("a=({}, {}) b=({}, {})", a.x, a.y, b.x, b.y);
@@ -40,20 +40,20 @@ a=(1, 2) b=(99, 2)
 ## 2. 非空引用与可选引用
 
 ```lepus
-T mut&     // 可变引用
-T const&   // 只读引用
-T &        // 与 T const& 等价
+T &mut     // 可变引用
+T &const   // 只读引用
+T &        // 与 T &const 等价
 ```
 
 引用必须绑定有效来源，语言没有可解引用的 null 引用。需要“可能没有引用”时，使用
-`Option<T const&>` 或 `Option<T mut&>`：Value 包含有效引用，None 不包含引用。
+`Option<T &const>` 或 `Option<T &mut>`：Value 包含有效引用，None 不包含引用。
 这是容器的空态，不改变引用本身的非空约束。
 
 ```lepus
-int64 value = 7;
-int64 mut& alias = &value;
+let mut value : int64 = 7;
+let mut alias : int64 &mut = &value;
 alias = 9;
-Option<int64 const&> optional = Option<int64 const&>::Value(&value);
+Option<int64 &const> optional = Option<int64 &const>::Value(&value);
 ```
 
 引用的只读权限与来源寿命都要满足要求。引用不能返回局部变量、按值形参或短寿命临时值的地址，
@@ -81,13 +81,15 @@ Lepus 允许多个别名共享同一对象；通过一个可变引用修改，�
 `move x`，要共用传引用。`defer`、`scope(exit)` 可登记作用域退出动作。
 
 ```lepus
-struct Resource : Drop {
+struct Resource {
     String name;
-    void drop() { println("drop {}", self.name); }
-};
-void main() {
+}
+impl Drop for Resource {
+    fn drop() { println("drop {}", self.name); }
+}
+fn main() {
     {
-        Resource r;
+        let mut r : Resource;
         r.name = "conn";
         println("using");
     }
@@ -101,7 +103,7 @@ drop conn
 after block
 ```
 
-`T mut& p = new T;` 创建手动分配的存储，须按规则 `p.drop();`，不能把离开引用作用域当作自动释放
+`let mut p : T &mut = new T;` 创建手动分配的存储，须按规则 `p.drop();`，不能把离开引用作用域当作自动释放
 目标存储的承诺。文件、进程、数据库与其他宿主句柄按各自 Drop/Closeable 契约管理。
 非幂等 drop、分配身份与自动清理的边界见[验证说明](11-algorithm-validation.md)。
 
@@ -112,8 +114,8 @@ after block
 | 需求 | 方式 |
 | --- | --- |
 | 获得独立拥有值 | 普通赋值或按值传参，遵循实际类型的复制契约 |
-| 只读访问并减少复制 | `T const&` 或 `T &`，来源须保持有效 |
-| 修改来源 | `T mut&`，同时满足可写性和来源寿命 |
+| 只读访问并减少复制 | `T &const` 或 `T &`，来源须保持有效 |
+| 修改来源 | `T &mut`，同时满足可写性和来源寿命 |
 | 转移资源 | `move value`，旧绑定禁止读写；完整移动后可二次声明 |
 | 表示可能没有值或引用 | `Option<T>` 或 `Option<T &>` |
 | 返回可处理的错误 | `Result<T,E>` 与显式传播协议 |

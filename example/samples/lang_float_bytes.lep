@@ -1,5 +1,5 @@
 /* binary32 的已知位模式、大小端和长度验证。 */
-void checkWord(uint32 word, bool bigEndian) {
+fn checkWord(uint32 word, bool bigEndian) {
     List<uint8> bytes;
     int64 i = 0;
     while (i < 4) {
@@ -10,7 +10,7 @@ void checkWord(uint32 word, bool bigEndian) {
     }
     Option<float32> decoded = bytesToFloat32(bytes, bigEndian);
     assert(decoded.isValue());
-    float32 value = decoded.unwrap();
+    let mut value = decoded.unwrap();
     List<uint8> encoded = float32ToBytes(value, bigEndian);
     assert(encoded.len() == 4);
     for (int64 n = 0; n < 4; n = n + 1) {
@@ -21,7 +21,7 @@ void checkWord(uint32 word, bool bigEndian) {
     assert(float32ToBytes(value, fixed, 6, bigEndian));
     assert(fixed[4] == (uint8)77 && fixed[5] == (uint8)88);
     List<uint8> fixedResult = float32ToBytes(bytesToFloat32(fixed, 6, bigEndian).unwrap(), bigEndian);
-    uint8 dynamic[] = new[6];
+    let mut dynamic : uint8[] = new[6];
     dynamic[4] = (uint8)99;
     assert(float32ToBytes(value, &dynamic, bigEndian));
     assert(dynamic[4] == (uint8)99);
@@ -33,7 +33,7 @@ void checkWord(uint32 word, bool bigEndian) {
     }
 }
 
-void main() {
+fn main() {
     List<uint8> little = float32ToBytes((float32)1.5);
     assert(little.len() == 4 && little[0] == (uint8)0 && little[1] == (uint8)0);
     assert(little[2] == (uint8)192 && little[3] == (uint8)63);
@@ -69,7 +69,7 @@ void main() {
     assert(bytesToFloat32(invalid).isValue());
     invalid.push((uint8)0);
     assert(bytesToFloat32(invalid).unwrap() == (float32)0);
-    uint8 shortArray[] = new[3];
+    let mut shortArray : uint8[] = new[3];
     shortArray[0] = (uint8)77;
     assert(!float32ToBytes((float32)1.5, &shortArray));
     assert(shortArray[0] == (uint8)77 && bytesToFloat32(shortArray).isNone());

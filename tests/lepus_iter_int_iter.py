@@ -1,4 +1,4 @@
-"""实际验证整数迭代工厂的新名称、步长、核心区间共存与旧名删除。"""
+"""实际验证整数迭代工厂的短名/限定名、步长与核心区间共存；迭代器已并入 core。"""
 import argparse
 import os
 from pathlib import Path
@@ -18,11 +18,10 @@ def main():
     with tempfile.TemporaryDirectory(prefix='int-iter-') as directory:
         work = Path(directory)
         source = work/'main.lep'
-        source.write_text('''import std::iter;
-int64 add(int64 a, int64 b) { return a + b; }
-void main() {
+        source.write_text('''fn add(int64 a, int64 b) -> int64 { return a + b; }
+fn main() {
     assert(intIter(1, 4).fold(0, add) == 6);
-    assert(std::iter::intIter(5, 0, -2).fold(0, add) == 9);
+    assert(std::core::intIter(5, 0, -2).fold(0, add) == 9);
     assert(intIter(3, 3).count() == 0);
     assert(intIter(5, 1).count() == 0);
     int64 total = 0;
@@ -35,8 +34,8 @@ void main() {
                                 cwd=ROOT, env=env, capture_output=True, text=True, encoding='utf-8', timeout=240)
         assert result.returncode == 0 and result.stdout == 'intIter OK\n', result
         for name, text, mode in (
-            ('old', 'import std::iter; void main() { let items = std::iter::range(0, 3); }', 'check'),
-            ('zero', 'import std::iter; void main() { let items = intIter(0, 3, 0); }', 'run'),
+            ('old', 'import std::iter; fn main() {}', 'check'),
+            ('zero', 'fn main() { let items = intIter(0, 3, 0); }', 'run'),
         ):
             source = work/(name+'.lep'); source.write_text(text, encoding='utf-8')
             arguments = [str(compiler), mode, str(source)]
@@ -45,7 +44,7 @@ void main() {
                                     cwd=ROOT, env=env, capture_output=True, text=True, encoding='utf-8', timeout=180)
             assert result.returncode != 0, result
             if name == 'zero': assert '迭代器区间步长不能为零' in result.stderr, result.stderr
-        print('intIter：短名/限定名、正负步长、空区间、核心 range 共存及旧名拒绝通过')
+        print('intIter：短名/限定名、正负步长、空区间、核心 range 共存及已删模块拒绝通过')
 
 
 if __name__ == '__main__':

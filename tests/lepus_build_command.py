@@ -22,7 +22,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix='build-command-') as directory:
         work = Path(directory)
         source = work / '中文 & release.lep'
-        source.write_text('void main() { println("release build OK"); }\n', encoding='utf-8')
+        source.write_text('fn main() { println("release build OK"); }\n', encoding='utf-8')
 
         def invoke(*values, ok=True):
             """传递独立 argv，失败时输出完整诊断；构建不能隐式运行程序。"""

@@ -57,7 +57,7 @@ def main():
         ]
         for number, body in enumerate([] if args.lsp_only else programs):
             path = Path(folder) / f'runtime_{number}.lep'
-            path.write_text('int64 increment(int64 x) { return x + 1; }\nvoid main() { ' + body + ' return; }', encoding='utf-8')
+            path.write_text('fn increment(int64 x) -> int64 { return x + 1; }\nfn main() { ' + body + ' return; }', encoding='utf-8')
             result = subprocess.run([str(compiler), 'run', str(path), '--out', str(Path(folder) / f'out_{number}')], capture_output=True, text=True, encoding='utf-8', env=dict(os.environ, LEPUS_LANG='zh'))
             assert result.returncode == 0 and not result.stderr, (body, result)
         server = Transport(compiler, folder)
@@ -66,7 +66,7 @@ def main():
         assert initialized['serverInfo']['version'] == version, initialized
         try:
             for number, (initializer, expected) in enumerate(cases):
-                text = 'String textIdentity(String x) { return x; }\nint64 increment(int64 x) { return x + 1; }\nvoid main() { int64 seed = 1; let closure = ' + initializer + '; closure; return; }'
+                text = 'fn textIdentity(String x) -> String { return x; }\nfn increment(int64 x) -> int64 { return x + 1; }\nfn main() { int64 seed = 1; let closure = ' + initializer + '; closure; return; }'
                 uri = (Path(folder) / f'case_{number}.lep').as_uri()
                 server.send(dict(method='textDocument/didOpen', params={'textDocument':dict(uri=uri, text=text, version=1)}))
                 for offset in (text.index('let') + 1, text.rindex('closure') + 2):
@@ -85,11 +85,11 @@ def main():
                 ('fn() { fn() { increment } }', 'closure()()(3)', 'int64'),
                 ('fn<T>(T x) { x }', 'closure(3)', 'int64'),
                 ('fn<T>(T x) { x }', 'closure<int32>(3)', 'int32'),
-                ('int64 fn(int64) fn(int64 fn(int64) a, int64 fn(int64) b) { a }', 'closure(increment, increment)', 'int64 fn(int64)'),
-                ('int64 fn(int64) fn(int64 fn(int64) a, int64 fn(int64) b) { a }', 'closure(increment, increment)(3)', 'int64'),
+                ('fn (int64 fn(int64) a, int64 fn(int64) b) -> int64 fn(int64) { a }', 'closure(increment, increment)', 'int64 fn(int64)'),
+                ('fn (int64 fn(int64) a, int64 fn(int64) b) -> int64 fn(int64) { a }', 'closure(increment, increment)(3)', 'int64'),
             ]
             for number, (initializer, call, expected) in enumerate(calls):
-                text = 'int64 increment(int64 x) { return x + 1; }\nvoid main() { let closure = ' + initializer + '; let result = ' + call + '; result; return; }'
+                text = 'fn increment(int64 x) -> int64 { return x + 1; }\nfn main() { let closure = ' + initializer + '; let result = ' + call + '; result; return; }'
                 uri = (Path(folder) / f'call_{number}.lep').as_uri()
                 server.send(dict(method='textDocument/didOpen', params={'textDocument':dict(uri=uri, text=text, version=1)}))
                 hover = server.query('textDocument/hover', dict(textDocument=dict(uri=uri), position=position(text, text.rindex('result') + 2)))
@@ -102,12 +102,12 @@ def main():
                 ('fn<T>(T x) { x }', 'T fn<T>(T)'),
                 ('fn() { increment }', '(int64 fn(int64)) fn()'),
             ]):
-                text = 'int64 increment(int64 x) { return x + 1; }\nstruct Holder { let callback = ' + member + '; };\nvoid main() { Holder holder; let result = holder.callback; result; return; }'
+                text = 'fn increment(int64 x) -> int64 { return x + 1; }\nstruct Holder { let callback = ' + member + '; };\nfn main() { Holder holder; let result = holder.callback; result; return; }'
                 uri = (Path(folder) / f'member_{number}.lep').as_uri()
                 server.send(dict(method='textDocument/didOpen', params={'textDocument':dict(uri=uri, text=text, version=1)}))
                 hover = server.query('textDocument/hover', dict(textDocument=dict(uri=uri), position=position(text, text.rindex('result') + 2)))
                 assert hover and expected + ' result' in hover['contents']['value'], (member, expected, hover)
-            signature_text = 'void main() { let outer = fn(int64 x) { fn(int32 y) { y } }; let inner = outer(1); inner('
+            signature_text = 'fn main() { let outer = fn(int64 x) { fn(int32 y) { y } }; let inner = outer(1); inner('
             uri = (Path(folder) / 'signature.lep').as_uri()
             server.send(dict(method='textDocument/didOpen', params={'textDocument':dict(uri=uri, text=signature_text, version=1)}))
             signature = server.query('textDocument/signatureHelp', dict(textDocument=dict(uri=uri), position=position(signature_text, len(signature_text))))

@@ -1,7 +1,7 @@
 /** 原生三维数组的跨层依赖索引读取。 */
 int64 cube[16][16][16];
 #export("feature_setup")
-void setup() {
+fn setup() {
     int64 x = 0;
     while (x < 16) {
         int64 y = 0;
@@ -14,7 +14,7 @@ void setup() {
     }
 }
 #export("feature_work")
-int64 work(int64 seed) {
+fn work(int64 seed) -> int64 {
     int64 acc = seed; int64 i = 0;
     while (i < 262144) {
         int64 x = (acc >> 4) & 15; int64 y = (acc >> 8) & 15; int64 z = (i + seed) & 15;

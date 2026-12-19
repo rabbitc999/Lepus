@@ -2,23 +2,23 @@ import modules::type_alias_models;
 
 const int64 width = 5;
 struct FailureText { String message; };
-struct Meter : Countable, Measurable {
-    int64 count() { return 2; }
+struct Meter { } impl Countable for Meter {} impl Measurable for Meter {}; impl Meter {
+    fn count() -> int64 { return 2; }
     type Reading = Score;
-    Reading reading() { return 8; }
+    fn reading() -> Reading { return 8; }
 };
-struct Storage<T, N:int64> { T data[N]; int64 length() { return N; } };
+struct Storage<T, N:int64> { T data[N]; }; impl Storage<T, N> { fn length() -> int64 { return N; } };
 type alias Byte = uint8;
 type alias Block<T = Byte, N:int64 = 4> = Storage<T, N>;
 type alias Mapper<In, Out = In> = Out fn(In);
 type alias TextResult<T> = Result<T, String>;
 type alias Score = int64;
 
-Score twice(Score value) { return value * 2; }
-T unwrapValue<T>(TextResult<T> result) { return result.unwrap(); }
-TextResult<int64> forward(TextResult<int64> value) { return Ok(value? + 1); }
+fn twice(Score value) -> Score { return value * 2; }
+fn unwrapValue<T>(TextResult<T> result) -> T { return result.unwrap(); }
+fn forward(TextResult<int64> value) -> TextResult<int64> { return Ok(value? + 1); }
 
-void main() {
+fn main() {
     Meter meter;
     assert(meter.count() + meter.reading() == 10);
 

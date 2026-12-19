@@ -98,7 +98,7 @@ std::shared_ptr<MType> SimpleType(MType::Kind kind, bool isUnsigned = false, int
 }
 
 /**
- * @brief 造一个引用类型（`elem` 决定指向什么，`readOnly` = `const&` / `mut&`）。
+ * @brief 造一个引用类型（`elem` 决定指向什么，`readOnly` = `&const` / `&mut`）。
  * @param elem 数组元素或指针目标的类型。
  * @param readOnly 是否使用只读指针访问。
  * @retval 对应的类型描述对象。
@@ -138,7 +138,7 @@ std::shared_ptr<MType> NamedType(const Memory::String &name)
  * @brief 类型的**规范写法**：同一个类型永远得到同一个串。
  *
  * 类型号就是拿它去查表的键，所以这里必须把"看起来一样、其实不是一回事"的分开写：
- * `int64` 与 `uint64`、`T const&` 与 `T mut&`、`T[3]` 与运行时长度数组 `T[]`、
+ * `int64` 与 `uint64`、`T &const` 与 `T &mut`、`T[3]` 与运行时长度数组 `T[]`、
  * `std::core::List<int64>` 与 `std::core::List<float64>`……都在串里能分出来。
  */
 Memory::String TypeKey(const std::shared_ptr<MType> &type);
@@ -267,7 +267,7 @@ Memory::String EnumPayloadParameterName(const Memory::String &enumName,
 }
 
 /**
- * @brief 是不是**接口引用**（`Shape const&` / `Shape mut&`）：值是"地址 + 类型号"的胖引用。
+ * @brief 是不是**接口引用**（`Shape &const` / `Shape &mut`）：值是"地址 + 类型号"的胖引用。
  * @param type 类型描述。
  * @retval 满足检查条件或操作完成时为 true，检查失败或无法完成时为 false。
  */
@@ -280,7 +280,7 @@ bool IsInterfacePointer(const std::shared_ptr<MType> &type)
  * @brief 接口 `iface` 是不是就是 `base`，或者**经继承链**能到 `base`。
  *
  * `interface Derived : Base` 之后，实现 `Derived` 的结构体也实现了 `Base`，
- * 所以接口引用（`Base mut&`）也要认得它。
+ * 所以接口引用（`Base &mut`）也要认得它。
  */
 bool InterfaceIsOrExtends(const Memory::String &iface, const Memory::String &base)
 {
@@ -310,13 +310,96 @@ bool InterfaceIsOrExtends(const Memory::String &iface, const Memory::String &bas
  * @param iface 待查找或校验的接口名称。
  * @retval 满足检查条件或操作完成时为 true，检查失败或无法完成时为 false。
  */
+/**
+ * @brief 判断结构体字段类型是否满足并发自动标记接口（`Send` / `Sync`）。
+ * @param type 待检查类型。
+ * @param sync 检查 `Sync` 为真，检查 `Send` 为假。
+ * @param visiting 当前递归路径，防止自引用类型无限展开。
+ * @return 满足时返回 true。
+ */
+bool AutoTraitSatisfied(const std::shared_ptr<MType> &type, bool sync, Memory::Set<Memory::String> &visiting)
+{
+    if (!type) return false;
+    const Memory::String &traitName = sync ? Memory::String("Sync") : Memory::String("Send");
+    auto negative = [&](const Memory::String &owner) {
+        const auto found = g_negativeInterfaces.find(owner);
+        if (found == g_negativeInterfaces.end()) return false;
+        for (const auto &blocked : found->second)
+            if (blocked == traitName || BareTypeName(blocked) == traitName) return true;
+        return false;
+    };
+    auto explicitImpl = [&](const Memory::String &owner) {
+        const auto found = g_structs.find(owner);
+        if (found == g_structs.end()) return false;
+        for (const auto &declared : found->second.interfaces)
+            if (declared == traitName || BareTypeName(declared) == traitName) return true;
+        return false;
+    };
+    switch (type->kind)
+    {
+    case MType::Void:
+    case MType::Bool:
+    case MType::Char:
+    case MType::Int:
+    case MType::Double:
+    case MType::Func:
+        return true;
+    case MType::Ptr:
+        /* 只有只读借用的元素满足 Sync 时才能跨任务；&mut / &cell 一律不跨线程。 */
+        if (!type->readOnly || type->cell) return false;
+        return AutoTraitSatisfied(type->elem, true, visiting);
+    case MType::Array:
+        return AutoTraitSatisfied(type->elem, sync, visiting);
+    case MType::Opcode:
+        if (negative(type->name)) return false;
+        return true;
+    case MType::Host:
+        return explicitImpl(type->name);
+    case MType::Obj:
+        if (negative(type->name)) return false;
+        return false;
+    case MType::Struct:
+    {
+        if (negative(type->name)) return false;
+        if (explicitImpl(type->name)) return true;
+        if (!visiting.insert(type->name).second) return true;
+        const MStructDef *definition = FindStruct(type->name);
+        bool result = true;
+        if (definition)
+        {
+            for (const auto &field : definition->fields)
+            {
+                if (AutoTraitSatisfied(field.type, sync, visiting)) continue;
+                result = false;
+                break;
+            }
+        }
+        visiting.erase(type->name);
+        return result;
+    }
+    }
+    return false;
+}
+
 bool ImplementsInterface(const Memory::String &owner, const Memory::String &iface)
 {
     if (g_interfaces.count(owner)) return InterfaceIsOrExtends(owner, iface);
     const auto found = g_structs.find(owner);
     if (found == g_structs.end()) return false;
+    /* 否定实现先于显式实现与自动推导：`impl !Send for X {}` 始终拒绝。 */
+    const auto negatives = g_negativeInterfaces.find(owner);
+    if (negatives != g_negativeInterfaces.end())
+        for (const Memory::String &blocked : negatives->second)
+            if (blocked == iface || BareTypeName(blocked) == BareTypeName(iface))
+                return false;
     for (const Memory::String &declared : found->second.interfaces)
         if (InterfaceIsOrExtends(declared, iface)) return true;
+    const bool sync = BareTypeName(iface) == "Sync";
+    if (BareTypeName(iface) == "Send" || sync)
+    {
+        auto visiting = Memory::Set<Memory::String>{};
+        return AutoTraitSatisfied(NamedType(owner), sync, visiting);
+    }
     return false;
 }
 
@@ -907,7 +990,7 @@ bool OwnedPropagation(int id);
 std::shared_ptr<MType> g_expectedFuncType;
 
 /**
- * 正在初始化 / 赋值的**目标类型**：`T mut& p = new;` / `T a[] = new [n];` 里
+ * 正在初始化 / 赋值的**目标类型**：`T &mut p = new;` / `T a[] = new [n];` 里
  * `new` 的元素类型从这儿取（所以 `new` 只能出现在声明 / 赋值里）。
  */
 std::shared_ptr<MType> g_expectedNewType;

@@ -6,17 +6,17 @@ struct BootstrapMapSlot<T> {
 };
 
 /** 无 Option 和墓碑的开放寻址实验表，删除时后移修复探测链。 */
-struct BootstrapMap<T>: Index<T, int64>, Copy<BootstrapMap<T>> {
+struct BootstrapMap<T>{
     BootstrapMapSlot<T>[] entries;
     int64 slots;
-    int64 count;
+    int64 count; } impl Index<T, int64> for BootstrapMap<T>{} impl Copy<BootstrapMap<T>> for BootstrapMap<T>{}; impl BootstrapMap<T> {
 
-    int64 bucket(int64 key) {
+    fn bucket(int64 key) -> int64 {
         int64 result = key % self.slots;
         if (result < 0) { result = result + self.slots; }
         return result;
     }
-    int64 find(int64 key) {
+    fn find(int64 key) -> int64 {
         if (self.slots == 0) { return -1; }
         int64 slot = self.bucket(key);
         int64 scanned = 0;
@@ -28,16 +28,16 @@ struct BootstrapMap<T>: Index<T, int64>, Copy<BootstrapMap<T>> {
         }
         return -1;
     }
-    int64 has(int64 key) {
+    fn has(int64 key) -> int64 {
         if (self.find(key) >= 0) { return 1; }
         return 0;
     }
-    T index(int64 key) {
+    fn index(int64 key) -> T {
         int64 slot = self.find(key);
         assert(slot >= 0, "BootstrapMap 键不存在");
         return self.entries[slot].Value;
     }
-    void insertFresh(int64 key, T value) {
+    fn insertFresh(int64 key, T value) {
         int64 slot = self.bucket(key);
         while (self.entries[slot].HasValue) { slot = (slot + 1) % self.slots; }
         self.entries[slot].Value = value;
@@ -45,7 +45,7 @@ struct BootstrapMap<T>: Index<T, int64>, Copy<BootstrapMap<T>> {
         self.entries[slot].HasValue = true;
         self.count = self.count + 1;
     }
-    void grow() {
+    fn grow() {
         assert(self.slots <= 4611686018427387903, "BootstrapMap 容量溢出");
         int64 previous = self.slots;
         BootstrapMapSlot<T> oldEntries[] = self.entries;
@@ -60,14 +60,14 @@ struct BootstrapMap<T>: Index<T, int64>, Copy<BootstrapMap<T>> {
             i = i + 1;
         }
     }
-    void put(int64 key, T value) {
+    fn put(int64 key, T value) {
         int64 slot = self.find(key);
         if (slot >= 0) { self.entries[slot].Value = value; return; }
         if (self.slots == 0 || self.count >= self.slots / 2) { self.grow(); }
         self.insertFresh(key, value);
     }
     /** 清理删除值，后移跨过空洞的探测项；按环形距离判断，不对键做减法。 */
-    void remove(int64 key) {
+    fn remove(int64 key) {
         int64 hole = self.find(key);
         if (hole < 0) { return; }
         BootstrapMapSlot<T> empty;
@@ -86,8 +86,8 @@ struct BootstrapMap<T>: Index<T, int64>, Copy<BootstrapMap<T>> {
             scan = (scan + 1) % self.slots;
         }
     }
-    int64 len() { return self.count; }
-    BootstrapMap<T> copy() { return self; }
+    fn len() -> int64 { return self.count; }
+    fn copy() -> BootstrapMap<T> { return self; }
 };
 
 /** Set 只保存键和有效标记，不保存 Map 的 Value。 */
@@ -97,17 +97,17 @@ struct BootstrapSetSlot {
 };
 
 /** 独立的 Set 槽位数组，无额外值槽和墓碑；删除后移修复探测链。 */
-struct BootstrapSet: Copy<BootstrapSet> {
+struct BootstrapSet{
     BootstrapSetSlot[] entries;
     int64 slots;
-    int64 count;
+    int64 count; } impl Copy<BootstrapSet> for BootstrapSet {}; impl BootstrapSet {
 
-    int64 bucket(int64 key) {
+    fn bucket(int64 key) -> int64 {
         int64 result = key % self.slots;
         if (result < 0) { result = result + self.slots; }
         return result;
     }
-    int64 find(int64 key) {
+    fn find(int64 key) -> int64 {
         if (self.slots == 0) { return -1; }
         int64 slot = self.bucket(key);
         int64 scanned = 0;
@@ -119,18 +119,18 @@ struct BootstrapSet: Copy<BootstrapSet> {
         }
         return -1;
     }
-    int64 has(int64 key) {
+    fn has(int64 key) -> int64 {
         if (self.find(key) >= 0) { return 1; }
         return 0;
     }
-    void insertFresh(int64 key) {
+    fn insertFresh(int64 key) {
         int64 slot = self.bucket(key);
         while (self.entries[slot].HasValue) { slot = (slot + 1) % self.slots; }
         self.entries[slot].HashKey = key;
         self.entries[slot].HasValue = true;
         self.count = self.count + 1;
     }
-    void grow() {
+    fn grow() {
         assert(self.slots <= 4611686018427387903, "BootstrapSet 容量溢出");
         int64 previous = self.slots;
         BootstrapSetSlot oldEntries[] = self.entries;
@@ -145,14 +145,14 @@ struct BootstrapSet: Copy<BootstrapSet> {
             i = i + 1;
         }
     }
-    void add(int64 key) {
+    fn add(int64 key) {
         int64 slot = self.find(key);
         if (slot >= 0) { return; }
         if (self.slots == 0 || self.count >= self.slots / 2) { self.grow(); }
         self.insertFresh(key);
     }
     /** 清理删除值，后移跨过空洞的探测项；按环形距离判断，不对键做减法。 */
-    void remove(int64 key) {
+    fn remove(int64 key) {
         int64 hole = self.find(key);
         if (hole < 0) { return; }
         BootstrapSetSlot empty;
@@ -171,6 +171,6 @@ struct BootstrapSet: Copy<BootstrapSet> {
             scan = (scan + 1) % self.slots;
         }
     }
-    int64 len() { return self.count; }
-    BootstrapSet copy() { return self; }
+    fn len() -> int64 { return self.count; }
+    fn copy() -> BootstrapSet { return self; }
 };

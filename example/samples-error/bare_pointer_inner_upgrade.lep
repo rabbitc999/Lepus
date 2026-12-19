@@ -1,4 +1,4 @@
-void main() {
-    int64** readonly;
-    unsafe { int64 mut** writable = cast<int64 mut**>(readonly); }
+fn main() {
+    let mut readonly : int64**;
+    unsafe { let mut writable : int64 *mut* = cast<int64 *mut*>(readonly); }
 }

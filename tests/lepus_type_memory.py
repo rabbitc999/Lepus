@@ -47,7 +47,7 @@ def main():
 
             def test_invalid_types(self):
                 """拒绝不一致的退出类型、越过块作用域的变量和只读下标写入。"""
-                sources = {'loop_mismatch': 'void main(){let value=loop{if(true){String value="text";yield (value);}else{int32 value=7;yield (value);}};}', 'loop_scope': 'void main(){let value=loop{{String hidden="text";}yield (hidden);};}', 'index_const': 'struct Source : Index<String const&,int64>{String value;String const& index(int64 key){return &self.value;}};void main(){Source source;source.value="old";source[0]="new";}'}
+                sources = {'loop_mismatch': 'fn main() {let value=loop{if(true){String value="text";yield (value);}else{int32 value=7;yield (value);}};}', 'loop_scope': 'fn main() {let value=loop{{String hidden="text";}yield (hidden);};}', 'index_const': 'struct Source  {String value; } impl Index<String &const,int64> for Source {}; impl Source {fn index(int64 key) -> String &const {return &self.value;}};fn main() {Source source;source.value="old";source[0]="new";}'}
                 for name, source in sources.items():
                     with self.subTest(fixture=name):
                         path = work / (name + '.lep')
@@ -55,7 +55,7 @@ def main():
                         result = self.run_tool([compiler, 'run', path, '--check'])
                         self.assertNotEqual(result.returncode, 0)
                         self.assertTrue(result.stderr)
-                        for expected in {'loop_mismatch': ('std::core::String', 'int32'), 'loop_scope': ('hidden',), 'index_const': ('const&',)}[name]:
+                        for expected in {'loop_mismatch': ('std::core::String', 'int32'), 'loop_scope': ('hidden',), 'index_const': ('&const',)}[name]:
                             self.assertIn(expected, result.stderr)
         result = unittest.TextTestRunner(verbosity=2).run(unittest.defaultTestLoader.loadTestsFromTestCase(TypeMemoryTests))
         return 0 if result.wasSuccessful() else 1

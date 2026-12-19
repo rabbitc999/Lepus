@@ -10,7 +10,7 @@ $replace ADD(a, b) a + b
 
 int64 ADD = 1;   /* 和宏同名的变量，不会被宏吃掉 */
 
-void main() {
+fn main() {
     int64 yes = $ADD(1, 3);             /* ((1) + (3)) = 4 */
     println("var={} macro={}", ADD, yes);
 }

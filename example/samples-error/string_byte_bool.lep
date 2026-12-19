@@ -1,4 +1,4 @@
-void main() {
-    String text = "x";
+fn main() {
+    let mut text : String = "x";
     text[0] = true;
 }

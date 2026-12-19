@@ -1,6 +1,5 @@
-void main()
-{
-    int64 value = 1;
+fn main() {
+    let mut value : int64 = 1;
     let callback = fn [copy value, mut value]() { value };
     assert(callback() == 1);
 }

@@ -9,13 +9,11 @@
 `inline unsafe T f(...)` 声明模块私有性和不安全调用契约。函数实现须在显式 `unsafe { ... }` 块中执行不安全操作。闭包独立检查。宏模板的 `unsafe` 块及其调用的子宏使用模板权限，调用方传入的语句和表达式沿用调用处的权限。
 
 ```lepus
-import std::memory;
-
-void main() {
-    RawStorage<String> slots = RawStorage<String>::allocate(8);
+fn main() {
+    let mut slots : RawStorage<String> = RawStorage<String>::allocate(8);
     unsafe {
         initAt<String>(slots.pointer(0), "hello");
-        String value = takeAt<String>(slots.pointer(0));
+        let mut value : String = takeAt<String>(slots.pointer(0));
         assert(value == "hello");
     }
     slots.close();
@@ -46,11 +44,11 @@ void main() {
 
 ```lepus
 unsafe {
-    BarePtr<int64> p = barePointer<int64>(slots.pointer(0));
-    BarePtr<int64> q = p + 1;
+    let mut p : BarePtr<int64> = barePointer<int64>(slots.pointer(0));
+    let mut q : BarePtr<int64> = p + 1;
     assert(q - p == 1);
     memset<int64>(p, (uint8)0, 8);
-    int64 mut& value = dereference<int64>(p);
+    let mut value : int64 &mut = dereference<int64>(p);
     *value = 42;
 }
 ```
@@ -90,7 +88,7 @@ IEEE754 编解码使用这个方法重解释存储并解引用，不通过整数
 
 紧凑数值 List 可通过带失效代次的 LLVM 视图读取长度，并在结构检查后一次清空有效槽。Map 和 Set 在同一次存储查询中读取候选槽及其缓存哈希，再对相同哈希的键执行精确比较。String 的短模式查找先筛选首字节，再比较候选内容。64 位原生快速路径可以在已验证的范围内批量筛选。长模式使用 KMP。
 
-原生优化可用紧凑槽储存借用接口的接收者逻辑地址和具体类型号，同一绑定的类型名和格式布局由对象表共享。分派时核对完整句柄，通用对象操作按需物化原有表示。拥有接口值继续由具体类型的复制和销毁协议管理。
+原生优化可用紧凑槽储存借用 trait 的接收者逻辑地址和具体类型号，同一绑定的类型名和格式布局由对象表共享。分派时核对完整句柄，通用对象操作按需物化原有表示。拥有 trait 值继续由具体类型的复制和销毁协议管理。
 
 链表、栈、队列、双端队列、环形缓冲、二叉搜索树、红黑树、通用树、最小堆、图及并查集由对应的 Lepus 标准库模块实现。标准列表算法的遍历、函数值回调、归约、二分、极值和稳定索引归并排序也在语言中实现；算法租约在回调期间保持来源存活并阻止结构性移动。String 的拥有值复制与清理、查找、比较、分类、UTF-8 解码、切片、变换、分割、连接和字节转换，以及 IEEE754 编解码和 KMP 均已迁入语言。
 
@@ -98,7 +96,7 @@ IEEE754 编解码使用这个方法重解释存储并解引用，不通过整数
 
 - 分配、释放、地址／长度布局读取、存活及范围检查、原始存储初始化状态。
 - 不透明容器单槽的预留、交换、读取、拥有值封送、键比较／Hash 回调和迭代租约；它们保持既有宿主 Codec 与记录 ABI。
-- I/O、数值显示格式化、操作系统服务、反射、同步回调和 C ABI；大数及 CAS 继续使用既有运行时。
+- 数值显示格式化、操作系统服务、同步回调和 C ABI。
 
 安全容器对资源元素的既有复制限制不变；拥有 `Closeable` 元素的原始存储实验容器另行验证移动与恰好一次清理。实验字节 String 作为独立功能夹具保留。
 
@@ -108,10 +106,10 @@ IEEE754 编解码使用这个方法重解释存储并解引用，不通过整数
 
 ```lepus
 @Native("C", "./native.dll", "calc")
-int32 nativeCalc(int32 x);
+fn nativeCalc(int32 x) -> int32 ;
 
 @Export("calc")
-int32 calc(int32 x) { return (int32)(x + (int32)1); }
+fn calc(int32 x) -> int32 { return (int32)(x + (int32)1); }
 ```
 
 导入必须只有声明，三个参数分别是调用约定、库路径、原生符号。目前支持 `"C"`。导出由 `@Export("符号")` 指定原生名字，使用 `lepus build FILE --shared --out OUTPUT.dll` 选择输出库。导出符号必须为有效 C 标识符，不能重复或使用运行时保留前缀。
@@ -134,7 +132,7 @@ int32 calc(int32 x) { return (int32)(x + (int32)1); }
 
 ## LLVM 构建 按需链接
 
-LLVM 构建 根据可达原生调用选择实际标准库宿主模块；模块内部的函数节再由链接器回收。仅写下未使用的 `import` 不会强制把该模块的全部宿主实现链接进去。导出、反射、回调与初始化／清理入口沿用可达根，不以裁掉这些功能换取体积。
+LLVM 构建 根据可达原生调用选择实际标准库宿主模块；模块内部的函数节再由链接器回收。仅写下未使用的 `import` 不会强制把该模块的全部宿主实现链接进去。导出、回调与初始化／清理入口沿用可达根，不以裁掉这些功能换取体积。
 
 外置 LLVM 链路默认执行 O3 和完整 LTO，并在链接阶段消除不可达 LLVM 定义，再进行节区回收与符号裁剪。静态 LLVM 路径配置 O3、全局死代码消除及 LTO；实际验证平台以发行报告为准。用于同版本对照的 `LEPUS_BUILD_FULL_STDLIB=1` 环境变量可强制选入全部标准库宿主模块。
 

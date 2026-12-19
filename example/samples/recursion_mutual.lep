@@ -3,13 +3,13 @@
  * 递归调用的结果留在本层，不会被内层的调用覆盖。 */
 
 /* 奇数：n 不是 0，就去问"减一之后是不是偶数" */
-int64 isOdd(int64 n) {
+fn isOdd(int64 n) -> int64 {
     if (n == 0) { return 0; }
     return isEven(n - 1);
 }
 
 /* 偶数：n 是 0 就是偶数，否则问"减一之后是不是奇数" */
-int64 isEven(int64 n) {
+fn isEven(int64 n) -> int64 {
     if (n == 0) { return 1; }
     return isOdd(n - 1);
 }
@@ -20,7 +20,7 @@ int64 isEven(int64 n) {
 
 /* 表达式只由整数和括号组成：找到最外层括号对，
  * 把括号内的结果递归求出来替换回去，继续求外层。 */
-int64 evaluate(String text) {
+fn evaluate(String text) -> int64 {
     int64 openAt = -1;
     int64 closeAt = -1;
     int64 depth = 0;
@@ -53,7 +53,7 @@ int64 evaluate(String text) {
     return evaluate(replaced);
 }
 
-void main() {
+fn main() {
     println("isEven(10) = {}", isEven(10));
     println("isOdd(7) = {}", isOdd(7));
     println("isEven(0) = {}", isEven(0));

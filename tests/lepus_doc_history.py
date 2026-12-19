@@ -76,7 +76,7 @@ def main():
     bundledSkill = ROOT / 'vscode/skills/lepus-programming/SKILL.md'
     assert skill.read_text(encoding='utf-8') == bundledSkill.read_text(encoding='utf-8'), '仓库与 VS Code 的编程 SKILL 不一致'
     option_program=next(code for code in re.findall(r'```lepus\n(.*?)```',skill.read_text(encoding='utf-8'),re.S)
-                        if 'Option<int64> look(' in code)
+                        if 'fn look(' in code and '-> Option<int64>' in code)
     assert option_program.strip()==(ROOT/'example/samples/skill_option_result.lep').read_text(encoding='utf-8').strip(), '编程指南的短名示例与可运行样例不一致'
     print('历史表述门禁通过：当前 Markdown 无已登记的旧语法与执行方式残留，两份编程 SKILL 一致。')
 

@@ -11,7 +11,7 @@
 [`assert_failure.lep`](../example/samples-error/assert_failure.lep) 的完整输入为：
 
 ```mc
-void main() {
+fn main() {
     assert(2 < 1);
 }
 ```
@@ -36,8 +36,8 @@ build/work/lepus/lepus run lepus/example/samples-error/assert_failure.lep --debu
 
 一次真实的默认构建输出：
 
-```
-lepus build: panic：nested failure
+```lepus
+ build: panic：nested failure
 出错位置：nested.lep:1（program::inner）
 调用栈（内 → 外）：
   program::inner
@@ -45,8 +45,8 @@ lepus build: panic：nested failure
 
 同一个程序加 `--debug` 重新导出，调用栈补全为 `program::inner` / `program::outer` / `main`：
 
-```
-lepus build: panic：nested failure
+```lepus
+ build: panic：nested failure
 出错位置：nested.lep:1（program::inner）
 调用栈（内 → 外）：
   program::inner
@@ -76,7 +76,7 @@ make CXXFLAGS="-DNO_LEPUS_PANIC_TRACE"
 
 ## panic 与线程
 
-任一活动线程 panic，整个进程以失败退出：主线程、忙循环的兄弟线程，以及阻塞在 `std::thread::receive`、`std::thread::wait`、`std::thread::state` 轮询上的线程都会停止，等待者被唤醒。程序退出时自动回收未显式等待的线程。
+任一活动线程 panic，整个进程以失败退出：主线程、忙循环的兄弟线程，以及阻塞在通道接收、任务等待或 `sleepFor` 上的线程都会停止，等待者被唤醒。程序退出时自动回收未显式等待的任务。
 
 诊断里报告的是**首个** panic 的线程栈。帧采集关闭不影响终止语义。
 

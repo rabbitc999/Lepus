@@ -20,52 +20,43 @@ def main():
         ('field', '''struct Cell{
 int64 value;
 }
-void main(){assert(($fields<Cell>())[0].sourceLine==2);assert(($fields<Cell>())[0].sourceColumn>0);assert(($fields<Cell>())[0].sourceFile==__SOURCE__);}''',None),
+fn main() {assert(($fields<Cell>())[0].sourceLine==2);assert(($fields<Cell>())[0].sourceColumn>0);assert(($fields<Cell>())[0].sourceFile==__SOURCE__);}''',None),
         ('payload', '''enum Choice{
 Value(
 int64 number,
 String text
 ),None
 };
-void main(){assert(($variants<Choice>())[0].sourceLine==2);assert(($variants<Choice>())[0].payloads[0].sourceLine==3);assert(($variants<Choice>())[0].payloads[1].sourceLine==4);}''',None),
-        ('methods', '''struct Cell{
-int64 read(int16 value){return cast<int64>(value);}
-int64 read(int32 value){return cast<int64>(value);}
+fn main() {assert(($variants<Choice>())[0].sourceLine==2);assert(($variants<Choice>())[0].payloads[0].sourceLine==3);assert(($variants<Choice>())[0].payloads[1].sourceLine==4);}''',None),
+        ('methods', '''struct Cell{ }; impl Cell {
+fn read(int16 value) -> int64 {return cast<int64>(value);}
+fn read(int32 value) -> int64 {return cast<int64>(value);}
 }
-void main(){assert(($methods<Cell>())[0].sourceLine==2);assert(($methods<Cell>())[1].sourceLine==3);assert(($methods<Cell>())[0].parameters[0].sourceLine==2);}''',None),
-        ('inherited', '''interface Base{
-int64 read(){return 7;}
-}
-struct Cell:Base{}
-void main(){assert(($interfaces<Cell>())[0].sourceLine==1);assert(($methods<Cell>())[0].sourceLine==2);}''',None),
-        ('associated', '''interface Source{
-type Item;
-Item get();
-}
-struct Cell:Source{type Item=int64;int64 get(){return 7;}}
-void main(){assert(($interfaces<Cell>())[0].associatedTypes[0].sourceLine==2);}''',None),
+fn main() {assert(($methods<Cell>())[0].sourceLine==2);assert(($methods<Cell>())[1].sourceLine==3);assert(($methods<Cell>())[0].parameters[0].sourceLine==2);}''',None),
+        ('inherited', 'trait Base{\nfn read() -> int64 {return 7;}\n}\nstruct Cell {} impl Base for Cell {}\nfn main() {assert(($interfaces<Cell>())[0].sourceLine==1);assert(($methods<Cell>())[0].sourceLine==2);}',None),
+        ('associated', 'trait Source{\ntype Item;\nfn get() -> Item ;\n}\nstruct Cell { } impl Source for Cell {}; impl Cell {type Item=int64;fn get() -> int64 {return 7;}}\nfn main() {assert(($interfaces<Cell>())[0].associatedTypes[0].sourceLine==2);}',None),
         ('generic', '''struct Box<T>{
-T value;
-T read(){return self.value;}
+T value; }; impl Box<T> {
+fn read() -> T {return self.value;}
 }
-void main(){assert(($fields<Box<int64>>())[0].sourceLine==2);assert(($methods<Box<int64>>())[0].sourceLine==3);assert(($fields<Box<String>>())[0].sourceLine==2);}''',None),
+fn main() {assert(($fields<Box<int64>>())[0].sourceLine==2);assert(($methods<Box<int64>>())[0].sourceLine==3);assert(($fields<Box<String>>())[0].sourceLine==2);}''',None),
         ('cross_module', '''import data;
-void main(){assert(($fields<data::Cell>())[0].sourceLine==3);assert(($fields<data::Cell>())[0].sourceFile==__DATA__);}''',None),
+fn main() {assert(($fields<data::Cell>())[0].sourceLine==3);assert(($fields<data::Cell>())[0].sourceFile==__DATA__);}''',None),
         ('generic_early', '''struct Box<T>{
-T value;
-T read(){return self.value;}
+T value; }; impl Box<T> {
+fn read() -> T {return self.value;}
 }
-void main(){Box<int64> item;assert(($fields<Box<int64>>())[0].sourceLine==2);assert(($methods<Box<int64>>())[0].sourceLine==3);}''',None),
+fn main() {Box<int64> item;assert(($fields<Box<int64>>())[0].sourceLine==2);assert(($methods<Box<int64>>())[0].sourceLine==3);}''',None),
         ('generic_multiline', '''struct Box<
 T
 >{
-T value;
-T read(){return self.value;}
+T value; }; impl Box<T> {
+fn read() -> T {return self.value;}
 }
-void main(){assert(($fields<Box<int64>>())[0].sourceLine==4);assert(($methods<Box<int64>>())[0].sourceLine==5);}''',None),
+fn main() {assert(($fields<Box<int64>>())[0].sourceLine==4);assert(($methods<Box<int64>>())[0].sourceLine==5);}''',None),
         ('generic_module', '''import data;
-void main(){assert(($fields<data::Box<int16>>())[0].sourceFile==__DATA__);assert(($fields<data::Box<int16>>())[0].sourceLine==6);}''',None),
-        ('readonly', 'struct Cell{int64 value;}void main(){($fields<Cell>())[0].sourceLine=2;}', ['赋值']),
+fn main() {assert(($fields<data::Box<int16>>())[0].sourceFile==__DATA__);assert(($fields<data::Box<int16>>())[0].sourceLine==6);}''',None),
+        ('readonly', 'struct Cell{int64 value;}fn main() {($fields<Cell>())[0].sourceLine=2;}', ['赋值']),
         ('diagnostic', '''struct Cell{
 int64 value;
 }
@@ -74,7 +65,7 @@ $for (field in $fields<T>()) {
 $compile_assert(false,"source failure");
 }
 }
-void main(){$CHECK<Cell>();}''',['声明位置','source failure',':2:']),
+fn main() {$CHECK<Cell>();}''',['声明位置','source failure',':2:']),
     ]
     if args.case:
         cases=[case for case in cases if case[0] in args.case]

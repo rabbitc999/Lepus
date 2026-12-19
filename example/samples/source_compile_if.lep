@@ -1,11 +1,11 @@
 const bool FEATURE_FALLBACK = true;
 
 $if ($!FEATURE_A) {
-    int64 featureLevel() { return 2; }
+    fn featureLevel() -> int64 { return 2; }
 } $elif (FEATURE_FALLBACK) {
-    int64 featureLevel() { return 1; }
+    fn featureLevel() -> int64 { return 1; }
 } $else {
-    MissingType featureLevel() { return missingFunction(); }
+    fn featureLevel() -> MissingType { return missingFunction(); }
 }
 
 $if ($!FEATURE_A) {
@@ -18,22 +18,22 @@ $if ($!FEATURE_A) {
     }
 }
 
-interface SelectValue {
+trait SelectValue {
     $if (false) {
-        MissingType value();
+        fn value() -> MissingType ;
     } $else {
-        int64 value();
+        fn value() -> int64 ;
     }
 }
 
-struct Selected : SelectValue {
+struct Selected {
     $if (false) {
         MissingType unwanted;
     } $else {
         int64 field;
-    }
+    } } impl SelectValue for Selected {}; impl Selected {
 
-    int64 value() {
+    fn value() -> int64 {
         return self.field;
     }
 }
@@ -44,7 +44,7 @@ $let same = $!FEATURE_A == $!FEATURE_A
 same
 }
 
-void main() {
+fn main() {
     const bool includeValue = true;
     $if (includeValue) {
         int64 expected = featureLevel();

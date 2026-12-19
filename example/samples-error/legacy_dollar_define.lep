@@ -3,6 +3,6 @@ $define TWICE(value)
 ((value) * 2)
 $end_define
 
-void main() {
+fn main() {
     std::core::println("{}", TWICE(21));
 }

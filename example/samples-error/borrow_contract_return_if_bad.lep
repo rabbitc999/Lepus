@@ -1,2 +1,2 @@
 @Borrow(ret,a)
-int64 mut& f(int64 mut& a,int64 mut& b,bool flag){return if(flag){yield a;}else{yield b;};}void main(){}
+fn f(int64 &mut a,int64 &mut b,bool flag) -> int64 &mut {return if(flag){yield a;}else{yield b;};}fn main() {}

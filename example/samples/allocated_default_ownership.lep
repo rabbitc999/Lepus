@@ -7,17 +7,17 @@ struct DefaultOwned {
     List<String> values;
     String fn() callback;
 };
-String fn() retained(String mut& text) { return fn() { text }; }
-void main() {
+fn retained(String &mut text) -> String fn() { return fn() { text }; }
+fn main() {
     for (int64 i = 0; i < 20; i = i + 1) {
 
-        String parentCallback="parent callback";
+        let mut parentCallback = "parent callback";
         DefaultOwned local;
         local.kind = 7;
         local.text = "parent";
         local.values.push("owned");
         local.callback = retained(&parentCallback);
-        DefaultOwned mut& owned = new DefaultOwned;
+        DefaultOwned &mut owned = new DefaultOwned;
         assert(owned.kind == 0 && !owned.ready && owned.scale == 0.0);
         assert(owned.values.len() == 0);
         owned.text = "child";

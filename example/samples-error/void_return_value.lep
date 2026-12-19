@@ -1,7 +1,7 @@
-void wrong() {
+fn wrong() {
     return 7;
 }
 
-void main() {
+fn main() {
     wrong();
 }

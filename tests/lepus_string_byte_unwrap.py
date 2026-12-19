@@ -50,7 +50,7 @@ def main():
             for name, index in (('negative', '-1'), ('end', '3'), ('empty', '0')):
                 source = work / (label + '-' + name + '.lep')
                 text = '' if name == 'empty' else 'abc'
-                source.write_text('void main(){ String text="' + text + '"; int64 i=' + index +
+                source.write_text('fn main() { String text="' + text + '"; int64 i=' + index +
                                   '; println("{}", text.byteAt(i).unwrap()); }\n', encoding='utf-8')
                 failure = execute([compiler, 'run', source, '--allocator', allocator,
                                    '--out', work / (label + '-' + name)], name, success=False)

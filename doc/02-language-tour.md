@@ -16,13 +16,13 @@
 ## 1. 类型与变量
 
 ```lepus
-void main() {
-    int8 small = 127;
-    int64 count = 0;
-    float64 ratio = 3.5;
-    bool ready = true;
-    char initial = 'M';
-    String name = "Lepus";
+fn main() {
+    let mut small : int8 = 127;
+    let mut count : int64 = 0;
+    let mut ratio : float64 = 3.5;
+    let mut ready : bool = true;
+    let mut initial : char = 'M';
+    let mut name : String = "Lepus";
     println("{} {} {} {} {} {}", small, count, ratio, ready, initial, name);
 }
 ```
@@ -36,12 +36,12 @@ void main() {
 浮点字面量无后缀时为 `float64`；从 v0.18.1 起，小写 `f` 后缀固定为 `float32`，
 例如 `1f`、`1.25f`、`1e2f`。`let value = 1.25f;` 推导为 `float32`，
 可直接传给 `float32` 参数。带后缀的字面量先按 32 位浮点舍入，之后即使扩宽为
-`float64` 也不会恢复精度，例如 `float64 rounded = 16777217f;` 的值为 `16777216`。
+`float64` 也不会恢复精度，例如 `let mut rounded : float64 = 16777217f;` 的值为 `16777216`。
 大写 `F` 不属于此后缀语法；十六进制整数中的 `f` 仍是十六进制数字。
 
 整数的小写 `u` 后缀表示无符号字面量，例如 `1u`、`0xffu`、`b_101u`。
 无上下文时默认 `uint64`，支持完整范围 `0u` 到 `18446744073709551615u`；
-在无符号整型上下文中按目标位宽检查，例如 `uint8 value = 255u;` 合法，`256u` 越界。
+在无符号整型上下文中按目标位宽检查，例如 `let mut value : uint8 = 255u;` 合法，`256u` 越界。
 换成有符号类型需要显式转换。`-1u`、`-(1u)`、`-+1u` 在编译期报错；
 需要有符号负数可写 `-1` 或 `-(int64)1u`。这条限制针对字面量的一元负号，
 无符号二元运算仍按位宽回绕，例如 `0u - 1u` 得到 `uint64` 最大值。
@@ -55,15 +55,15 @@ void main() {
 ## 2. 控制流
 
 ```lepus
-int64 classify(int64 value) {
+fn classify(int64 value) -> int64 {
     if (value < 0) { return -1; }
     elif (value == 0) { return 0; }
     else { return 1; }
 }
-void main() {
-    int64 sum = 0;
+fn main() {
+    let mut sum : int64 = 0;
     {
-        int64 i = 1;
+        let mut i : int64 = 1;
         while (i <= 5) {
  sum = sum + i;
             i = i + 1;
@@ -94,14 +94,14 @@ enum Message {
     Move(int32 x, int32 y),
     Text(String text)
 };
-void show(Message message) {
+fn show(Message message) {
     match (message) {
         Message::Quit => { println("quit"); }
         Message::Move(x, y) => { println("move {} {}", x, y); }
         Message::Text(text) => { println("text {}", text); }
     }
 }
-void main() {
+fn main() {
     show(Message::Quit);
     show(Message::Move(3, 7));
     show(Message::Text("hello"));
@@ -121,13 +121,13 @@ text hello
 ## 4. 值语义与引用（浅尝）
 
 ```lepus
-void main() {
-    String original = "hello";
-    String copy = original;
+fn main() {
+    let mut original : String = "hello";
+    let mut copy : String = original;
     copy[0] = 'H';
     println("{} {}", original, copy);
-    int64 value = 7;
-    int64 mut& ref = &value;
+    let mut value : int64 = 7;
+    let mut ref : int64 &mut = &value;
     ref = 9;
     println("{}", value);
 }
@@ -140,7 +140,7 @@ hello Hello
 
 `copy = original` 复制的是值，改 `copy` 不影响 `original`——没有别名共享，也没有"谁拥有它"的问题。
 
-引用写作 `T mut&`（可变）或 `T const&`（只读），`T &` 等价于 `T const&`。引用**非空**：它必须指向一个确实存在的东西，没有 `null`，也就没有空指针解引用。
+引用写作 `T &mut`（可变）或 `T &const`（只读），`T &` 等价于 `T &const`。引用**非空**：它必须指向一个确实存在的东西，没有 `null`，也就没有空指针解引用。
 
 这里只看语法。借用来源、移动或释放后的访问会在什么情况下被拒绝，见[核心概念](03-core-concepts.md)。
 
@@ -149,11 +149,11 @@ hello Hello
 ## 5. 可能没有的值：Option 与 Result
 
 ```lepus
-Option<int64> find_even(int64 value) {
+fn find_even(int64 value) -> Option<int64> {
     if (value % 2 == 0) { return Option<int64>::Value(value); }
     return Option<int64>::None;
 }
-void main() {
+fn main() {
     match (find_even(3)) {
         Option<int64>::Value(v) => { println("value {}", v); }
         Option<int64>::None => { println("none"); }
@@ -170,15 +170,15 @@ none
 失败可携带信息的版本是 `Result<T, E>`，配合 `?` 提前返回：
 
 ```lepus
-Result<int64, Error> parse_value(bool valid) {
+fn parse_value(bool valid) -> Result<int64, Error> {
     if (valid) { return Result<int64, Error>::Ok(20); }
     return Result<int64, Error>::Fail(MessageError::from("bad input"));
 }
-Result<int64, Error> doubled(bool valid) {
-    int64 value = parse_value(valid)?;
+fn doubled(bool valid) -> Result<int64, Error> {
+    let mut value : int64 = parse_value(valid)?;
     return Result<int64, Error>::Ok(value * 2);
 }
-void main() {
+fn main() {
     match (doubled(true)) {
         Result<int64, Error>::Ok(v) => { println("ok={}", v); }
         Result<int64, Error>::Fail(e) => { println("err={}", e.toString()); }
@@ -194,23 +194,27 @@ ok=40
 
 ---
 
-## 6. 结构体、接口与泛型
+## 6. 结构体、trait 与泛型
 
 ```lepus
-interface Shape { int64 area(); };
-struct Circle : Shape {
+trait Shape { fn area() -> int64 ; };
+struct Circle {
     int64 r;
-    int64 area() { return 3 * r * r; }
-};
-struct Square : Shape {
+}
+impl Shape for Circle {
+    fn area() -> int64 { return 3 * r * r; }
+}
+struct Square {
     int64 side;
-    int64 area() { return side * side; }
-};
-int64 total<T: Shape>(T shape) { return shape.area(); }
-void main() {
-    Circle c;
+}
+impl Shape for Square {
+    fn area() -> int64 { return side * side; }
+}
+fn total<T: Shape>(T shape) -> int64 { return shape.area(); }
+fn main() {
+    let mut c : Circle;
     c.r = 2;
-    Square s;
+    let mut s : Square;
     s.side = 3;
     println("{} {}", total<Circle>(c), total<Square>(s));
 }
@@ -220,9 +224,9 @@ void main() {
 12 9
 ```
 
-`T: Shape` 是接口约束。泛型在编译期单态化，调用点静态确定，没有虚表开销。
+`T: Shape` 是 trait 约束。泛型在编译期单态化，调用点静态确定，没有虚表开销。
 
-需要**运行期**多态时，把对象装进 `std::core::Any` 再按接口取出引用（`Shape mut& view = boxed.getReference();`），具体类型在运行时决定。完整例子见 [`example/samples/interface.lep`](../example/samples/interface.lep)。
+需要**运行期**多态时，把对象装进 `std::core::Any` 再按 trait 取出引用（`let mut view : Shape &mut = boxed.getReference();`），具体类型在运行时决定。完整例子见 [`example/samples/interface.lep`](../example/samples/interface.lep)。
 
 结构体还能写构造器（`T v = new T(...)` 调用）、`Drop` 析构逻辑、运算符重载——见[语言参考](04-language-reference.md)。
 
@@ -235,17 +239,17 @@ struct Player {
     String name;
     int64 score;
 };
-void main() {
-    List<Player> players;
-    Player a;
+fn main() {
+    let mut players : List<Player>;
+    let mut a : Player;
     a.name = "amy";
     a.score = 30;
-    Player b;
+    let mut b : Player;
     b.name = "bob";
     b.score = 55;
     players.push(a);
     players.push(b);
-    int64 best = 0;
+    let mut best : int64 = 0;
     for (Player p in players) {
         if (p.score > best) { best = p.score; }
     }
@@ -259,13 +263,12 @@ best=55 count=2
 
 `List<T>`、`Map<K, V>`、`Set<T>` 是内建容器，`push` / `len` / `[]` / `has` / `remove` 等为常用操作。`for-in` 遍历的是值。
 
-链式迭代需要 `import std::iter;`：
+链式迭代已并入 `std::core`，无需 import：
 
 ```lepus
-import std::iter;
-int64 square(int64 value) { return value * value; }
-bool even(int64 value) { return value % 2 == 0; }
-void main() {
+fn square(int64 value) -> int64 { return value * value; }
+fn even(int64 value) -> bool { return value % 2 == 0; }
+fn main() {
     let picked = intIter(1, 6).map(square).filter(even).collect();
     println("{} {}", picked.len(), picked[0]);
 }
@@ -282,20 +285,20 @@ void main() {
 ## 8. 数组与元组
 
 ```lepus
-void main() {
+fn main() {
     int64 fixed[3];
     fixed[0] = 1;
     fixed[1] = 2;
     fixed[2] = 3;
-    int64 total = 0;
+    let mut total : int64 = 0;
     {
-        int64 i = 0;
+        let mut i : int64 = 0;
         while (i < 3) {
  total = total + fixed[i];
             i = i + 1;
         }
     }
-    int64 runtime[] = new[4];
+    let mut runtime : int64[] = new[4];
     runtime[0] = 10;
     println("fixed={} runtime0={}", total, runtime[0]);
 }
@@ -310,10 +313,10 @@ fixed=6 runtime0=10
 元组用圆括号，成员按 `[0]` / `[1]` 读：
 
 ```lepus
-(int64, String) describe(int64 id) {
+fn describe(int64 id) -> (int64, String) {
     return (id, "player");
 }
-void main() {
+fn main() {
     let info = describe(7);
     println("{} {}", info[0], info[1]);
 }
@@ -328,9 +331,9 @@ void main() {
 ## 9. 函数类型与 fn 闭包
 
 ```lepus
-void main() {
-    int64 fn(int64) square = int64 fn(int64 x) { x * x };
-    int64 base = 5;
+fn main() {
+    int64 fn(int64) square = fn (int64 x) -> int64 { x * x };
+    let mut base : int64 = 5;
     let offset = fn(int64 x) { x + base };
     println("{} {}", square(4), offset(4));
 }
@@ -340,19 +343,18 @@ void main() {
 16 9
 ```
 
-`R fn(A, B)` 是函数类型，可以写在变量、形参、字段上。Lambda 用 `fn(参数) { 体 }`，返回类型可省（由体推导）。外部局部变量默认按 `const&` 捕获，`fn const(...)` 与默认写法等价：能看到来源的新值，但不能修改来源。`fn mut(...)` 按 `mut&` 捕获并允许写回。`fn copy(...)` 捕获可修改的独立副本；`fn move(...)` 把来源的拥有值移入闭包，原绑定禁止读写，须重新声明新的同名变量后使用。复制闭包会复制内部拥有状态，引用捕获仍指向同一来源。按引用捕获不得超出来源寿命；拥有捕获仅在其中不包含短寿命引用时可以返回。捕获列表写作 `fn copy[a, b] mut[c] const[d] move[e](int64 x) { ... }`，未列出的外部局部变量默认按 `const&` 捕获；列表后可追加一个默认方式，如 `fn copy[a, b] mut(int64 x)` 表示其余变量按 `mut&` 捕获。默认方式只能声明一次，`copy[a, b] mut const(...)` 会报错。
+`R fn(A, B)` 是函数类型，可以写在变量、形参、字段上。Lambda 用 `fn(参数) { 体 }`，返回类型可省（由体推导）。外部局部变量默认按 `&const` 捕获，`fn const(...)` 与默认写法等价：能看到来源的新值，但不能修改来源。`fn mut(...)` 按 `&mut` 捕获并允许写回。`fn copy(...)` 捕获可修改的独立副本；`fn move(...)` 把来源的拥有值移入闭包，原绑定禁止读写，须重新声明新的同名变量后使用。复制闭包会复制内部拥有状态，引用捕获仍指向同一来源。按引用捕获不得超出来源寿命；拥有捕获仅在其中不包含短寿命引用时可以返回。捕获列表写作 `fn copy[a, b] mut[c] const[d] move[e](int64 x) { ... }`，未列出的外部局部变量默认按 `&const` 捕获；列表后可追加一个默认方式，如 `fn copy[a, b] mut(int64 x)` 表示其余变量按 `&mut` 捕获。默认方式只能声明一次，`copy[a, b] mut const(...)` 会报错。
 
 ---
 
 ## 10. 字符串
 
 ```lepus
-import std::text;
-void main() {
-    String name = "Lepus";
-    String joined = name + " " + format("{}", 2026);
+fn main() {
+    let mut name : String = "Lepus";
+    let mut joined : String = name + " " + format("{}", 2026);
     println("{}", joined);
-    println("first={} upper={}", name[0], Text::toUpper(name));
+    println("first={} upper={}", name[0], name.toUpper());
 }
 ```
 
@@ -361,7 +363,7 @@ Lepus 2026
 first=M upper=LEPUS
 ```
 
-`+` 拼接，`[]` 取字符，`format` 格式化。切分、查找、大小写、去空白等工具在 `std::text::Text` 里（`find` / `split` / `join` / `replace` / `trim` / `padStart` …），需要 `import std::text;`。
+`+` 拼接，`[]` 取字符，`format` 格式化；大小写、切分、查找、去空白等 String 方法直接调用，无需额外导入。
 
 ---
 
@@ -371,7 +373,7 @@ first=M upper=LEPUS
 $macro SQUARE(x) -> {
 ((x) * (x))
 }
-void main() {
+fn main() {
     println("detail square5={}", $SQUARE(5));
 }
 ```
@@ -410,8 +412,7 @@ detail square5=25
 | 非空引用与逃逸检查 | 引用不能活得比它指的东西久 | [核心概念](03-core-concepts.md) |
 | 无 GC 的资源管理 | `Drop` / `Closeable`，离开作用域确定性释放 | [核心概念](03-core-concepts.md) |
 | `abi` 块与 C ABI | 声明外部函数 / 导出 Lepus 函数给 C | [宿主集成与 C ABI](08-host-integration.md) |
-| 注解与反射 | 编译期注解与运行期类型化元数据查询 | [语言参考](04-language-reference.md) |
-| 线程与并发 | `std::thread`、`std::concurrency` | [标准库概览](07-stdlib-overview.md) |
+| 编译期注解 | `@MoveOnly` 等编译期约束 | [语言参考](04-language-reference.md) |
 | 部署原生产物 | `build` 可执行文件、`--shared` 动态库 | [交付安全](05-delivery-security.md) |
 
 ---
@@ -425,4 +426,4 @@ detail square5=25
 | 看更多可运行样例 | [`example/samples/`](../example/samples/) |
 | 建一个正式工程 | `lepus new my-app`，见[工具链使用](09-toolchain.md) |
 
-函数类型和匿名函数的返回类型统一前置：`int64 fn(int64, int64) callback`、`int64 fn(int64 x) { x + 1 }`。推导返回类型写 `fn(int64 x) { x + 1 }`，不写箭头。
+函数类型和匿名函数的返回类型统一前置：`int64 fn(int64, int64) callback`、`fn (int64 x) -> int64 { x + 1 }`。推导返回类型写 `fn(int64 x) { x + 1 }`，不写箭头。

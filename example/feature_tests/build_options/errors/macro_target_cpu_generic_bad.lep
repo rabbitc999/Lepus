@@ -1,1 +1,1 @@
-void main() { println("{}", $cpu<int64>); }
+fn main() { println("{}", $cpu<int64>); }

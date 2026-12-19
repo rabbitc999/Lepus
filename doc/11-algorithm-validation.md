@@ -40,8 +40,8 @@
 [`borrow_algorithms.lep`](../tests/fixtures/borrow_algorithms.lep) 使用实际堆分配节点，
 而非用数组模拟指针：
 
-- 链表使用 `Option<Link mut&>`，执行构建、原地反转、逐项验证及迭代释放。
-- 二叉搜索树使用 `Option<Tree mut&>`，执行插入、重复值计数、中序验证及后序释放。
+- 链表使用 `Option<Link &mut>`，执行构建、原地反转、逐项验证及迭代释放。
+- 二叉搜索树使用 `Option<Tree &mut>`，执行插入、重复值计数、中序验证及后序释放。
 - 图使用前向星表示，包含自环、重边和不可达节点；从所有起点交叉检查 DFS 与 BFS。
 - 节点析构计数必须等于分配数，标准错误不得出现泄漏提示。
 

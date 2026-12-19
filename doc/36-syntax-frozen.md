@@ -43,12 +43,12 @@
 | 内建类型 | `int8` `int16` `int32` `int64` `uint8` `uint16` `uint32` `uint64` `float32` `float64` `bool` `char` `void` |
 | 字面量与通配 | `true` `false` `_` |
 | 声明与修饰 | `let` `const` `mut` `static` `inline` `export` `copy` `move` |
-| 类型定义 | `struct` `enum` `interface` `opcode` `impl` `type` |
+| 类型定义 | `struct` `enum` `trait` `opcode` `impl` `type` |
 | 模块 | `module` `import` |
 | 控制流 | `if` `elif` `else` `while` `for` `in` `loop` `match` `break` `continue` `return` `yield` `defer` `scope` |
 | 内存与资源 | `new` `drop` `unsafe` `cast` |
 | 函数值 | `fn` |
-| 编译期注解 | `@Native` `@Export` `@MoveOnly` `@CopyOnly` `@OperatorDerive(接口)` `@OperatorRight(接口)` |
+| 编译期注解 | `@Native` `@Export` `@MoveOnly` `@CopyOnly` `@OperatorDerive(trait)` `@OperatorRight(trait)` |
 | 生命周期契约 | `@Borrow` `@StaticSource` 保留名 `ret` | 写在函数声明前；保留名 `ret` 指返回值 |
 | 宏语法词 | `$macro` `$replace` `$match` `$else` `$elif` `$else_if` `$regex` `$for` `$while` `$loop` `$break` `$continue` `$let` `$set` `$if` `$implement`，匹配类别 `is` `expr` `ident` `type` `block` `stmt` `pattern`；宏泛型推导来源保留名 `res` |
 
@@ -76,29 +76,34 @@
 - `->` 用于指针成员访问；普通成员访问使用 `.`。函数类型与匿名函数的显式返回类型写在 `fn` 前。
 - `...` 用于变长形参、函数类型参数与宏参数片段；`..` 只在宏参数里作变长片段标记，两者不能互换。
 - `?` 是**后缀**传播运算符，必须紧跟表达式，不能前置。
-- `::` 用于模块与类型限定（`Result<int32, int32>::Ok`、`std::text::Text`）。
+- `::` 用于模块与类型限定（`Result<int32, int32>::Ok`、`std::core::String`）。
 
 ## 5 冻住的结构形状
 
 | 结构 | 冻结写法 | 备注 |
 | --- | --- | --- |
-| 入口 | `void main()`，可无参或接收 `List<String>` | 返回类型必须是 `void`；LLVM 构建 动态库可省略入口 |
+| 入口 | `fn main()`，可无参或接收 `List<String>` | 返回类型必须是 `void`；LLVM 构建 动态库可省略入口 |
 | 模块与导入 | `module 名字;` / `import 模块::名字;` | 每条独立一行 |
-| 结构体 | `struct 名字 { … }`，尾分号可选 | 定义时写 `struct`，引用类型时只写名字 |
+| 结构体 | `struct 名字 { … }`，尾分号可选 | 定义时写 `struct`，引用类型时只写名字；声明处只写字段，方法写在 `impl` 块中 |
 | 枚举 | `enum 名字 { 变体, 变体(类型) }` | 带载荷变体用括号 |
-| 接口 | `interface 名字 { 函数声明; }`，可 `: 基接口` | 字段声明被拒绝 |
+| trait | `trait 名字 { 函数声明; }`，可 `: 基 trait` | 字段声明被拒绝；成员为抽象方法、默认方法与关联类型声明 |
+| 固有实现 | `impl 类型 { 成员 }` | 只含固有方法、静态方法、构造器与关联类型 |
+| trait 实现 | `impl trait for 类型 { 成员 }` / `impl !trait for 类型 {}` | 肯定实现必须补齐全部必需方法；否定实现仅用于标记 trait 且块为空 |
 | 不透明对象 | `opcode 名字 { new = 模块符号; }` | `@MoveOnly` 写在 `opcode` 前 |
 | 透明类型别名 | `type alias 名称<T> = 类型;` | 模块层声明，泛型参数可省略 |
-| 宿主类型 / 函数 | `type 名字 = 类型;` / `返回类型 名字(形参);` | 只有声明，没有函数体 |
-| C ABI 导入 | `@Native("C", "库", "符号") 返回类型 名字(形参);` | 可选释放函数写为 `["释放符号"]`，数组另需长度形参 |
-| C ABI 导出 | `@Export("符号") 返回类型 名字(形参) { … }` | 构建命令指定输出库 |
-| 接口绑定 | `impl 类型 : 接口 = 符号;` | 宿主实现登记 |
-| 函数 | `返回类型 名字(形参) { … }`，可 `inline` 或 `export` | 运算符重载写 `返回类型 operator+(左, 右) { … }` |
+| 宿主类型 / 函数 | `type 名字 = 类型;` / `fn 名字(形参) -> 返回类型 ;` | 只有声明，没有函数体 |
+| C ABI 导入 | `@Native("C", "库", "符号") fn 名字(形参) -> 返回类型 ;` | 可选释放函数写为 `["释放符号"]`，数组另需长度形参 |
+| C ABI 导出 | `@Export("符号") fn 名字(形参) -> 返回类型 { … }` | 构建命令指定输出库 |
+| 宿主实现绑定 | `impl 类型 : trait = 符号;` | 宿主实现登记 |
+| 并发持有修饰符 | `T &arc` / `T &weak` / `T &atom` / `T &rwlock` | 后置持有修饰符，等价于 `Arc` / `Weak` / `Atomic` / `RwLock`，可链式组合；不能包裹借用，`&weak` 只能在最外层 |
+| 函数 | `fn 名字(形参) -> 返回类型 { … }`，可 `inline` 或 `export` | 运算符重载写 `返回类型 operator+(左, 右) { … }` |
 | 函数（fn 前缀） | `fn 名字(形参) -> 返回类型 { … }`、`fn 名字(形参) { … }`（返回 `void`） | 与前置写法等价；泛型写 `fn 名字<T>(形参) -> 返回类型`，返回闭包写 `-> (T fn(T v))`、`-> fn(T v) -> T` 或 `-> (fn(T v) -> T)`。后置函数类型只在返回类型位置（括号可加可不加），后置写法的形参名会被擦掉；`fn` 后直接跟 `(` 是 lambda |
 | 全局变量 | `类型 名字;` / `类型 名字 = 表达式;` | 顶层、不在函数内 |
 | 局部声明 | `let 名字 = 表达式;`、`类型 名字 = 表达式;`、`let (a, b) = 表达式;` | 解构只能用 `let (...)` |
-| 具名函数 | `返回类型 名字(形参) { … }`，可与 `let` 声明同处语句位置 | 返回类型是参数与函数体的类型锚点 |
-| 引用 | `T&`（只读）、`T const&`、`T mut&` | 引用非空；`Option<T &>` 表示可能没有 |
+| 具名函数 | `fn 名字(形参) -> 返回类型 { … }`，可与 `let` 声明同处语句位置 | 返回类型是参数与函数体的类型锚点 |
+
+旧关键字 `interface` 以及 `struct` / `enum` 声明处的 `: trait` 列表只保留迁移诊断，不再作为可书写语法；请分别使用 `trait` 与 `impl Trait for Type { ... }`。
+| 引用 | `T&`（只读）、`T &const`、`T &mut` | 引用非空；`Option<T &>` 表示可能没有 |
 | 数组 | 局部拥有数组与形参均可用 `T[] a` / `T a[]`（运行时长度）；定长声明用 `T a[N]` / `T a[N, M]` / `T a[N][M]` | 运行时局部数组必须初始化，可用 `new[n]` 或独立的数组值；固定维度为编译期正整数；全局拥有数组声明使用 `T a[]` |
 | 函数类型 | `返回类型 fn(参数类型)` | 可包含文法允许的形参声明；调用签名按参数类型匹配 |
 | 语句 | 块、`if/elif/else`、`while`、`loop`、`for x in 源`（圆括号可选）、`match`、`return`、`break`、`continue`、`yield`、`defer`、`scope(exit)`、表达式语句 | 表达式语句必须以 `;` 结束 |

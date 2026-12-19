@@ -60,7 +60,7 @@ def main():
     (work / 'results.json').write_text(json.dumps(dict(
         compiler_sha256=hashlib.sha256(compiler.read_bytes()).hexdigest(), results=records),
         ensure_ascii=False, indent=2), encoding='utf-8')
-    print('interface object copy: 4 modes, checked/unchecked, snapshots, mutation, closures and O3 ABI OK;', work)
+    print('trait object copy: 4 modes, checked/unchecked, snapshots, mutation, closures and O3 ABI OK;', work)
 
 
 if __name__ == '__main__':

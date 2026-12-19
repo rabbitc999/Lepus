@@ -1,1 +1,1 @@
-void main() { int64* pointer = null; }
+fn main() { let mut pointer : int64* = null; }

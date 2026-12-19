@@ -1,14 +1,14 @@
 /* 两个重载在同一个"档位"里都能接住 `f(1, 1)`（各有一处要 int64 → float64），
  * 编译器不猜，直接报"有多个重载同样匹配"。 */
 
-int64 pick(int64 a, float64 b) {
+fn pick(int64 a, float64 b) -> int64 {
     return 1;
 }
 
-int64 pick(float64 a, int64 b) {
+fn pick(float64 a, int64 b) -> int64 {
     return 2;
 }
 
-void main() {
+fn main() {
     std::core::println("{}", pick(1, 1));
 }

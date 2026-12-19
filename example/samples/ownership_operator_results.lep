@@ -1,16 +1,16 @@
 // 重载运算可以返回字符串或容器，结果同普通函数返回值一样归调用方。
-struct Producer : Add<String,int64>, Subtract<List<String>,int64>, Negate<String,Producer>, Multiply<String const&,int64> {
-    String text;
-    String leftAdd(int64 value){return self.text+"!";}
-    List<String> leftSub(int64 value){List<String> result;result.push(self.text);return result;}
-    String const& leftMul(int64 value){return &self.text;}
-    String negate(Producer value){return self.text+"-";}
+struct Producer {
+    String text; } impl Add<String,int64> for Producer {} impl Subtract<List<String>,int64> for Producer {} impl Negate<String,Producer> for Producer {} impl Multiply<String &const,int64> for Producer {}; impl Producer {
+    fn leftAdd(int64 value) -> String {return self.text+"!";}
+    fn leftSub(int64 value) -> List<String> {List<String> result;result.push(self.text);return result;}
+    fn leftMul(int64 value) -> String &const {return &self.text;}
+    fn negate(Producer value) -> String {return self.text+"-";}
 };
-struct Borrower : Negate<String const&,Borrower> {
-    String text;
-    String const& negate(Borrower value){return &self.text;}
+struct Borrower {
+    String text; } impl Negate<String &const,Borrower> for Borrower {}; impl Borrower {
+    fn negate(Borrower value) -> String &const {return &self.text;}
 };
-void main(){
+fn main() {
     Producer source;source.text="live";
     Borrower owner;owner.text="borrow";
     for (int64 i=0; i<64; i=i+1) {

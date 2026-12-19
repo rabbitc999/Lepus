@@ -91,18 +91,6 @@ const LepusAbiRecord *LEPUS_ABI_CALL abi_sql_records(size_t *count);
  */
 const LepusAbiRecord *LEPUS_ABI_CALL abi_sql_ipage_records(size_t *count);
 /**
- * @brief 取得大整数与高精度小数的 C 入口表。
- * @param count 接收表项数，可为空。
- * @return 进程存活期间有效的只读表。
- */
-const LepusAbiRecord *LEPUS_ABI_CALL abi_big_number_records(size_t *count);
-/**
- * @brief 取得符号表达式的 C 入口表。
- * @param count 接收表项数，可为空。
- * @return 进程存活期间有效的只读表。
- */
-const LepusAbiRecord *LEPUS_ABI_CALL abi_cas_records(size_t *count);
-/**
  * @brief 取得集合存储、迭代租约与程序参数的 C 入口表。
  * @param count 接收表项数，可为空。
  * @return 进程期有效的只读表。

@@ -1,1 +1,1 @@
-void main() { String value = "abc"; String mut& ref = &value; ref[1] = 42; }
+fn main() { let mut value : String = "abc"; let mut ref : String &mut = &value; ref[1] = 42; }

@@ -1,16 +1,11 @@
-import std::macro;
-struct Wrap<T> {
-    T value;
-    $std::macro::Clone<Wrap<T>>(clone);
-}
 $macro DECLARE<T>(name:ident) -> stmt {
-T name;
+    T name;
 }
 $macro INITIALIZE<T>(name:ident, value:expr) -> stmt {
-T name = value;
+    T name = value;
 }
-int64 increment(int64 value) { return value + 1; }
-void main() {
+fn increment(int64 value) -> int64 { return value + 1; }
+fn main() {
     $DECLARE<Map<String, List<(int64, String)>>>(mapping);
     List<(int64, String)> entries;
     entries.push(((int64)7, "七"));
@@ -19,10 +14,5 @@ void main() {
     $INITIALIZE<(int64, String)>(pair, ((int64)9, "九"));
     $INITIALIZE<int64 fn(int64)>(callback, increment);
     assert(pair[0] == 9 && pair[1] == "九" && callback(5) == 6);
-    Wrap<Wrap<String>> original;
-    original.value.value = "nested";
-    let copied = original.clone();
-    copied.value.value = "changed";
-    assert(original.value.value == "nested" && copied.value.value == "changed");
-    println("syntax macro types: map,list,tuple,function,nested clone");
+    println("syntax macro types: map,list,tuple,function");
 }

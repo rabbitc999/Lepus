@@ -1,1 +1,1 @@
-void main(){do { } while(false);}
+fn main() {do { } while(false);}

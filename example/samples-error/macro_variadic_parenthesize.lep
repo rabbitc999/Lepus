@@ -1,4 +1,4 @@
 $macro BAD(`...items) -> {
 items
 }
-void main() { }
+fn main() { }

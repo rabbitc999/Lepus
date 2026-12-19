@@ -32,62 +32,58 @@ LEPUS_ABI_EXPORT void hostUpdate(int64_t (*function)(int64_t), int64_t *value) {
 """
 
 DEMO = """@Native("C", "{library}", "hostApply")
-int64 hostApply(int64 fn(int64) function, int64 value);
+fn hostApply(int64 fn(int64) function, int64 value) -> int64 ;
 @Native("C", "{library}", "hostFloat")
-float32 hostFloat(float32 fn(float32) function, float32 value);
+fn hostFloat(float32 fn(float32) function, float32 value) -> float32 ;
 @Native("C", "{library}", "hostBool")
-bool hostBool(bool fn(bool) function, bool value);
+fn hostBool(bool fn(bool) function, bool value) -> bool ;
 @Native("C", "{library}", "hostNotify")
-void hostNotify(void fn(int64) function, int64 value);
+fn hostNotify(void fn(int64) function, int64 value) ;
 @Native("C", "{library}", "hostUpdate")
-void hostUpdate(int64 fn(int64) function, int64 mut& value);
+fn hostUpdate(int64 fn(int64) function, int64 &mut value) ;
 
 int64 notifications = 0;
 
-int64 triple(int64 value) {{ return value * 3; }}
-void notify(int64 value) {{ notifications += value; }}
-int64 increment(int64 value) {{ return value + 1; }}
-int64 applyTwice(int64 fn(int64) inner, int64 value)
-{{
+fn triple(int64 value) -> int64 {{ return value * 3; }}
+fn notify(int64 value) {{ notifications += value; }}
+fn increment(int64 value) -> int64 {{ return value + 1; }}
+fn applyTwice(int64 fn(int64) inner, int64 value) -> int64 {{
     return hostApply(inner, hostApply(inner, value));
 }}
-int64 reenter(int64 depth)
-{{
+fn reenter(int64 depth) -> int64 {{
     if (depth == 0) {{ return 1; }}
     return hostApply(reenter, depth - 1) + 1;
 }}
 
-void main()
-{{
+fn main() {{
     assert(hostApply(triple, 7) == 21);
-    assert(hostApply(int64 fn(int64 x) {{ x + 1 }}, 7) == 8);
+    assert(hostApply(fn (int64 x) -> int64 {{ x + 1 }}, 7) == 8);
     int64 offset = 5;
-    let captured = int64 fn copy(int64 x) {{ x + offset }};
+    let captured = fn copy (int64 x) -> int64 {{ x + offset }};
     assert(hostApply(captured, 7) == 12);
     int64 moved = 9;
-    let owned = int64 fn move(int64 x) {{ x + moved }};
+    let owned = fn move (int64 x) -> int64 {{ x + moved }};
     assert(hostApply(owned, 7) == 16);
-    assert(hostFloat(float32 fn(float32 x) {{ x + 0.5f }}, 1.25f) == 1.75f);
-    assert(hostBool(bool fn(bool value) {{ !value }}, false));
+    assert(hostFloat(fn (float32 x) -> float32 {{ x + 0.5f }}, 1.25f) == 1.75f);
+    assert(hostBool(fn (bool value) -> bool {{ !value }}, false));
     hostNotify(notify, 4);
-    hostNotify(void fn(int64 value) {{ notify(value + 1); }}, 5);
+    hostNotify(fn (int64 value) -> void {{ notify(value + 1); }}, 5);
     assert(notifications == 10);
     int64 counter = 6;
     hostUpdate(increment, &counter);
     assert(counter == 7);
     assert(applyTwice(triple, 7) == 63);
-    assert(applyTwice(int64 fn(int64 x) {{ x + 1 }}, 7) == 9);
+    assert(applyTwice(fn (int64 x) -> int64 {{ x + 1 }}, 7) == 9);
     assert(hostApply(reenter, 12) == 13);
     println("{expected}");
 }}
 """
 
 PANIC = """@Native("C", "{library}", "hostApply")
-int64 hostApply(int64 fn(int64) function, int64 value);
+fn hostApply(int64 fn(int64) function, int64 value) -> int64 ;
 
-void main()
-{{
-    int64 got = hostApply(int64 fn(int64 x) {{ panic("Lepus callback panic"); return x; }}, 1);
+fn main() {{
+    int64 got = hostApply(fn (int64 x) -> int64 {{ panic("Lepus callback panic"); return x; }}, 1);
     println("unexpected callback success {{}}", got);
 }}
 """
@@ -137,7 +133,7 @@ def main():
         assert result.returncode != 0, result
         assert 'Lepus callback panic' in result.stderr, result.stderr
         assert 'unexpected callback success' not in result.stdout, result.stdout
-    print('BUILD sync callbacks: named, inline, copy/move capture, float32/bool/void, mut&, higher-order, reentry and panic passed')
+    print('BUILD sync callbacks: named, inline, copy/move capture, float32/bool/void, &mut, higher-order, reentry and panic passed')
 
 
 if __name__ == '__main__':

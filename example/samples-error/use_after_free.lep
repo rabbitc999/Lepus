@@ -1,6 +1,6 @@
 /* drop 之后再访问：静态借用检查拒绝释放后的访问 */
-void main() {
-    int64 n = 4;
+fn main() {
+    let mut n : int64 = 4;
     int64 a[] = new[n];
     a[0] = 7;
     a[1] = 8;

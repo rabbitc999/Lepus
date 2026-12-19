@@ -1,14 +1,15 @@
 /* 右向被编译器指令 `@OperatorRight(Add)` 禁止：左向 `a + 5` 能用，右向 `5 + a` 报错。 */
 
 @OperatorRight(Add)
-struct Vec : Add<int64,int64> {
-    int64 v;
+struct Vec {
+    int64 v; } impl Add<int64,int64> for Vec {}; impl Vec {
 
-    int64 leftAdd(int64 other) { return self.v + other; }
+
+    fn leftAdd(int64 other) -> int64 { return self.v + other; }
 };
 
-void main() {
-    Vec a;
+fn main() {
+    let mut a : Vec;
     a.v = 10;
     println("5 + a = {}", 5 + a);
 }

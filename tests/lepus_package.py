@@ -58,15 +58,15 @@ def main():
         manifest.write_text(original.replace('version = "0.1.0"', 'version = "0.1.1"'), encoding='utf-8')
         rebuilt = run(emitted)
         assert '增量缓存命中' not in rebuilt.stderr, rebuilt.stderr
-        (project / 'include/extra.lep').write_text('module extra;\nint64 extraValue() { return 2; }\n', encoding='utf-8')
+        (project / 'include/extra.lep').write_text('module extra;\nfn extraValue() -> int64 { return 2; }\n', encoding='utf-8')
         assert '增量缓存命中' not in run(emitted).stderr
-        (project / 'include/extra.lep').write_text('module extra;\nint64 extraValue() { return 1; }\n', encoding='utf-8')
+        (project / 'include/extra.lep').write_text('module extra;\nfn extraValue() -> int64 { return 1; }\n', encoding='utf-8')
         manifest.write_text(original, encoding='utf-8')
         assert execute().stdout == 'lepus-ok\n'
         (project / 'include/extra.lep').write_text('module extra;\nint64 extraValue( { return 1; }\n', encoding='utf-8')
         failed = execute(success=False)
         assert 'extra.lep' in failed.stderr and '第 2 行' in failed.stderr, failed.stderr
-        (project / 'include/extra.lep').write_text('module extra;\nint64 extraValue() { return 1; }\n', encoding='utf-8')
+        (project / 'include/extra.lep').write_text('module extra;\nfn extraValue() -> int64 { return 1; }\n', encoding='utf-8')
         manifest.write_text(original.replace('tools::math', 'missing::module'), encoding='utf-8')
         assert 'missing::module' in execute(success=False).stderr
         for invalid in ('[package]\nname = "a"\nname = "b"\n', '[lepus]\ncommands = ["%define BAD 1"]\n', '[lepus]\nimport = ["bad::"]\n', '[lepus]\ninclude = ["missing.inc"]\n', '[other]\ninclude = []\n', '[package]\nversion = 42\n', '[lepus]\ndebug = "yes"\n', '[lepus]\nrun = "bogus"\n', '[lepus]\ninclude = ["unfinished"\n'):
@@ -77,7 +77,7 @@ def main():
         nested.mkdir()
         (nested / 'lepus.toml').write_text('[package]\nname="nested"\nversion="1.0.0"\nauthor="A"\n', encoding='utf-8')
         nested_source = nested / 'main.lep'
-        nested_source.write_text('void main() { }\n', encoding='utf-8')
+        nested_source.write_text('fn main() { }\n', encoding='utf-8')
         assert run([COMPILER, 'run', nested_source, '--out', work / 'nested']).stdout == ''
         binary = work / 'binary'
 

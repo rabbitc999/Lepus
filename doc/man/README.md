@@ -4,7 +4,7 @@
 [English](en/README.md) · **简体中文**
 <!-- END LANGUAGE NAVIGATION -->
 
-查询 API 必须显式写 `api` 子命令：`lepus man api std` 列出标准库模块，`lepus man api std::text::Text` 查看类型。省略 `api` 的 `lepus man std` 或 `lepus man std::text::Text` 会报参数错误并给出正确命令。
+查询 API 必须显式写 `api` 子命令：`lepus man api std` 列出标准库模块，`lepus man api std::core::String` 查看类型。省略 `api` 的 `lepus man std` 或 `lepus man std::core::String` 会报参数错误并给出正确命令。
 
 `lepus man` 从可执行文件中的标准库索引查询 API，无需网络、Python 或仓库目录。库 API 的完整网页参考仍在 [doc/library](../library/README.md)；本目录记录命令行为、数据结构及 [LSP 增量提示与缓存](lsp.md)。[English](en/README.md)
 
@@ -12,14 +12,14 @@
 
 ```sh
 lepus man
-lepus man api std::text
-lepus man api std::text::Text
-lepus man api std::text::Text::split
+lepus man api std::core
+lepus man api std::core::String
+lepus man api std::core::String::split
 lepus man api --search delimiter
 lepus man api --search split --exact
-lepus man --json std::text::Text::split
-lepus man api std::text::Text::split --run
-lepus man --lang en std::text::Text::split
+lepus man --json std::core::String::split
+lepus man api std::core::String::split --run
+lepus man --lang en std::core::String::split
 ```
 
 | 形式 | 内容 |

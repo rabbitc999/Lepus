@@ -1,31 +1,31 @@
 /* 自举实验实现；不是默认标准库替换。Map/Set 的键限定为 int64。 */
 import std::array;
 
-struct BootstrapList<T>: Index<T, int64>, Copy<BootstrapList<T>> {
-    std::array::DynamicArray<T> data;
-    void push(T value) { self.data.push(value); }
-    T index(int64 key) { return self.data.at(key); }
-    void set(int64 key, T value) { self.data.set(key, value); }
-    T pop() { return self.data.pop().unwrap(); }
-    int64 len() { return self.data.len(); }
-    BootstrapList<T> copy() { return self; }
+struct BootstrapList<T>{
+    std::array::DynamicArray<T> data; } impl Index<T, int64> for BootstrapList<T>{} impl Copy<BootstrapList<T>> for BootstrapList<T>{}; impl BootstrapList<T> {
+    fn push(T value) { self.data.push(value); }
+    fn index(int64 key) -> T { return self.data.at(key); }
+    fn set(int64 key, T value) { self.data.set(key, value); }
+    fn pop() -> T { return self.data.pop().unwrap(); }
+    fn len() -> int64 { return self.data.len(); }
+    fn copy() -> BootstrapList<T> { return self; }
 };
 
 /** int64 键的开放寻址哈希表，线性探测、墓碑删除，装载率不超过一半。 */
-struct BootstrapMap<T>: Index<T, int64>, Copy<BootstrapMap<T>> {
+struct BootstrapMap<T>{
     int64[] keys;
     T[] values;
     uint8[] states;
     int64 slots;
     int64 count;
-    int64 used;
+    int64 used; } impl Index<T, int64> for BootstrapMap<T>{} impl Copy<BootstrapMap<T>> for BootstrapMap<T>{}; impl BootstrapMap<T> {
 
-    int64 bucket(int64 key) {
+    fn bucket(int64 key) -> int64 {
         int64 result = key % self.slots;
         if (result < 0) { result = result + self.slots; }
         return result;
     }
-    int64 find(int64 key) {
+    fn find(int64 key) -> int64 {
         if (self.slots == 0) { return -1; }
         int64 slot = self.bucket(key);
         int64 scanned = 0;
@@ -37,17 +37,17 @@ struct BootstrapMap<T>: Index<T, int64>, Copy<BootstrapMap<T>> {
         }
         return -1;
     }
-    int64 has(int64 key) {
+    fn has(int64 key) -> int64 {
         if (self.find(key) >= 0) { return 1; }
         return 0;
     }
-    T index(int64 key) {
+    fn index(int64 key) -> T {
         int64 slot = self.find(key);
         assert(slot >= 0, "BootstrapMap 键不存在");
         return self.values[slot];
     }
     /** 已保证容量和键不存在时插入，供正常写入和扩容重建共用。 */
-    void insertFresh(int64 key, T value) {
+    fn insertFresh(int64 key, T value) {
         int64 slot = self.bucket(key);
         while (self.states[slot] == 1) { slot = (slot + 1) % self.slots; }
         if (self.states[slot] == 0) { self.used = self.used + 1; }
@@ -56,7 +56,7 @@ struct BootstrapMap<T>: Index<T, int64>, Copy<BootstrapMap<T>> {
         self.states[slot] = 1;
         self.count = self.count + 1;
     }
-    void grow() {
+    fn grow() {
         assert(self.slots <= 4611686018427387903, "BootstrapMap 容量溢出");
         int64 previous = self.slots;
         int64 oldKeys[] = self.keys;
@@ -76,13 +76,13 @@ struct BootstrapMap<T>: Index<T, int64>, Copy<BootstrapMap<T>> {
             i = i + 1;
         }
     }
-    void put(int64 key, T value) {
+    fn put(int64 key, T value) {
         int64 slot = self.find(key);
         if (slot >= 0) { self.values[slot] = value; return; }
         if (self.slots == 0 || self.used >= self.slots / 2) { self.grow(); }
         self.insertFresh(key, value);
     }
-    void remove(int64 key) {
+    fn remove(int64 key) {
         int64 slot = self.find(key);
         if (slot < 0) { return; }
         T empty;
@@ -90,16 +90,16 @@ struct BootstrapMap<T>: Index<T, int64>, Copy<BootstrapMap<T>> {
         self.states[slot] = 2;
         self.count = self.count - 1;
     }
-    int64 len() { return self.count; }
-    BootstrapMap<T> copy() { return self; }
+    fn len() -> int64 { return self.count; }
+    fn copy() -> BootstrapMap<T> { return self; }
 };
 
 /** Set 复用自举哈希表，额外值槽保存零。 */
-struct BootstrapSet: Copy<BootstrapSet> {
-    BootstrapMap<int64> data;
-    void add(int64 key) { self.data.put(key, 0); }
-    int64 has(int64 key) { return self.data.has(key); }
-    void remove(int64 key) { self.data.remove(key); }
-    int64 len() { return self.data.len(); }
-    BootstrapSet copy() { return self; }
+struct BootstrapSet{
+    BootstrapMap<int64> data; } impl Copy<BootstrapSet> for BootstrapSet {}; impl BootstrapSet {
+    fn add(int64 key) { self.data.put(key, 0); }
+    fn has(int64 key) -> int64 { return self.data.has(key); }
+    fn remove(int64 key) { self.data.remove(key); }
+    fn len() -> int64 { return self.data.len(); }
+    fn copy() -> BootstrapSet { return self; }
 };

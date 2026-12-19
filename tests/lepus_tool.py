@@ -7,7 +7,7 @@ import subprocess
 from project_temp import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 COMPILER = compiler_path()
-SOURCE = 'void main() { println("Native command OK"); }\n'
+SOURCE = 'fn main() { println("Native command OK"); }\n'
 
 
 def run(*arguments, cwd=ROOT, success=True, language='zh'):

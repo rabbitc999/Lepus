@@ -1,10 +1,8 @@
 struct Item { int64 number; String name; };
-float64 readFloat(List<float64> const& values)
-{
+fn readFloat(List<float64> &const values) -> float64 {
     return values[0];
 }
-void main()
-{
+fn main() {
     List<int64> values;
     values.push(3);
     values.push(9);

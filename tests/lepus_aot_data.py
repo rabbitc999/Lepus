@@ -31,11 +31,11 @@ def main():
     if args.baseline:
         report['baseline_sha256'] = hashlib.sha256(args.baseline.read_bytes()).hexdigest()
     cases = {
-        'empty': ('void main() {}\n', ''),
-        'unused_literal': (''.join('String unused_' + str(index) + '() { return "DEAD_POOL_SENTINEL_' + str(index) + '_' + 'Z' * 1024 + '"; }\n' for index in range(64)) + 'void main() { println("alive"); }\n', 'alive\n'),
-        'zero_array': ('void main() { int64 values[8192]; assert(values[0] == 0 && values[8191] == 0); values[8191] = 47; println("{} {}", len(values), values[8191]); }\n', '8192 47\n'),
-        'empty_string': ('void main() { String value = ""; String duplicate = value; assert(duplicate.byteLength() == 0); println("{}", duplicate.byteLength()); }\n', '0\n'),
-        'unused_function_value': ('int64 dead_target(int64 x) { println("DEAD_FUNCTION_BODY_SENTINEL"); return x + 1; }\nint64 never_called() { int64 fn(int64) method = dead_target; return method(4); }\nvoid main() { println("alive"); }\n', 'alive\n'),
+        'empty': ('fn main() {}\n', ''),
+        'unused_literal': (''.join('String unused_' + str(index) + '() { return "DEAD_POOL_SENTINEL_' + str(index) + '_' + 'Z' * 1024 + '"; }\n' for index in range(64)) + 'fn main() { println("alive"); }\n', 'alive\n'),
+        'zero_array': ('fn main() { int64 values[8192]; assert(values[0] == 0 && values[8191] == 0); values[8191] = 47; println("{} {}", len(values), values[8191]); }\n', '8192 47\n'),
+        'empty_string': ('fn main() { String value = ""; String duplicate = value; assert(duplicate.byteLength() == 0); println("{}", duplicate.byteLength()); }\n', '0\n'),
+        'unused_function_value': ('fn dead_target(int64 x) -> int64 { println("DEAD_FUNCTION_BODY_SENTINEL"); return x + 1; }\nfn never_called() -> int64 { int64 fn(int64) method = dead_target; return method(4); }\nfn main() { println("alive"); }\n', 'alive\n'),
     }
     fixtures = ['fixed_array_values', 'array_parameter_values', 'function_types', 'lambda_callbacks', 'raw_pointer', 'raw_storage']
     for name in fixtures:

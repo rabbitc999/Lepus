@@ -113,7 +113,7 @@ bool readSignature(const Memory::String &source, Signature &signature, Memory::S
                 const auto rest = lepus_syntax::trim(parameter.substr(3));
                 if (!rest.empty() && rest[0] == '&')
                 {
-                    reference = "mut &";
+                    reference = "&mut";
                     parameter = lepus_syntax::trim(rest.substr(1));
                 }
             }

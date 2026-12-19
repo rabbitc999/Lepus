@@ -1,4 +1,4 @@
-void main() {
-    std::core::Any b = 7;
-    std::core::Any c = b.copy(1);
+fn main() {
+    let mut b : std::core::Any = 7;
+    let mut c : std::core::Any = b.copy(1);
 }

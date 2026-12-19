@@ -1,6 +1,5 @@
 import std::gui;
 
-void main()
-{
+fn main() {
     std::gui::missingFunction();
 }

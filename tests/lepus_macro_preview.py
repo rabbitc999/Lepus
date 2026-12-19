@@ -33,8 +33,8 @@ let local=$DOUBLE(n);
 local+local
 }
 int64 calls=0;
-int64 next(){calls+=1;return calls;}
-void main(){
+fn next() -> int64 {calls+=1;return calls;}
+fn main() {
 String text="你好";let first=$OUT(next());let second=$DOUBLE(2);
 assert(first==4&&second==4&&calls==1&&text=="你好");
 }
@@ -89,7 +89,7 @@ assert(first==4&&second==4&&calls==1&&text=="你好");
             dependency = work / 'parts.lep'
             dependency.write_text('module parts;\n$macro EXTRA(n:value) -> expr {\nn+1\n}\n', encoding='utf-8')
             imported_uri = (work / 'imported.lep').as_uri()
-            imported = 'import parts;\nvoid main(){let value=$parts::EXTRA(2);}'
+            imported = 'import parts;\nfn main() {let value=$parts::EXTRA(2);}'
             server.send(dict(method='textDocument/didOpen', params=dict(textDocument=dict(uri=imported_uri, text=imported, version=1))))
             imported_request = dict(textDocument=dict(uri=imported_uri), mode='all')
             first_import = server.query('lepus/expandMacro', imported_request)
@@ -102,11 +102,11 @@ assert(first==4&&second==4&&calls==1&&text=="你好");
             assert any(Path(node.get('definition', {}).get('file', '')) == dependency for node in imported_nodes), imported_nodes
             member_source = '''$macro METHODS(name:ident) -> member {
 type Item=int64;
-Item helper(){return 7;}
-Item name(){return self.helper();}
+fn helper() -> Item {return 7;}
+fn name() -> Item {return self.helper();}
 }
 struct Cell{$METHODS(read);}
-void main(){Cell c;assert(c.read()==7);}
+fn main() {Cell c;assert(c.read()==7);}
 '''
             member_uri = (work / 'members.lep').as_uri()
             server.send(dict(method='textDocument/didOpen', params=dict(textDocument=dict(uri=member_uri, text=member_source, version=1))))
@@ -128,7 +128,7 @@ total+=$member(obj,field);
 total
 }
 struct Value{int64 number;}
-void main(){Value v;let total=$SUM<Value>(v);}
+fn main() {Value v;let total=$SUM<Value>(v);}
 '''
             field_uri = (work / 'fields.lep').as_uri()
             server.send(dict(method='textDocument/didOpen', params=dict(textDocument=dict(uri=field_uri, text=field_source, version=1))))
@@ -146,7 +146,7 @@ println("{}",payload.type.name);
 }
 }
 }
-void main(){$DESCRIBE<Notice>();}
+fn main() {$DESCRIBE<Notice>();}
 '''
             type_uri = (work / 'type-metadata.lep').as_uri()
             server.send(dict(method='textDocument/didOpen', params=dict(textDocument=dict(uri=type_uri, text=type_source, version=1))))
@@ -165,7 +165,7 @@ void main(){$DESCRIBE<Notice>();}
         result = subprocess.run([str(compiler), 'run', str(path), '--out', str(work / 'run')], cwd=ROOT, env=dict(os.environ, LEPUS_LANG='zh'), capture_output=True, text=True, encoding='utf-8', timeout=240)
         assert (result.returncode, result.stdout, result.stderr) == (0, '', ''), result
         diagnostic = work / 'diagnostic.lep'
-        diagnostic.write_text('$macro INNER() -> {\n$compile_error("stop");\n}\n$macro OUTER() -> {\n$INNER();\n}\nvoid main(){$OUTER();}', encoding='utf-8')
+        diagnostic.write_text('$macro INNER() -> {\n$compile_error("stop");\n}\n$macro OUTER() -> {\n$INNER();\n}\nfn main() {$OUTER();}', encoding='utf-8')
         outputs = {}
         for mode in ('short', 'full'):
             result = subprocess.run([str(compiler), 'check', str(diagnostic), '--macro-backtrace', mode], cwd=ROOT, env=dict(os.environ, LEPUS_LANG='zh'), capture_output=True, text=True, encoding='utf-8', timeout=240)

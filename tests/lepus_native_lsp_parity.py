@@ -44,7 +44,7 @@ def main():
         try:
             server.query('initialize', dict(rootUri=root.as_uri()))
             uri = (root / 'main.lep').as_uri()
-            text = 'struct Box<T> { T item; }; int64 read(int64 x) { return x; } void main() { Box<int64> box; let result = box.item; result; }'
+            text = 'struct Box<T> { T item; }; fn read(int64 x) -> int64 { return x; } fn main() { Box<int64> box; let result = box.item; result; }'
             server.documents[uri] = dict(text=text)
             index = ApiIndex()
             records = index.scan(uri, text)
@@ -55,7 +55,7 @@ def main():
             assert hover and 'int64 result' in hover['contents']['value'], hover
             dep = (root / 'dep.lep').as_uri()
             server.documents[dep] = dict(text='module dep; struct Entry { bool flag; };')
-            text = 'import dep; void main() { dep::Entry entry; entry.'
+            text = 'import dep; fn main() { dep::Entry entry; entry.'
             server.documents[uri] = dict(text=text)
             completion = server.query('textDocument/completion', dict(textDocument=dict(uri=uri), position=position(text, len(text))))
             items = completion.get('items', []) if isinstance(completion, dict) else completion

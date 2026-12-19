@@ -12,7 +12,7 @@ $macro HERE(tag) -> {
 println("{} @ {}:{} ({})", tag, $file, $line, $module);
 }
 
-void main() {
+fn main() {
     println("行 {} 文件 {} 模块 {}", $line, $file, $module);
     $HERE("宏内");
     int64 n = 3;

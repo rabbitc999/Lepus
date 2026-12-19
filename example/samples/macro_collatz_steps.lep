@@ -25,7 +25,7 @@ $compile_assert(n > 0, "Collatz requires a positive integer");
 $COLLATZ_COUNT(n, 0)
 }
 
-void main() {
+fn main() {
     assert($COLLATZ_STEPS(1) == 0);
     assert($COLLATZ_STEPS(2) == 1);
     assert($COLLATZ_STEPS(6) == 8);

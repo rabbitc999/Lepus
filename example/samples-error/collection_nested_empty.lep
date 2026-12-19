@@ -1,1 +1,1 @@
-void main() { let value = {"key": {}}; }
+fn main() { let value = {"key": {}}; }

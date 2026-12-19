@@ -7,36 +7,36 @@
  * 2) `a = a.clone()`：右边先算进临时结构体，再把旧的 a 析构，最后把新值搬回 a ——
  *    旧副本（"多余的副本"）当场释放，destruct 每次都会打印出来。
  */
-List<int64> newList(int64 value) {
+fn newList(int64 value) -> List<int64> {
     List<int64> list;
     list.push(value);
     return list;
 }
 
-struct Holder : Drop {
-    List<int64> items;
+struct Holder {
+    List<int64> items; } impl Drop for Holder{}; impl Holder {
 
-    void drop() {
+    fn drop() {
         println("holder-drop");
         self.items.drop();
     }
 
-    Holder clone() {
+    fn clone() -> Holder {
         Holder result;
         result.items = self.items.copy();
         return result;
     }
 };
 
-Holder makeHolder(int64 value) {
+fn makeHolder(int64 value) -> Holder {
     Holder holder;
     holder.items = newList(value);
     return holder;
 }
 
-String greeting() { return "he" + "llo"; }
+fn greeting() -> String { return "he" + "llo"; }
 
-void main() {
+fn main() {
     greeting();                     /* 忽略 String 返回值：自动释放 */
     makeHolder(1);                  /* 忽略 Drop 结构体返回值：自动析构 */
     println("after-ignored");

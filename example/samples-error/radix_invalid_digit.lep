@@ -1,1 +1,1 @@
-void main() { int64 value = b102; return value; }
+fn main() { let mut value : int64 = b102; return value; }

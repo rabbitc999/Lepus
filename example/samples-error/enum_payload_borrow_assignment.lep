@@ -1,1 +1,1 @@
-void main() { Option<int64 const&> value = None; { int64 local = 1; value = &local; } println("{}", value); }
+fn main() { Option<int64 &const> value = None; { let mut local : int64 = 1; value = &local; } println("{}", value); }

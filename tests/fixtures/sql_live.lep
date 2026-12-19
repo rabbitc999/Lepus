@@ -1,6 +1,6 @@
 import std::sql;
 // 仅创建会话临时表，连接关闭后自动删除，不修改业务表。
-void main(){
+fn main() {
     String engine=std::core::inputLine(), credential=std::core::inputLine();
     Database db;
     if(engine=="mysql"){db=Database::mysql("127.0.0.1","root",credential,"mysql");}

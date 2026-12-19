@@ -1,20 +1,20 @@
 module borrow_sources::left;
 @Borrow(ret,a)
-int64 mut& pick(int64 mut& a, int64 mut& b) { return a; }
+fn pick(int64 &mut a, int64 &mut b) -> int64 &mut { return a; }
 
 @Borrow(ret,a)
-T mut& pickGeneric<T>(T mut& a, T mut& b, bool first) {
+fn pickGeneric<T>(T &mut a, T &mut b, bool first) -> T &mut {
     if (first) { return a; }
     return a;
 }
 
-interface Value { int64 number(); }
-struct Number : Value {
-    int64 value;
-    int64 number() { return value; }
+trait Value { fn number() -> int64 ; }
+struct Number {
+    int64 value; } impl Value for Number {}; impl Number {
+    fn number() -> int64 { return value; }
 }
 @Borrow(ret,a)
-T mut& constrained<T:Value>(T mut& a, T mut& b) {
+fn constrained<T:Value>(T &mut a, T &mut b) -> T &mut {
     assert(a.number() >= 0);
     return a;
 }

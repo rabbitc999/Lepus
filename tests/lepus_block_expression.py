@@ -34,9 +34,9 @@ def main():
                     assert result.returncode == 0, (name, backend, result.stdout, result.stderr)
                     assert (result.returncode, result.stdout, result.stderr) == (0, expected, ''), result
                     print(f'[通过] {name} {backend} O{level}', flush=True)
-        for body in ('{int64 y=loop{int64 z=loop{yield (5);};yield (z+1);};yield (y+1);};', '({int64 y=loop{int64 z=loop{yield (5);};yield (z+1);};yield (y+1);});', '{yield (1);};', '{int64 y=loop{int64 z=loop{yield (5);};yield (z+1);};yield (y+1);}', 'int32 x = { int32 y = 3; };', 'int32 x = { if (true) { yield (3); } };', 'int32 x = { break; };', 'int32 x = { yield ("wrong"); };', 'int32 x = { int32 local = 1; yield (local); }; local = 2;', 'int32 const& x = { int32 local = 1; yield (&local); };', 'while (true) { yield (1); }', 'int64 x = { loop { break; }; };', 'int64 x = { while (false) { yield (1); } };', '(int64,String) x = { loop { yield (1,2); }; };', '(int64,int64) x = { loop { yield (1,2,3); }; };', 'int64 x = { loop { let f = int64 fn(){yield (1);}; yield (2); }; };', 'let f = int64 fn(){ (if(true){loop{yield (1);};}else{2}); };f();', 'int64 const& x = { loop { int64 local = 1; yield (&local); }; };', 'int64 const& x = { {\n    int64 local=0;\n    while (local<1) {\n yield (&local); \n        local++;\n    }\n} int64 local=2;yield (&local); };', 'println(f"value={1}", 2);', 'let result=loop{String source="x";yield (source,source);};', '(int64 const&,int64) result={loop{int64 local=1;yield (&local,2);};};'):
+        for body in ('{int64 y=loop{int64 z=loop{yield (5);};yield (z+1);};yield (y+1);};', '({int64 y=loop{int64 z=loop{yield (5);};yield (z+1);};yield (y+1);});', '{yield (1);};', '{int64 y=loop{int64 z=loop{yield (5);};yield (z+1);};yield (y+1);}', 'int32 x = { int32 y = 3; };', 'int32 x = { if (true) { yield (3); } };', 'int32 x = { break; };', 'int32 x = { yield ("wrong"); };', 'int32 x = { int32 local = 1; yield (local); }; local = 2;', 'int32 &const x = { int32 local = 1; yield (&local); };', 'while (true) { yield (1); }', 'int64 x = { loop { break; }; };', 'int64 x = { while (false) { yield (1); } };', '(int64,String) x = { loop { yield (1,2); }; };', '(int64,int64) x = { loop { yield (1,2,3); }; };', 'int64 x = { loop { let f = fn () -> int64 {yield (1);}; yield (2); }; };', 'let f = fn () -> int64 { (if(true){loop{yield (1);};}else{2}); };f();', 'int64 &const x = { loop { int64 local = 1; yield (&local); }; };', 'int64 &const x = { {\n    int64 local=0;\n    while (local<1) {\n yield (&local); \n        local++;\n    }\n} int64 local=2;yield (&local); };', 'println(f"value={1}", 2);', 'let result=loop{String source="x";yield (source,source);};', '(int64 &const,int64) result={loop{int64 local=1;yield (&local,2);};};'):
             source = work / 'invalid.lep'
-            source.write_text('void main(){' + body + '}', encoding='utf-8')
+            source.write_text('fn main() {' + body + '}', encoding='utf-8')
             result = invoke([compiler, '--check', source])
             assert result.returncode != 0, (body, result.stdout, result.stderr)
             if body in ('{yield (1);};', '{int64 y=loop{int64 z=loop{yield (5);};yield (z+1);};yield (y+1);};'):
@@ -49,7 +49,7 @@ def main():
             diagnostics = []
             for form in ('yield (source,source);', 'yield (move source,move source);'):
                 source = work / 'equivalent.lep'
-                source.write_text('void main(){let result=loop{' + type_name + ' source=' + initial + ';' + form + '};}', encoding='utf-8')
+                source.write_text('fn main() {let result=loop{' + type_name + ' source=' + initial + ';' + form + '};}', encoding='utf-8')
                 result = invoke([compiler, 'check', source, 'json'])
                 assert result.returncode != 0, (form, result)
                 diagnostic = json.loads(result.stdout)['diagnostics'][0]

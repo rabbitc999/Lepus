@@ -528,7 +528,7 @@ int M_TypePtr(int baseId)
     type->elem = M_TypeAt(baseId);
     if (type->elem && type->elem->kind == MType::Ptr)
         PushParseDiagnostic("不支持复合引用类型；引用只能直接引用元素");
-    type->readOnly = true; /* `T*` / `T const&` ≡ `T const&`：只能读 */
+    type->readOnly = true; /* `T*` / `T &const` ≡ `T &const`：只能读 */
     return M_AddType(type);
 }
 /**
@@ -538,7 +538,7 @@ int M_TypePtr(int baseId)
  */
 int M_TypePtrMut(int baseId)
 {
-    /* `T mut&`：可写引用 —— 能写、能做引用算术、有所有权（`new T` 出来的归它）。 */
+    /* `T &mut`：独占可写引用 —— 能写、能做引用算术、有所有权（`new T` 出来的归它）。 */
     auto type = Memory::makeShared<MType>();
     type->kind = MType::Ptr;
     type->elem = M_TypeAt(baseId);
@@ -546,6 +546,45 @@ int M_TypePtrMut(int baseId)
         PushParseDiagnostic("不支持复合引用类型；引用只能直接引用元素");
     type->readOnly = false;
     return M_AddType(type);
+}
+/**
+ * @brief 构造并登记共享可写引用类型 `T &cell`。
+ * @param baseId 指针目标类型在类型池中的编号。
+ * @retval 类型池中对应类型的编号。
+ */
+int M_TypePtrCell(int baseId)
+{
+    auto type = Memory::makeShared<MType>();
+    type->kind = MType::Ptr;
+    type->elem = M_TypeAt(baseId);
+    if (type->elem && type->elem->kind == MType::Ptr)
+        PushParseDiagnostic("不支持复合引用类型；引用只能直接引用元素");
+    type->readOnly = false;
+    type->cell = true;
+    return M_AddType(type);
+}
+
+/**
+ * @brief 构造共享所有权类型 `T &arc`，等价于泛型 `std::core::Arc<T>`。
+ */
+int M_TypeArc(int baseId)
+{
+    return M_AstGenericType(M_Name("std::core::Arc"), M_List1(M_TupleTypeItem(baseId)));
+}
+/** @brief 构造弱引用类型 `T &weak`，等价于 `std::core::Weak<T>`。 */
+int M_TypeWeak(int baseId)
+{
+    return M_AstGenericType(M_Name("std::core::Weak"), M_List1(M_TupleTypeItem(baseId)));
+}
+/** @brief 构造原子槽类型 `T &atom`，等价于 `std::core::Atomic<T>`。 */
+int M_TypeAtom(int baseId)
+{
+    return M_AstGenericType(M_Name("std::core::Atomic"), M_List1(M_TupleTypeItem(baseId)));
+}
+/** @brief 构造读写锁类型 `T &rwlock`，等价于 `std::core::RwLock<T>`。 */
+int M_TypeRwLock(int baseId)
+{
+    return M_AstGenericType(M_Name("std::core::RwLock"), M_List1(M_TupleTypeItem(baseId)));
 }
 /**
  * @brief `T[]`：**运行时长度数组**（`T[] a = new T[N];`）。
@@ -1164,7 +1203,7 @@ int M_CallOn(int callee, int args)
     const bool instantiatedType = instance != lepus_generic::session.made.end() && instance->second.generic
         && (lepus_generic::wordAt(instance->second.generic->declaration, 0, "struct")
             || lepus_generic::wordAt(instance->second.generic->declaration, 0, "enum")
-            || lepus_generic::wordAt(instance->second.generic->declaration, 0, "interface")
+            || lepus_generic::wordAt(instance->second.generic->declaration, 0, "trait")
             || lepus_generic::wordAt(instance->second.generic->declaration, 0, "type"));
     /* 同名模板的内部实例以 __module_ 开头，按实际声明识别类型而不是依赖首字母。 */
     if (target.kind == MNode::EnumCtor && target.s != "program"
@@ -1936,7 +1975,7 @@ int M_Decl2(int nameId, int dims, int init)
  * @brief `new`（count = -1）或 `new [count]`。
  *
  * **元素类型不写在 new 后面**：降级时从"被赋值的变量 / 字段的类型"取
- * （`T mut& p = new;` / `T a[] = new [n];`），所以 `new` 只能出现在声明或赋值里。
+ * （`T &mut p = new;` / `T a[] = new [n];`），所以 `new` 只能出现在声明或赋值里。
  *
  * 0.20.7 起 `new(实参)` 已删除：需要初值就写 `T v = T::create(实参);`（`static T create(...)` 工厂）。
  * @param count 元素个数表达式；-1 表示单个对象。
@@ -2473,6 +2512,68 @@ int M_AbiOwned(int function, int release)
     return function;
 }
 /**
+ * @brief 构造 ABI 返回类型说明（返回类型 + 方括号描述列表）。
+ * @param resultType 返回类型编号。
+ * @return 规格节点编号。
+ */
+int M_AbiSpec(int resultType)
+{
+    const int id = M_New(MNode::List, "@AbiSpec");
+    g_nodes[id].kids = { resultType, M_List() };
+    return id;
+}
+/**
+ * @brief 向 ABI 规格追加一个方括号项。
+ * @param list 规格节点。
+ * @param kind 0=数组维度，1=释放符号，2=长度名，3=长度名+释放符号。
+ * @param first 第一个名称编号。
+ * @param second 第二个名称编号。
+ * @return 原规格节点。
+ */
+int M_AbiBracket(int list, int kind, int first, int second)
+{
+    const int item = M_New(MNode::List, "@AbiBracket");
+    g_nodes[item].i = kind;
+    if (first >= 0) g_nodes[item].kids.push_back(first);
+    if (second >= 0) g_nodes[item].kids.push_back(second);
+    M_ListAdd(list, item);
+    return list;
+}
+/**
+ * @brief 由 ABI 返回规格和方括号项构造外部函数声明。
+ * @param spec 规格节点编号。
+ * @param nameId 函数名编号。
+ * @param params 形参表编号。
+ * @param brackets 方括号项列表编号。
+ * @return 外部函数节点编号。
+ */
+int M_AbiBuild(int spec, int nameId, int params, int brackets)
+{
+    int resultType = g_nodes[spec].kids[0];
+    int lengthId = -1, releaseId = -1;
+    for (const int item : g_nodes[brackets].kids)
+    {
+        const int kind = static_cast<int>(g_nodes[item].i);
+        if (kind == 0)
+            resultType = M_TypeRuntimeArray(resultType);
+        else if (kind == 1)
+            releaseId = g_nodes[item].kids[0];
+        else if (kind == 2)
+            lengthId = g_nodes[item].kids[0];
+        else if (kind == 3)
+        {
+            lengthId = g_nodes[item].kids[0];
+            releaseId = g_nodes[item].kids[1];
+        }
+    }
+    const int function = M_AbiFunc(resultType, nameId, params, -1);
+    if (lengthId >= 0)
+        g_nodes[function].abiLength = g_names[lengthId];
+    if (releaseId >= 0)
+        g_nodes[function].abiRelease = g_names[releaseId];
+    return function;
+}
+/**
  * @brief 构造并登记外部 ABI 声明块。
  * @param libraryId 外部动态库路径的编号。
  * @param functionsId 外部函数声明列表的编号。
@@ -2524,6 +2625,16 @@ int M_OpcodeMethod(int operation, int symbol)
  * @return 原声明节点编号。
  */
 int M_NonCopyableOpcode(int declaration)
+{
+    g_nodes[declaration].nonCopyable = true;
+    return declaration;
+}
+/**
+ * @brief 标记 struct / enum 声明禁止普通值复制（`@MoveOnly` 注解）。
+ * @param declaration 待标记的声明节点。
+ * @return 原声明节点编号。
+ */
+int M_MoveOnlyDecl(int declaration)
 {
     g_nodes[declaration].nonCopyable = true;
     return declaration;
@@ -2606,6 +2717,48 @@ int M_PackedStruct(int nameId, int qualifierId, int members, int interfacesId)
     if (g_names[static_cast<std::size_t>(qualifierId)] != "packed")
         PushParseDiagnostic("struct ABI qualifier must be packed");
     g_nodes[static_cast<std::size_t>(id)].abiPacked = true;
+    return id;
+}
+/**
+ * @brief 构造并登记 impl 块声明；方法挂载在类型登记前合并到目标类型成员表。
+ * @param nameId 目标类型名称编号。
+ * @param members 成员列表节点编号。
+ * @retval 生成的语法节点在节点池中的编号。
+ */
+int M_Impl(int nameId, int members)
+{
+    const int id = M_New(MNode::ImplDecl, g_names[static_cast<std::size_t>(nameId)]);
+    g_nodes[static_cast<std::size_t>(id)].kids = { members };
+    return id;
+}
+/**
+ * @brief 构造接口实现块 `impl [ ! ] Interface for Target { }`。
+ * @param ifaceNameId 接口名称的编号。
+ * @param targetNameId 目标类型名称的编号。
+ * @param members 实现成员列表节点。
+ * @param negative 否定实现（`impl !Send for X`）为 1，否则为 0。
+ * @return 生成的语法节点编号。
+ */
+int M_QualifiedRefName(int refId)
+{
+    const MNode &ref = g_nodes[static_cast<std::size_t>(refId)];
+    Memory::String name;
+    if (ref.kind == MNode::EnumCtor)
+        name = ref.s.empty() ? ref.s2 : ref.s + "::" + ref.s2;
+    else if (!ref.s2.empty())
+        name = ref.s2.find(ref.s + "::") == 0u ? ref.s2 : (ref.s.empty() ? ref.s2 : ref.s + "::" + ref.s2);
+    else
+        name = ref.s;
+    return M_Name(name.c_str());
+}
+int M_ImplFor(int ifaceNameId, int targetNameId, int members, int negative)
+{
+    const int id = M_New(MNode::ImplDecl, g_names[static_cast<std::size_t>(targetNameId)]);
+    auto &node = g_nodes[static_cast<std::size_t>(id)];
+    node.s2 = g_names[static_cast<std::size_t>(ifaceNameId)];
+    node.i = negative;
+    node.type2 = 0;
+    node.kids = { members };
     return id;
 }
 /**
@@ -2868,6 +3021,34 @@ int M_LocalDecl(int typeId, int declarators, int constFlag)
     g_nodes[static_cast<std::size_t>(id)].s = "local";
     g_nodes[static_cast<std::size_t>(id)].type2 = constFlag;
     return id;
+}
+/**
+ * @brief 由后置类型声明 `let name : T = init;` 构造局部声明节点。
+ * @param nameId 声明名编号。
+ * @param typeId element_type 给出的显式类型编号。
+ * @param init 初始化表达式编号，负一表示无初值。
+ * @return 与 `T name = init;` 等价的局部声明节点编号。
+ */
+int M_LocalDeclTyped(int nameId, int typeId, int init, int kind)
+{
+    const int declarator = M_Decl(nameId, -1, init);
+    const int list = M_List1(declarator);
+    M_SetDeclType(list, typeId, kind);
+    return M_LocalDecl(typeId, list, kind);
+}
+/**
+ * @brief 由后置类型声明 `let name : T = init;` 构造全局声明节点。
+ * @param nameId 声明名编号。
+ * @param typeId element_type 给出的显式类型编号。
+ * @param init 初始化表达式编号，负一表示无初值。
+ * @return 与 `T name = init;` 等价的全局声明节点编号。
+ */
+int M_GlobalDeclTyped(int nameId, int typeId, int init, int kind)
+{
+    const int declarator = M_Decl(nameId, -1, init);
+    const int list = M_List1(declarator);
+    M_SetDeclType(list, typeId, kind);
+    return M_GlobalDecl(typeId, list, kind);
 }
 /**
  * @brief 保存本次解析的顶层声明列表。
@@ -4206,7 +4387,7 @@ bool M_IsKnownRawPointerType(std::string_view name)
 {
     const auto generic = lepus_generic::session.generics.find(Memory::String(name));
     if (generic != lepus_generic::session.generics.end())
-        for (const char *keyword : { "struct", "enum", "interface", "type" })
+        for (const char *keyword : { "struct", "enum", "trait", "type" })
             if (lepus_generic::wordAt(generic->second.declaration, 0, keyword)) return true;
     for (const auto id : g_top)
     {

@@ -82,12 +82,12 @@ def main():
                               f'assert(bump_{name}(a_{name},a_{name})=={expected});'
                               f'assert(a_{name}[0]=={expected});assert(a_{name}[1]=={sentinel});\n')
         declarations.append('@Native("C",' + json.dumps(library.as_posix()) + ',"mixed")\n'
-                            'int64 mixed(int64 fn(uint8,float32,uint64) callback);\n')
+                            'fn mixed(int64 fn(uint8,float32,uint64) callback) -> int64 ;\n')
         declarations.append('type HostText=String;\n'
                             '@Native("C",' + json.dumps(library.as_posix()) + ',"owned_alias")\n'
-                            'HostText ownedAlias()["release_alias"];\n'
+                            'fn ownedAlias() -> HostText ;\n'
                             '@Native("C",' + json.dumps(library.as_posix()) + ',"alias_releases")\n'
-                            'int64 aliasReleases();\n')
+                            'fn aliasReleases() -> int64 ;\n')
         statements.append('ownedAlias();assert(aliasReleases()==1);\n')
         for symbol, signature in (
             ('special_zero','float64 negativeZero()'),('special_nan','float64 payloadNaN()'),
@@ -98,17 +98,17 @@ def main():
                           'assert(bitPattern(nan)==(uint64)0x7ff8000000000042);'
                           'assert(minimum()==(-9223372036854775807-1));\n')
         declarations.append('@Native("C",'+json.dumps(library.as_posix())+',"floating_callback")\n'
-                            'float64 floatingCallback(float64 fn(float64) callback);\n')
-        statements.append('let floating=float64 fn(float64 value){assert(value==1.25);return negativeZero();};'
+                            'fn floatingCallback(float64 fn(float64) callback) -> float64 ;\n')
+        statements.append('let floating=fn (float64 value) -> float64 {assert(value==1.25);return negativeZero();};'
                           'assert(bitPattern(floatingCallback(floating))==((uint64)1<<63));\n')
         statements.append('int64 captured=41;'
-                          'let callback=int64 fn copy(uint8 small,float32 real,uint64 large){'
+                          'let callback=fn copy (uint8 small,float32 real,uint64 large) -> int64 {'
                           'assert(small==(uint8)200);assert(real==(float32)1.25);'
                           'assert(large==(uint64)(-1));return captured+1;};'
                           'assert(mixed(callback)==42);'
                           'println("C frame scalar/array/callback matrix passed");\n')
         source = work / 'matrix.lep'
-        source.write_text(''.join(declarations) + 'void main(){\n' + ''.join(statements) + '}\n', encoding='utf-8')
+        source.write_text(''.join(declarations) + 'fn main() {\n' + ''.join(statements) + '}\n', encoding='utf-8')
         for allocator in ('malloc', 'pool'):
             for checks in ('checked', 'unchecked'):
                 result = subprocess.run([str(compiler), 'run', str(source), '--allocator', allocator, '--' + checks,

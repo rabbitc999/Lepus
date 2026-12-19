@@ -2,15 +2,15 @@
 int64 evaluations = 0;
 int64 cleanup = 0;
 int64 drops = 0;
-int64 next() { evaluations++; return evaluations; }
-void record(int64 digit) { cleanup = cleanup * 10 + digit; }
-int64 returned() { (if (true) { return 4; } else { return 5; }); }
-struct Tracked : Drop {
-    String text;
-    void drop() { assert(self.text == "owned"); drops++; }
+fn next() -> int64 { evaluations++; return evaluations; }
+fn record(int64 digit) { cleanup = cleanup * 10 + digit; }
+fn returned() -> int64 { (if (true) { return 4; } else { return 5; }); }
+struct Tracked {
+    String text; } impl Drop for Tracked {}; impl Tracked {
+    fn drop() { assert(self.text == "owned"); drops++; }
 };
 
-void main() {
+fn main() {
     int64 a = {
         int64 n = 1;
         loop {

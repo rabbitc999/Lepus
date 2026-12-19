@@ -9,8 +9,8 @@ def main():
     """对同一组类型分别保留和省略尾分号，核对 VM 输出。"""
     work = ROOT / 'build/type-decl-terminators'
     work.mkdir(parents=True, exist_ok=True)
-    declarations = 'interface Value { int64 get(); }END\ninterface Derived : Value {}END\nstruct Cell : Derived { int64 n; int64 get(){return self.n;} }END\nstruct Box<T> { T item; }END\nenum State { Empty, Full(int64 value) }END\nenum Flag { Off, On; int64 number(){return 1;} }END\n'
-    body = 'void main(){Cell c;c.n=7;Box<int64> b;b.item=c.get();\nState s=State::Full(b.item);println("{}",b.item);}'
+    declarations = 'trait Value { fn get() -> int64 ; }END\ntrait Derived : Value {}END\nstruct Cell  { int64 n; fn get() -> int64 {return self.n;} } impl Derived for Cell {}END\nstruct Box<T> { T item; }END\nenum State { Empty, Full(int64 value) }END\nenum Flag { Off, On; fn number() -> int64 {return 1;} }END\n'
+    body = 'fn main() {Cell c;c.n=7;Box<int64> b;b.item=c.get();\nState s=State::Full(b.item);println("{}",b.item);}'
     compiler = compiler_path()
     for ending in (';', ''):
         source = work / ('with.lep' if ending else 'without.lep')

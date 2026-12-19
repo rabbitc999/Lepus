@@ -1,4 +1,4 @@
-void main() {
-    RawStorage<int64> storage;
+fn main() {
+    let mut storage : RawStorage<int64>;
     storage.handle = 1u;
 }

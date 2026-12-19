@@ -9,66 +9,7 @@ from project_temp import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 
-PROGRAM = '''int64 drops = 0;
-struct Item : Drop {
-    String text;
-    void drop() { drops += 1; }
-}
-int64 readTypeSide(int64[] values) { return values[0]; }
-int64 readNameSide(int64 values[]) { return values[0]; }
-void changeCopy(String values[]) { values[0] = "copy"; }
-void changeBorrow(String[] mut& values) { values[0] = "borrow"; }
-String[] make() {
-    return { String[] local = new[1]; local[0] = "result"; yield local; };
-}
-void owned() {
-    Item[] first = new[2];
-    first[0].text = "alpha";
-    Item second[] = first;
-    second[0].text = "beta";
-    assert(first[0].text == "alpha" && second[0].text == "beta");
-    program::Item[] qualified = new[1];
-    qualified[0].text = "qualified";
-    assert(qualified[0].text == "qualified");
-}
-void main() {
-    int64[] first = new[2], second = new[1];
-    first[0] = 7;
-    second[0] = 8;
-    int64 third[] = first;
-    third[0] = 9;
-    assert(first[0] == 7 && third[0] == 9);
-    assert(readTypeSide(first) == 7 && readNameSide(first) == 7);
-    assert(readTypeSide(third) == 9 && readNameSide(third) == 9);
-    assert(readTypeSide(second) == 8);
-    const int64[] frozen = first;
-    assert(frozen[0] == 7);
-    String[] words = new[1];
-    words[0] = "original";
-    changeCopy(words);
-    assert(words[0] == "original");
-    changeBorrow(&words);
-    assert(words[0] == "borrow");
-    String[] mut& borrowed = &words;
-    borrowed[0] = "referenced";
-    assert(words[0] == "referenced");
-    String returned[] = make();
-    assert(returned[0] == "result");
-    const String[] fixedWords = words;
-    assert(fixedWords[0] == "referenced");
-    List<String>[] nested = new[1];
-    nested[0].push("generic");
-    assert(nested[0][0] == "generic");
-    (int64, String)[] pairs = new[1];
-    pairs[0] = (3, "tuple");
-    assert(pairs[0][0] == 3 && pairs[0][1] == "tuple");
-    int64[] empty = new[0];
-    assert(len(empty) == 0);
-    owned();
-    assert(drops == 5);
-    println("runtime array declarations passed");
-}
-'''
+PROGRAM = 'int64 drops = 0;\nstruct Item  {\n    String text; } impl Drop for Item {}; impl Item {\n    fn drop() { drops += 1; }\n}\nfn readTypeSide(int64[] values) -> int64 { return values[0]; }\nfn readNameSide(int64 values[]) -> int64 { return values[0]; }\nfn changeCopy(String values[]) { values[0] = "copy"; }\nfn changeBorrow(String[] &mut values) { values[0] = "borrow"; }\nfn make() -> String[] {\n    return { String[] local = new[1]; local[0] = "result"; yield local; };\n}\nfn owned() {\n    Item[] first = new[2];\n    first[0].text = "alpha";\n    Item second[] = first;\n    second[0].text = "beta";\n    assert(first[0].text == "alpha" && second[0].text == "beta");\n    program::Item[] qualified = new[1];\n    qualified[0].text = "qualified";\n    assert(qualified[0].text == "qualified");\n}\nfn main() {\n    int64[] first = new[2], second = new[1];\n    first[0] = 7;\n    second[0] = 8;\n    int64 third[] = first;\n    third[0] = 9;\n    assert(first[0] == 7 && third[0] == 9);\n    assert(readTypeSide(first) == 7 && readNameSide(first) == 7);\n    assert(readTypeSide(third) == 9 && readNameSide(third) == 9);\n    assert(readTypeSide(second) == 8);\n    const int64[] frozen = first;\n    assert(frozen[0] == 7);\n    String[] words = new[1];\n    words[0] = "original";\n    changeCopy(words);\n    assert(words[0] == "original");\n    changeBorrow(&words);\n    assert(words[0] == "borrow");\n    String[] &mut borrowed = &words;\n    borrowed[0] = "referenced";\n    assert(words[0] == "referenced");\n    String returned[] = make();\n    assert(returned[0] == "result");\n    const String[] fixedWords = words;\n    assert(fixedWords[0] == "referenced");\n    List<String>[] nested = new[1];\n    nested[0].push("generic");\n    assert(nested[0][0] == "generic");\n    (int64, String)[] pairs = new[1];\n    pairs[0] = (3, "tuple");\n    assert(pairs[0][0] == 3 && pairs[0][1] == "tuple");\n    int64[] empty = new[0];\n    assert(len(empty) == 0);\n    owned();\n    assert(drops == 5);\n    println("runtime array declarations passed");\n}\n'
 
 
 def main():
@@ -91,11 +32,11 @@ def main():
                                         text=True, encoding='utf-8', timeout=60)
             assert (result.returncode, result.stdout, result.stderr) == (0, 'runtime array declarations passed\n', ''), result
         failures = (
-            ('void main(){int64[] values;}', '运行时数组必须初始化'),
-            ('void main(){int64[] values=7;}', '运行时数组初始化需要'),
-            ('void main(){const int64[] values=new[1];values[0]=1;}', None),
-            ('int64[] const& bad(){int64[] values=new[1];return &values;} void main(){}', 'LEP1204'),
-            ('void main(){int64[] values=new[1];let taken=move values;}', None),
+            ('fn main() {int64[] values;}', '运行时数组必须初始化'),
+            ('fn main() {int64[] values=7;}', '运行时数组初始化需要'),
+            ('fn main() {const int64[] values=new[1];values[0]=1;}', None),
+            ('fn bad() -> int64[] &const {int64[] values=new[1];return &values;} fn main() {}', 'LEP1204'),
+            ('fn main() {int64[] values=new[1];let taken=move values;}', None),
         )
         for index, (code, expected) in enumerate(failures):
             source.write_text(code, encoding='utf-8')
@@ -104,7 +45,7 @@ def main():
             assert result.returncode != 0, (index, result)
             if expected:
                 assert expected in result.stderr, (index, result)
-        source.write_text('void f(int64[] values){} void f(int64 values[]){} void main(){}', encoding='utf-8')
+        source.write_text('fn f(int64[] values) {} fn f(int64 values[]) {} fn main() {}', encoding='utf-8')
         duplicate = subprocess.run([str(compiler), 'check', str(source)], cwd=ROOT, env=env,
                                    capture_output=True, text=True, encoding='utf-8', timeout=120)
         assert duplicate.returncode == 0 and '函数 f 重复定义' in duplicate.stderr, duplicate

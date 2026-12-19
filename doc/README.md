@@ -38,7 +38,7 @@ Lepus 通过 LLVM 构建生成原生代码。目标运行时、C ABI 库、链�
 | 在终端查 API，或了解编辑器增量缓存 | [命令行手册](man/README.md) → [LSP 增量提示与缓存](man/lsp.md) |
 | 使用 VSCode 的工程提示、标准库文档和在线依赖 | [编辑器插件](../vscode/README.md) |
 | 想知道产物位置和原生符号 | [15 构建产物与中间文件](15-artifacts.md) → [16 原生产物符号](16-compact-symbols.md) |
-| 用注解 / 反射，或接宿主内存 | [19 注解与反射](19-reflection.md)、[20 内存分配器](20-memory-allocator.md) |
+| 了解宿主内存分配 | [20 内存分配器](20-memory-allocator.md) |
 | 查语法的权威写法 | [EBNF 语法参考](14-grammar-ebnf.md) |
 | 要升级版本，怕代码突然不编了 | [21 语义冻结清单](21-semantics-frozen.md)（核心契约、兼容性与实现边界） |
 | 想确认哪些写法已经冻住 | [39 语法冻结清单](36-syntax-frozen.md)（词法、关键字、结构形状与改语法同步项） |
@@ -65,9 +65,8 @@ Lepus 通过 LLVM 构建生成原生代码。目标运行时、C ABI 库、链�
 | [14](14-grammar-ebnf.md) | EBNF 语法参考 | 查文法细节的人 | 从 `source/lepus.gram` 生成的全部产生式与词法登记，权威语法的可读形式 |
 | [15](15-artifacts.md) | 构建产物与中间文件 | 想知道文件落在哪、交付带什么的人 | `.lepus/` 目录、中间产物清理规则、交付清单 |
 | [16](16-compact-symbols.md) | 原生产物符号 | 部署和调试 | 发布构建的符号保留、裁剪和 DWARF |
-| [17](17-capabilities.md) | 当前能力与实现边界 | 评估与集成人员 | 语言、runtime、借用、反射、标准库及目标宿主的统一说明 |
+| [17](17-capabilities.md) | 当前能力与实现边界 | 评估与集成人员 | 语言、runtime、借用、标准库及目标宿主的统一说明 |
 | [18](18-panic-trace.md) | panic 与源码行号 | 排查崩溃的人 | 失败输出、函数栈、源码位置与压缩隐藏策略 |
-| [19](19-reflection.md) | 注解与反射 | 使用注解和元数据查询的读者 | 声明元数据与类型化查询 |
 | [20](20-memory-allocator.md) | 内存分配器 | 接宿主内存的人 | 池与容量统计、分配范围检查、外部缓冲区接入 |
 | [21](21-semantics-frozen.md) | 语义冻结清单 | 要采用、或要升级的人 | 核心语义、版本规则与仍需完善的实现边界 |
 | [22](22-resource-lifetime.md) | 资源生命周期与借用控制流 | 修改运行时的人 | 分配身份、资源回收合并、临时所有权与闭包借用参考 |
@@ -116,8 +115,6 @@ Lepus 通过 LLVM 构建生成原生代码。目标运行时、C ABI 库、链�
 
 - [12 跨语言性能实测](12-performance.md)：18 个项目、八种语言的完整实测，包含原始样本、中位数、平均值、四个分位点、方差、标准差、变异系数和偏度。
 
-- 静态 SQLite 与 MySQL/MariaDB 连接入口：[SQL 接口](../example/sql-lepus/doc/01-sql-library.md)、[SQLite 实库回归](../tests/lepus_sqlite.py)、[连接 ABI 夹具回归](../tests/lepus_sql_connections.py)、[MySQL/PostgreSQL 实库回归](../tests/lepus_sql_live.py)。
-
 - [Any、显式泛型与通用数据工具](23-any-generics-data.md)
 
 - [资源所有权移动](24-ownership-move.md)
@@ -134,11 +131,9 @@ Lepus 通过 LLVM 构建生成原生代码。目标运行时、C ABI 库、链�
 
 - 带值退出的默认移动：[语义与清理顺序](04-language-reference.md#带值退出的移动与清理)、[资源身份和析构回归样例](../example/samples/break_move.lep)。
 
-- [线程、通道与显式事件](30-thread-concurrency.md)
+- [任务、通道与共享状态](30-thread-concurrency.md)
 
-- [精确符号计算与高精度数学](31-symbolic-computation.md)
 - [标准库存储、复制与字符串方法](32-opcode-values-strings.md)
-- [反射序列化与动态 SQL](33-reflection-serialization-sql.md)
 
 - [编译器安全边界与定向回归](34-compiler-safety.md)
 

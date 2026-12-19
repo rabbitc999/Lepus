@@ -1,4 +1,4 @@
-void main() {
+fn main() {
     Any box = 7;
     box.copy();
     box.copy();

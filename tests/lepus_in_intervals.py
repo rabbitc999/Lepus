@@ -22,7 +22,7 @@ def main():
         # 四种开闭端点：x in (a,b) 等价于 a < x && x < b，=端点改用 <=。
         source = work / 'forms.lep'
         source.write_text(
-            'void main(){\n'
+            'fn main() {\n'
             '    int64 hits = 0;\n'
             '    int64 x = 2;\n'
             '    if (x in (0,3)) { hits += 1; }\n'
@@ -38,7 +38,7 @@ def main():
         # 端点开闭边界：开端点不包含，闭端点包含。
         source = work / 'boundaries.lep'
         source.write_text(
-            'void main(){\n'
+            'fn main() {\n'
             '    if (0 in (=0,=0)) { println("closed bounds"); }\n'
             '    if (0 in (0,=0)) { assert(false); } else { println("open lo"); }\n'
             '    if (0 in (=0,0)) { assert(false); } else { println("open hi"); }\n'
@@ -50,8 +50,8 @@ def main():
         source = work / 'evaluate.lep'
         source.write_text(
             'int64 g_calls = 0;\n'
-            'int64 next() { g_calls += 1; return 5; }\n'
-            'void main(){\n'
+            'fn next() -> int64 { g_calls += 1; return 5; }\n'
+            'fn main() {\n'
             '    if (next() in (=0,=10)) { }\n'
             '    assert(g_calls == 1);\n'
             '    int64 lo = 2; int64 hi = 10;\n'
@@ -64,7 +64,7 @@ def main():
         # match 守卫组合条件、while / assert 布尔位置、浮点与 char。
         source = work / 'contexts.lep'
         source.write_text(
-            'void main(){\n'
+            'fn main() {\n'
             '    int64 v = 5;\n'
             '    match (v) {\n'
             '        3 => { assert(false); }\n'
@@ -82,7 +82,7 @@ def main():
         # 括号里的区间字面量与 in 共用端点开闭编码。
         source = work / 'range_literal.lep'
         source.write_text(
-            'void main(){\n'
+            'fn main() {\n'
             '    if (7 in (1..=8)) { println("closed literal"); }\n'
             '    if (0 in (1..=8)) { assert(false); } else { }\n'
             '    if (0 in (1..8)) { assert(false); } else { }\n'
@@ -93,7 +93,7 @@ def main():
         # for-in 语法不回归：IN 仍按循环关键字解释。
         source = work / 'for_in.lep'
         source.write_text(
-            'void main(){\n'
+            'fn main() {\n'
             '    int64 total = 0;\n'
             '    for (int64 i in 1..=4) { total += i; }\n'
             '    for x in 1..3 { total += x; }\n'
@@ -105,7 +105,7 @@ def main():
         # 混合整数主体与浮点端点：与手写两次比较完全等价（含自动提升）。
         source = work / 'mixed.lep'
         source.write_text(
-            'void main(){\n'
+            'fn main() {\n'
             '    int64 x = 5;\n'
             '    if (x in (0.0,=10.0)) { println("mixed ok"); } else { assert(false); }\n'
             '    if (x in (5.0,2.0)) { assert(false); } else { println("mixed empty"); }\n'
@@ -116,10 +116,10 @@ def main():
         rejected = 0
         # 常量反向区间编译期报错；动态反向只在运行期得到假。
         checks = (
-            ('reverse.lep', 'void main(){int64 x=1;if (x in (5,=2)) {}}', '`in` 区间下界不能大于上界'),
-            ('tuple3.lep', 'void main(){int64 x=1;if (x in (0,1,2)) {}}', '`in` 的右侧必须是区间'),
-            ('string.lep', 'void main(){if ("m" in ("a","z")) {}}', '`in` 的左侧必须是整数、char 或浮点数'),
-            ('string_endpoint.lep', 'void main(){int64 x=1;if (x in ("a","z")) {}}', '`in` 区间端点必须是整数、char 或浮点数'),
+            ('reverse.lep', 'fn main() {int64 x=1;if (x in (5,=2)) {}}', '`in` 区间下界不能大于上界'),
+            ('tuple3.lep', 'fn main() {int64 x=1;if (x in (0,1,2)) {}}', '`in` 的右侧必须是区间'),
+            ('string.lep', 'fn main() {if ("m" in ("a","z")) {}}', '`in` 的左侧必须是整数、char 或浮点数'),
+            ('string_endpoint.lep', 'fn main() {int64 x=1;if (x in ("a","z")) {}}', '`in` 区间端点必须是整数、char 或浮点数'),
         )
         for name, text, message in checks:
             source = work / name

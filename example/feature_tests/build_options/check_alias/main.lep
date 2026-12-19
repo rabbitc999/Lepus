@@ -5,4 +5,4 @@ $if ($system == "linux" && $cpu == "arm64") {
 $compile_error("target alias was not normalized")
 }
 }
-void main() { int64 result = $TARGET(); assert(result == 7); }
+fn main() { int64 result = $TARGET(); assert(result == 7); }

@@ -38,7 +38,7 @@ def main():
         ('surrogate', 'String value="abc"; value[0]=(char)237; value[1]=(char)160; value[2]=(char)128; value.reverse();', '非法 Unicode 码点'),
     ]:
         source = work / (name + '.lep')
-        source.write_text('void main() { ' + statement + ' }\n', encoding='utf-8')
+        source.write_text('fn main() { ' + statement + ' }\n', encoding='utf-8')
         cases.append((name, source, diagnostic))
     results = []
     for name, source, diagnostic in cases:

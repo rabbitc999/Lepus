@@ -26,32 +26,32 @@ opcode Second { new = __std_bint_from_int; drop = __std_bint_drop; copy = __std_
         ('static_and_instance', declarations + 'struct Invalid { static First first; Second second; };', None),
         ('string_pair', 'struct Pair { String first; String second; };', None),
         ('no_string_alias', 'string value = "legacy";', 'string'),
-        ('handle_readonly', declarations + 'void invalid() { First value; value.opcode = 0; }', 'const'),
-        ('handle_created_readonly', declarations + 'void invalid() { First value = First::new(1); value.opcode = 0; }', 'const'),
-        ('handle_compound_readonly', declarations + 'void invalid() { First value = First::new(1); value.opcode += 1; }', 'const'),
-        ('handle_increment_readonly', declarations + 'void invalid() { First value = First::new(1); value.opcode++; }', 'const'),
-        ('handle_const_borrow', declarations + 'void valid() { First value; int64 const& alias = &value.opcode; }', None),
-        ('handle_mutable_borrow', declarations + 'void invalid() { First value; int64 mut& alias = &value.opcode; }', 'int64 const& -> int64 mut&'),
+        ('handle_readonly', declarations + 'fn invalid() { First value; value.opcode = 0; }', 'const'),
+        ('handle_created_readonly', declarations + 'fn invalid() { First value = First::new(1); value.opcode = 0; }', 'const'),
+        ('handle_compound_readonly', declarations + 'fn invalid() { First value = First::new(1); value.opcode += 1; }', 'const'),
+        ('handle_increment_readonly', declarations + 'fn invalid() { First value = First::new(1); value.opcode++; }', 'const'),
+        ('handle_const_borrow', declarations + 'fn valid() { First value; int64 &const alias = &value.opcode; }', None),
+        ('handle_mutable_borrow', declarations + 'fn invalid() { First value; int64 &mut alias = &value.opcode; }', 'int64 &const -> int64 &mut'),
         ('missing_drop', 'opcode Invalid { new = __std_bint_from_int; copy = __std_bint_copy; };', '必须声明 new 和 drop'),
         ('missing_copy', 'opcode Invalid { new = __std_bint_from_int; drop = __std_bint_drop; };', '必须声明 copy'),
-        ('noncopyable_move', unique + 'void consume(Unique value) {} void transfer() { Unique first; Unique second = move first; consume(move second); }', None),
-        ('noncopyable_move_return', unique + 'Unique relay(Unique value) { return move value; }', None),
-        ('noncopyable_moved_read', unique + 'void transfer() { Unique first; Unique second = move first; Unique const& invalid = &first; }', 'LEP1205'),
-        ('noncopyable_moved_twice', unique + 'void transfer() { Unique first; Unique second = move first; Unique third = move first; }', 'LEP1205'),
-        ('noncopyable_container', unique + 'void invalid() { Unique value; List<Unique> items; items.push(value); }', '禁止复制不可复制的值'),
-        ('noncopyable_const_move', unique + 'void invalid(Unique const& value) { Unique moved = move value; }', 'move 不能作用于只读引用'),
-        ('noncopyable_value_argument', unique + 'void consume(Unique value) {} void invalid() { Unique value; consume(value); }', '禁止按值复制实参'),
-        ('file_field_copy', 'struct Box { File handle; }; void invalid() { File original; Box box; box.handle = original; }', '禁止复制到字段或数组元素'),
-        ('file_array_copy', 'void invalid() { File original; File handles[1]; handles[0] = original; }', '禁止复制到字段或数组元素'),
+        ('noncopyable_move', unique + 'fn consume(Unique value) {} fn transfer() { Unique first; Unique second = move first; consume(move second); }', None),
+        ('noncopyable_move_return', unique + 'fn relay(Unique value) -> Unique { return move value; }', None),
+        ('noncopyable_moved_read', unique + 'fn transfer() { Unique first; Unique second = move first; Unique &const invalid = &first; }', 'LEP1205'),
+        ('noncopyable_moved_twice', unique + 'fn transfer() { Unique first; Unique second = move first; Unique third = move first; }', 'LEP1205'),
+        ('noncopyable_container', unique + 'fn invalid() { Unique value; List<Unique> items; items.push(value); }', '禁止复制不可复制的值'),
+        ('noncopyable_const_move', unique + 'fn invalid(Unique &const value) { Unique moved = move value; }', 'move 不能作用于只读引用'),
+        ('noncopyable_value_argument', unique + 'fn consume(Unique value) {} fn invalid() { Unique value; consume(value); }', '禁止按值复制实参'),
+        ('file_field_copy', 'struct Box { File handle; }; fn invalid() { File original; Box box; box.handle = original; }', '禁止复制到字段或数组元素'),
+        ('file_array_copy', 'fn invalid() { File original; File handles[1]; handles[0] = original; }', '禁止复制到字段或数组元素'),
         ('noncopyable_copy', unique + 'Unique original; Unique copied = original;', '禁止复制初始化或赋值'),
-        ('noncopyable_return', unique + 'Unique borrowed(Unique const& value) { return value; }', '禁止复制返回借用值'),
+        ('noncopyable_return', unique + 'fn borrowed(Unique &const value) -> Unique { return value; }', '禁止复制返回借用值'),
         ('noncopyable_aggregate', unique + 'struct Box { Unique value; }; Box original; Box copied = original;', '不可复制的值禁止复制：'),
         ('noncopyable_member_fields', '@MoveOnly opcode Unique {new=__std_bint_from_int;drop=__std_bint_drop;int64 count;String label;}; Unique original; Unique copied=original;', '不可复制的值禁止复制：'),
     ]
     with tempfile.TemporaryDirectory(prefix='lepus-opcode-') as directory:
         for name, source, diagnostic in cases:
             path = Path(directory, name + '.lep')
-            path.write_text(source + '\nvoid main() { return; }\n', encoding='utf-8')
+            path.write_text(source + '\nfn main() { return; }\n', encoding='utf-8')
             result = subprocess.run([compiler, '--check', str(path)], capture_output=True,
                                     encoding='utf-8', errors='replace', timeout=60)
             output = result.stdout + result.stderr
@@ -60,9 +60,9 @@ opcode Second { new = __std_bint_from_int; drop = __std_bint_drop; copy = __std_
             else:
                 assert result.returncode != 0 and diagnostic in output, f'{name}: {output}'
         module = Path(directory, 'vault.lep')
-        module.write_text('module vault;\nopcode Secret {new=__std_bint_from_int;drop=__std_bint_drop;copy=__std_bint_copy;int64 count;}; int64 read(Secret const& value){return value.opcode;}', encoding='utf-8')
+        module.write_text('module vault;\nopcode Secret {new=__std_bint_from_int;drop=__std_bint_drop;copy=__std_bint_copy;int64 count;}; fn read(Secret &const value) -> int64 {return value.opcode;}', encoding='utf-8')
         source = Path(directory, 'private_handle.lep')
-        source.write_text('import vault;\nvoid main(){vault::Secret value; let __boom = value.opcode;}', encoding='utf-8')
+        source.write_text('import vault;\nfn main() {vault::Secret value; let __boom = value.opcode;}', encoding='utf-8')
         result = subprocess.run([compiler, '--check', str(source)], capture_output=True,encoding='utf-8', errors='replace',timeout=60)
         assert result.returncode != 0 and '内部句柄仅允许在声明模块中访问' in result.stdout+result.stderr, result.stdout+result.stderr
     print(f'opcode declarations: {len(cases) + 1} checks passed')

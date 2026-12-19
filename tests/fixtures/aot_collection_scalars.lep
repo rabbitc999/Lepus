@@ -1,13 +1,13 @@
 /** 核对集合标量边界的浮点位模式、拥有值副本及嵌套集合回调。 */
-struct NestedKey: Equal<bool, NestedKey>, Hash<NestedKey> {
-    int64 id;
-    bool leftEqual(NestedKey other) {
+struct NestedKey{
+    int64 id; } impl Equal<bool, NestedKey> for NestedKey {} impl Hash<NestedKey> for NestedKey {}; impl NestedKey {
+    fn leftEqual(NestedKey other) -> bool {
         List<float64> nested;
         nested.push(-1.25);
         assert(nested[0] == -1.25);
         return self.id == other.id;
     }
-    uint64 hash(NestedKey other) {
+    fn hash(NestedKey other) -> uint64 {
         List<float64> nested;
         nested.push(2.5);
         assert(nested.pop() == 2.5);
@@ -15,9 +15,9 @@ struct NestedKey: Equal<bool, NestedKey>, Hash<NestedKey> {
     }
 };
 
-NestedKey nestedKey(int64 id) { NestedKey key; key.id = id; return key; }
+fn nestedKey(int64 id) -> NestedKey { NestedKey key; key.id = id; return key; }
 
-void main() {
+fn main() {
     uint64 patterns[8];
     patterns[0] = 0u;
     patterns[1] = 0x8000000000000000u;

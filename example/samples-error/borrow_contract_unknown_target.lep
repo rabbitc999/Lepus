@@ -1,2 +1,2 @@
 @Borrow(missing,a)
-void f(int64 mut& a){}void main(){}
+fn f(int64 &mut a) {}fn main() {}

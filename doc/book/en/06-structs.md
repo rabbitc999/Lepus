@@ -16,9 +16,8 @@ struct Student
     int64 score;
 }
 
-void main()
-{
-    Student student;
+fn main() {
+    let mut student : Student;
     student.name = "Ada";
     student.score = 70;
     println("{} {}", student.name, student.score);
@@ -38,8 +37,7 @@ In main, the declaration creates a Student value. Each dot selects a field for a
 Add this method after the fields:
 
 ```lepus
-void addBonus(int64 bonus)
-{
+fn addBonus(int64 bonus) {
     self.score += bonus;
 }
 ```
@@ -55,19 +53,17 @@ Repeated field assignments can be collected in a named construction entry:
 struct Student
 {
     String name;
-    int64 score;
+    int64 score; }; impl Student {
 
-    static Student create(String name, int64 score)
-    {
+    static fn create(String name, int64 score) -> Student {
         self.name = name;
         self.score = score;
         return self;
     }
 }
 
-void main()
-{
-    Student student = Student::create("Ada", 70);
+fn main() {
+    let mut student : Student = Student::create("Ada", 70);
     println("{} {}", student.name, student.score);
 }
 ```
@@ -94,8 +90,8 @@ struct Size {
     int64 width;
     int64 height;
 }
-void main() {
-    Size box;
+fn main() {
+    let mut box : Size;
     box.width = 3;
     box.height = 4;
     println("{}", box.width * box.height);

@@ -37,7 +37,7 @@ lepus build src/lib.lep --shared --export add --out build/lib
 
 可执行文件不提供身份认证。需要控制发布来源或设备访问权限时，应由部署系统、系统签名或包管理实现对应策略。
 
-默认构建会丢弃符号与调试信息（`--strip-all`）；需要保留函数名与源码位置时显式使用 `--debug`，该模式以 `O0` 编译并保留调试段；`--debug-optimized` 以 `O3` 保留 DWARF，参见[原生调试](43-native-debugging.md)。字符串常量、类型名与[反射表](19-reflection.md)仍会出现在产物中——想彻底不暴露内部结构，就不要把对应源码交付出去。
+默认构建会丢弃符号与调试信息（`--strip-all`）；需要保留函数名与源码位置时显式使用 `--debug`，该模式以 `O0` 编译并保留调试段；`--debug-optimized` 以 `O3` 保留 DWARF，参见[原生调试](43-native-debugging.md)。字符串常量与类型名仍会出现在产物中——想彻底不暴露内部结构，就不要把对应源码交付出去。
 
 ## 4. 产物管理
 

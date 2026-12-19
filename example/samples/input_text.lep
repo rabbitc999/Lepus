@@ -14,7 +14,7 @@
  * （离开块时自动释放，要提前还就 `drop 变量`）。
  */
 
-void main() {
+fn main() {
     String name = "";
     int64 times = 0;
 

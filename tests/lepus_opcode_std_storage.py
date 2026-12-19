@@ -30,13 +30,13 @@ def main():
         async_result = run(ROOT / 'example/samples/std_net_async.lep', threads=True)
         assert async_result.stdout == 'nonblocking network OK\n' and not async_result.stderr, async_result
         for body, marker in [
-            ('import std::net; void main(){TcpSocket a; TcpSocket b=a;}', 'NonCopyable'),
-            ('import std::net; void main(){TcpListener a; TcpListener b=a;}', 'NonCopyable'),
-            ('import std::image; void main(){Image a; int64 handle=a.opcode;}', '内部句柄'),
-            ('import std::image; void reject(Image const& image){image.setPixel(0,0,1,2,3,4);} void main(){}', '只读'),
-            ('import std::linear_algebra; void reject(ScalarArray<float64> const& values){values.clear();} void main(){}', '只读'),
-            ('import std::net; void reject(TcpSocket const& socket){socket.receiveAsync((int32)1);} void main(){}', '只读'),
-            ('int64 __std_user(){return 1;} void main(){}', '__std_'),
+            ('import std::net; fn main() {TcpSocket a; TcpSocket b=a;}', 'NonCopyable'),
+            ('import std::net; fn main() {TcpListener a; TcpListener b=a;}', 'NonCopyable'),
+            ('import std::image; fn main() {Image a; int64 handle=a.opcode;}', '内部句柄'),
+            ('import std::image; fn reject(Image &const image) {image.setPixel(0,0,1,2,3,4);} fn main() {}', '只读'),
+            ('import std::linear_algebra; fn reject(ScalarArray<float64> &const values) {values.clear();} fn main() {}', '只读'),
+            ('import std::net; fn reject(TcpSocket &const socket) {socket.receiveAsync((int32)1);} fn main() {}', '只读'),
+            ('fn __std_user() -> int64 {return 1;} fn main() {}', '__std_'),
         ]:
             source = work / 'rejected.lep'
             source.write_text(body.replace('; ', ';\n', 1) if body.startswith('import ') else body, encoding='utf-8')

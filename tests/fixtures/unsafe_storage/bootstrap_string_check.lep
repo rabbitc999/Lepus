@@ -1,4 +1,4 @@
-void checkText(String native) {
+fn checkText(String native) {
     BootstrapString text;
     text.appendNative(native);
     List<uint8> bytes = native.bytes();
@@ -47,7 +47,7 @@ void checkText(String native) {
     assert(repeated.getByte(2) == repeated.getByte(5));
 }
 
-void main() {
+fn main() {
     checkText("");
     checkText("hello world world");
     checkText("中文🙂worldé");

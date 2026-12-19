@@ -5,6 +5,7 @@
 #include "aot_thread_services.hpp"
 #include "../allocator/c_heap_allocator.hpp"
 
+#if RUNTIME_WITH_THREADS
 extern "C" {
 void lepus_reset_address_view();
 std::int64_t lepus_invoke(std::int64_t, std::int64_t, const std::int64_t *);
@@ -206,18 +207,24 @@ int invokeMachine(const void *programPointer, void *contextPointer, const char *
 }
 }
 const LepusThreadServices threadServices{createMachine, destroyMachine, finishMachine, pollMachine, invokeMachine};
-}
+}  // namespace runtime::build
+#endif /* RUNTIME_WITH_THREADS */
+
 /**
  * @brief 返回跨平台线程服务，生成模块仅在需要时引用此入口。
- * @return 进程内只读服务表。
+ * @return 进程内只读服务表；本发行版已移除底层线程系统，恒返回空指针。
  */
 extern "C" const LepusThreadServices *lepus_build_thread_services()
 {
+#if RUNTIME_WITH_THREADS
     return &runtime::build::threadServices;
+#else
+    return nullptr;
+#endif
 }
 /**
- * @brief 为尚未生成服务选择函数的旧对象提供完整线程服务。
- * @return 完整服务表；新模块以强符号覆盖此兼容选择。
+ * @brief 为尚未生成服务选择函数的旧对象提供线程服务选择。
+ * @return 完整服务表；新模块以强符号覆盖此兼容选择。本发行版恒返回空指针。
  */
 extern "C" __attribute__((weak)) LEPUS_BUILD_SERVICE_LOCAL const LepusThreadServices *lepus_program_thread_services()
 {

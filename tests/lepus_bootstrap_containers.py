@@ -7,8 +7,8 @@ from compiler_path import compiler_path
 from project_temp import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-CHECK = r'''
-void main() {
+CHECK = '''
+fn main() {
     BootstrapMap<int64> empty;
     BootstrapMap<int64> emptyCopy = empty;
     assert(emptyCopy.len() == 0 && emptyCopy.has(0) == 0);

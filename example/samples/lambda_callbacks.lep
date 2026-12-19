@@ -1,15 +1,14 @@
 /* fn 与函数指针、惰性适配器、引用元素及拥有型返回值组合。 */
-import std::iter;
 import std::algorithms;
 
 
-int64 apply(int64 fn(int64) callback, int64 value) { return callback(value); }
-int64 applyAlias(int64 fn(int64) callback, int64 value) { return callback(value); }
-T applyGeneric<T>(T fn(T) callback, T value) { return callback(value); }
-void action(void fn() callback) { callback(); }
+fn apply(int64 fn(int64) callback, int64 value) -> int64 { return callback(value); }
+fn applyAlias(int64 fn(int64) callback, int64 value) -> int64 { return callback(value); }
+fn applyGeneric<T>(T fn(T) callback, T value) -> T { return callback(value); }
+fn action(void fn() callback) { callback(); }
 int64 observed = 0;
 
-void main() {
+fn main() {
     assert((apply(fn(value) { value + 3 }, 7)) == (10));
     assert((applyAlias(fn(value) { value * 2 }, 7)) == (14));
     assert((applyGeneric(fn(value) { value + 2 }, 7)) == (9));
@@ -22,13 +21,13 @@ void main() {
     assert((mapped[1]) == (6));
     let selected = intIter(1, 6)
     .map(fn(value) { value * 2 })
-    .filter(bool fn(int64 value) { value > 4 })
-    .inspect(void fn(int64 value) {})
+    .filter(fn (int64 value) -> bool { value > 4 })
+    .inspect(fn (int64 value) -> void {})
     .collect();
     assert((selected.len()) == (3));
     assert((selected[0]) == (6));
     assert((selected[2]) == (10));
-    let localWork = int64 fn(int64 seed) {
+    let localWork = fn (int64 seed) -> int64 {
         let (a,b) = (seed,2);
         match(Option<int64>::Value(a)) {
             Option<int64>::Value(selected) => { return selected+b; }
@@ -43,38 +42,38 @@ void main() {
     assert((intIter(1, 5).all(fn(value) { value > 0 })) == (true));
     assert((intIter(1, 5).any(fn(value) { value == 3 })) == (true));
     assert((intIter(1, 5).find(fn(value) { value == 2 }).unwrap()) == (2));
-    assert((intIter(1, 5).filterMap(Option<int64> fn(int64 value) {
+    assert((intIter(1, 5).filterMap(fn (int64 value) -> Option<int64> {
         if (value % 2 == 0) { return Option<int64>::Value(value * 2); }
         return Option<int64>::None;
     }).count()) == (2));
-    let scanned = intIter(1, 4).scan(0, Option<int64> fn(int64 mut& acc, int64 value) {
+    let scanned = intIter(1, 4).scan(0, fn (int64 &mut acc, int64 value) -> Option<int64> {
         acc = acc + value;
         return Option<int64>::Value(acc);
     }).collect();
     assert((scanned[2]) == (6));
     assert((intIter(1, 5).takeWhile(fn(value) { value < 3 }).count()) == (2));
     assert((intIter(1, 5).skipWhile(fn(value) { value < 3 }).next().unwrap()) == (3));
-    assert((intIter(1, 5).mapWhile(Option<int64> fn(int64 value) {
+    assert((intIter(1, 5).mapWhile(fn (int64 value) -> Option<int64> {
         if (value < 3) { return Option<int64>::Value(value); }
         return Option<int64>::None;
     }).count()) == (2));
-    assert((intIter(1, 5).findMap(Option<int64> fn(int64 value) {
+    assert((intIter(1, 5).findMap(fn (int64 value) -> Option<int64> {
         if (value == 3) { return Option<int64>::Value(value * 2); }
         return Option<int64>::None;
     }).unwrap()) == (6));
-    let checked = intIter(1, 4).tryFold(0, Result<int64,String> fn(int64 acc,int64 value) {
+    let checked = intIter(1, 4).tryFold(0, fn (int64 acc,int64 value) -> Result<int64,String> {
         return Result<int64,String>::Ok(acc+value);
     });
     assert((checked.unwrap()) == (6));
     let split = intIter(1, 5).peekingTakeWhile(fn(value) { value < 3 });
-    let prefix = split[0];
-    let rest = split[1];
+    let mut prefix = split[0];
+    let mut rest = split[1];
     assert((prefix.count()) == (2));
     assert((rest.next().unwrap()) == (3));
-    List<int64> numbers; numbers.push(1); numbers.push(2);
+    let mut numbers : List<int64>; numbers.push(1); numbers.push(2);
     {
-        let refs = numbers.iterMut();
-        refs.forEach(void fn(int64 mut& value) { value = value + 10; });
+        let mut refs = numbers.iterMut();
+        refs.forEach(fn (int64 &mut value) -> void { value = value + 10; });
         assert((numbers[0]) == (11));
         assert((numbers.iter().map(fn(value) { value * 2 }).fold(0, fn(a,b) { a+b })) == (46));
     }
@@ -86,10 +85,10 @@ void main() {
     }
     let punctuation = fn() { "a;b" };
     assert((punctuation()) == ("a;b"));
-    action(void fn() {});
-    action(void fn() { assert(true) });
-    action(void fn() { assert(true); return; });
-    intIter(1, 4).forEach(void fn(int64 value) { observed = observed + value; });
+    action(fn () -> void {});
+    action(fn () -> void { assert(true) });
+    action(fn () -> void { assert(true); return; });
+    intIter(1, 4).forEach(fn (int64 value) -> void { observed = observed + value; });
     assert((observed) == (6));
     observed = 10;
     let readGlobal = fn() { observed };

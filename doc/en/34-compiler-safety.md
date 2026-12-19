@@ -36,7 +36,6 @@ These observations apply to the recorded host, implementation and budgets. Re-me
 | --- | --- |
 | Integer data export beyond double precision | Parsed as 64-bit directly, preserving the signed minimum and unsigned maximum |
 | Large floating values exported to the data area | Integer conversion range is checked first |
-| BigFloat power and root internals | Exponent range checked before multiplication; precision growth avoids signed overflow |
 | Owning `?` result as an enum constructor argument | The constructor takes the temporary and clears the original owning slot |
 | Concurrent writers on one output prefix | Direct source execution loads its generated data from an in-memory snapshot |
 | Float-to-integer conversion out of range | Runtime reports "float to integer out of range"; constant folding refuses out-of-range values |
@@ -65,7 +64,7 @@ The compiler allocates memory on demand through the system malloc allocator and 
 
 `python tests/lepus_syntax_semantic_stress.py` reads complete positive/error examples, builds original and formatted sources in checked and unchecked modes, compares independent expected output and checks formatter idempotence. Timeouts terminate the process tree; crashes, silent failures and unexpected acceptance fail the test. Agreement between two modes alone is not an oracle.
 
-Fixed inputs cover 192 nested parentheses, 48 blocks, 16 generic-container levels, a 64-term expression, macro arguments containing Map/List/tuple/function types and adjacent closing angle brackets, higher-order callbacks, nested enum wrapping, cross-module generic borrows, and 512 nested Result/defer paths. Runnable inputs: [depth](../../example/samples/syntax_pressure_depth.lep), [macro type punctuation](../../example/samples/syntax_macro_type_tokens.lep), [nested callback arguments](../../example/samples/syntax_nested_function_argument.lep), and [semantic composition](../../example/samples/syntax_semantic_composition.lep). These are test points rather than an unlimited-depth guarantee.
+Fixed inputs cover 192 nested parentheses, 48 blocks, 16 generic-container levels, a 64-term expression, macro arguments containing Map/List/tuple/function types and adjacent closing angle brackets, higher-order callbacks, nested enum wrapping, cross-module generic borrows, and 512 nested Result/defer paths. Runnable inputs: [depth](../../example/samples/syntax_pressure_depth.lep), macro type punctuation, [nested callback arguments](../../example/samples/syntax_nested_function_argument.lep), and [semantic composition](../../example/samples/syntax_semantic_composition.lep). These are test points rather than an unlimited-depth guarantee.
 
 ## Analysis order and corrections
 

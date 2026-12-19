@@ -7,9 +7,9 @@
 
 $replace DOUBLE(x) ((x) + (x))
 
-interface Sink { String sink(); }
-interface Tagged { String tag(); }
-interface Counted { int64 bits(); }
+trait Sink { fn sink() -> String ; }
+trait Tagged { fn tag() -> String ; }
+trait Counted { fn bits() -> int64 ; }
 
 enum Ticket { Single, Double(int64 amount), Triple(int64 amount, String tag) };
 
@@ -87,7 +87,7 @@ answer
 
 /* 枚举元数据：变体与载荷两层 $for，生成一个返回载荷总数的普通函数。 */
 $macro PAYLOADS<T>(name: ident) -> item {
-int64 name() {
+fn name() -> int64 {
     $let total = 0;
     $for (variant in $variants<T>()) {
         $for (payload in variant.payloads) {
@@ -103,7 +103,7 @@ int64 name() {
 $macro SINK<T>(sinkName: ident, addName: ident) -> member {
 $implement Sink;
 $implement Add<int64, int64>;
-String sinkName() {
+fn sinkName() -> String {
     String out = "";
     $for (field in $fields<T>()) {
         $if (field.type == int64) {
@@ -116,7 +116,7 @@ String sinkName() {
     }
     return out;
 }
-int64 addName(int64 other) { return self.amount + other; }
+fn addName(int64 other) -> int64 { return self.amount + other; }
 }
 
 /* 成组重复：两个变长组按位配对，同时生成字段、计数方法和描述方法。 */
@@ -125,8 +125,8 @@ $implement Counted;
 $for ((name, fieldType) in (names, types)) {
     fieldType name;
 }
-int64 bitsName() { return $count(names); }
-String describeName() {
+fn bitsName() -> int64 { return $count(names); }
+fn describeName() -> String {
     String out = "";
     $for ((name, fieldType) in (names, types)) {
         out += $stringify(name) + "=" + self.name.toString() + ";";
@@ -137,7 +137,7 @@ String describeName() {
 
 /* 方法、接口、类型三类元数据：$methods / $interfaces / $type 全查一遍。 */
 $macro AUDIT<T>(name: ident) -> item {
-void name() {
+fn name() {
     $let methods = "";
     $for (method in $methods<T>()) {
         $set methods = methods + method.name + " ";
@@ -182,7 +182,7 @@ $if ($cpu == "amd64" || $cpu == "arm64") {
 
 /* 来源常量：$file / $line / $module 在 f-string 里落成运行期字符串。 */
 $macro WHERE(fnName: ident) -> item {
-String fnName() {
+fn fnName() -> String {
     return f"{$file}:{$line}:{$module}";
 }
 }
@@ -215,19 +215,19 @@ struct Gadget {
     $FORGE<Gadget>(bits, describe)(alpha, beta)[int64, String];
 }
 
-struct Profile : Tagged {
+struct Profile {
     int64 id;
-    String name;
-    String tag() { return name; }
+    String name; } impl Tagged for Profile {}; impl Profile {
+    fn tag() -> String { return name; }
 }
 
 $WHERE(where_am_i);
 $PAYLOADS<Ticket>(payloads);
 $AUDIT<Profile>(audit_profile);
 
-int64 triple_number(int64 value) { return value * 3; }
+fn triple_number(int64 value) -> int64 { return value * 3; }
 
-void main() {
+fn main() {
     Voucher voucher;
     voucher.amount = 10;
     println("sink: {}", voucher.sink());

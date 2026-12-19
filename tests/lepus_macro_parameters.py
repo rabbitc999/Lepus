@@ -49,14 +49,14 @@ $Twice($Twice(n))
 $macro Ignore(n) -> {
 42
 }
-int64 count=0;
-int64 next(){count=count+1;return count;}
-void main(){
+let mut count : int64=0;
+fn next() -> int64 {count=count+1;return count;}
+fn main() {
     std::core::assert($Twice(next())==2 && count==1,"single evaluation",1);
     count=0;std::core::assert($Pair(next(),next())==123 && count==2,"argument order",1);
     count=0;std::core::assert($Nested(next())==4 && count==1,"nested evaluation",1);
     count=0;std::core::assert($Ignore(next())==42 && count==1,"unused argument",1);
-    int64 x=7;$Bump(x);std::core::assert(x==7,"value copy",1);
+    let mut x : int64=7;$Bump(x);std::core::assert(x==7,"value copy",1);
     $RefBump(x);std::core::assert(x==8,"mutable reference",1);
     std::core::assert($Read(x)==16,"readonly reference",1);x=9;assert(x==9);
 }
@@ -66,14 +66,14 @@ void main(){
         self.program('''$macro Change(&n) -> {
 n=n+1;
 }
-void main(){int64 x=1;$Change(x);}
+fn main() {let mut x : int64=1;$Change(x);}
 ''', '只读')
 
     def test_mutable_reference_rejects_const(self):
         self.program('''$macro Change(mut &n) -> {
 n=n+1;
 }
-void main(){const int64 x=1;$Change(x);}
+fn main() {const int64 x=1;$Change(x);}
 ''', '只读')
 
     def test_owned_parameter_is_independent(self):
@@ -83,7 +83,7 @@ value.push("macro");
 $macro RefEdit(mut &value) -> {
 value.push("reference");
 }
-void main(){List<String> values;values.push("caller");
+fn main() {let mut values : List<String>;values.push("caller");
 $Edit(values);assert(values.len()==1);
 $RefEdit(values);assert(values.len()==2 && values[1]=="reference");}
 ''')

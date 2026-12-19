@@ -1,5 +1,5 @@
-void main() {
-    bool enabled = true;
+fn main() {
+    let mut enabled : bool = true;
     $if (enabled) {
         println("enabled");
     }

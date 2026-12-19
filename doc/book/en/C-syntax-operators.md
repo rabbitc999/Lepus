@@ -3,6 +3,8 @@
 <!-- LANGUAGE NAVIGATION -->
 **English** · [简体中文](../C-语法与操作符.md)
 <!-- END LANGUAGE NAVIGATION -->
+> This release removes some standard-library modules and the big-number/reflection features used by this chapter. Treat the examples as design reference and adapt them to the kept modules in [the standard library overview](../../07-stdlib-overview.md) before running them on the current compiler.
+
 
 Use this appendix after the introductory chapters to locate less common forms.
 
@@ -30,7 +32,7 @@ Explicit declarations use T name = value, inferred declarations use let, and con
 | fn add(int64 a, int64 b) -> int64 | Trailing return type | 19 |
 | static T create(...) | Named factory; return self is supported | 6, 18 |
 | R fn(A, B) | Function-value type | 19 |
-| T mut&, T const&, T & | Mutable or read-only references | 8 |
+| T &mut, T &const, T & | Mutable or read-only references | 8 |
 | (A, B), value[0] | Tuple type and positional access | This appendix |
 | T values[2][3] | Fixed multidimensional array | 13 |
 | T values[] = new[3] | Runtime-sized array | 13 |
@@ -53,29 +55,27 @@ Default arguments fill omitted call positions. Ordinary T... values parameters d
 
 Precedence descends through unary, multiplicative, additive, shifts, relations, equality, bitwise AND/XOR/OR and logical AND/OR. Use parentheses when uncertain. Logical operators short-circuit and cannot be overloaded.
 
-An incremented target cannot also be read or written by another operation in the same full expression. Compound-assignment locations are evaluated once. Struct arithmetic uses interfaces such as Add and Less, with explicit right-side interfaces and inference controls described in Chapters 17 and 24.
+An incremented target cannot also be read or written by another operation in the same full expression. Compound-assignment locations are evaluated once. Struct arithmetic uses traits such as Add and Less, with explicit right-side traits and inference controls described in Chapters 17 and 24.
 
 ## C.4 Loops, Matching and Exits
 
 if, elif and else select branches; else if is equivalent to elif. Parentheses around a condition are optional: `if cond { }`, `while cond { }` and `for x in src { }` are equivalent to their parenthesized forms, with the condition ending at the opening brace of the branch or loop body. while checks before each iteration; loop expresses unconditional repetition and standalone loop statements may omit their semicolon. The three-part `for (int64 i = 0; i < n; i++)` still requires parentheses; it scopes its counter to the loop and continue runs the update first. All three parts may be empty, and initialization and update expressions support comma-ordered execution.
 
-for T value in sequence uses the iteration protocol (`for (T value in sequence)` is equivalent). `a..b` excludes its upper bound; `a..=b` includes it. Match intervals are written `(a,b)` with a leading `=` to include an endpoint. The boolean test `x in (a,b)` and its three siblings are equivalent to evaluating x once and performing two endpoint comparisons (such as `a < x && x < b`); the result is always bool and works in if / while / assert and match guards. A range literal may also appear inside the parentheses: `x in (1..=8)`. match supports variants, constants, ranges, concrete interface types and unions. _ is an unbound wildcard.
+for T value in sequence uses the iteration protocol (`for (T value in sequence)` is equivalent). `a..b` excludes its upper bound; `a..=b` includes it. Match intervals are written `(a,b)` with a leading `=` to include an endpoint. The boolean test `x in (a,b)` and its three siblings are equivalent to evaluating x once and performing two endpoint comparisons (such as `a < x && x < b`); the result is always bool and works in if / while / assert and match guards. A range literal may also appear inside the parentheses: `x in (1..=8)`. match supports variants, constants, ranges, concrete trait types and unions. _ is an unbound wildcard.
 
 break and continue default to the nearest loop. break additionally supports explicit levels and all-loop exits; continue has no level annotation. Loop else supplies a value when the body did not produce a result. Value exits and yield belong to their respective structures; return exits the current function. The following complete example collects advanced control expressions here instead of introducing all of them in the first function chapter:
 
 <!-- verify-book -->
 ```lepus
-int64 fromBlock()
-{
+fn fromBlock() -> int64 {
     return
     {
-        int64 local = 3;
+        let mut local : int64 = 3;
         yield local;
     };
 }
 
-int64 choose(bool first)
-{
+fn choose(bool first) -> int64 {
     return if (first)
     {
         yield 5;
@@ -86,8 +86,7 @@ int64 choose(bool first)
     };
 }
 
-int64 fromMatch(int64 item)
-{
+fn fromMatch(int64 item) -> int64 {
     return match (item)
     {
         0 => { yield 7; }
@@ -95,16 +94,14 @@ int64 fromMatch(int64 item)
     };
 }
 
-int64 fromLoop()
-{
+fn fromLoop() -> int64 {
     return loop
     {
         yield 9;
     };
 }
 
-void main()
-{
+fn main() {
     println("{} {} {} {}", fromBlock(), choose(false), fromMatch(0), fromLoop());
 }
 ```
@@ -121,43 +118,35 @@ level1 adds one; level2 supplies ten. Further levels pass functions inward until
 
 <!-- verify-book -->
 ```lepus
-int64 level1(int64 value)
-{
+fn level1(int64 value) -> int64 {
     return value + 1;
 }
 
-int64 level2(int64 fn(int64) callback)
-{
+fn level2(int64 fn(int64) callback) -> int64 {
     return callback(10);
 }
 
-int64 level3(int64 fn(int64 fn(int64)) callback)
-{
+fn level3(int64 fn(int64 fn(int64)) callback) -> int64 {
     return callback(level1);
 }
 
-int64 level4(int64 fn(int64 fn(int64 fn(int64))) callback)
-{
+fn level4(int64 fn(int64 fn(int64 fn(int64))) callback) -> int64 {
     return callback(level2);
 }
 
-int64 level5(int64 fn(int64 fn(int64 fn(int64 fn(int64)))) callback)
-{
+fn level5(int64 fn(int64 fn(int64 fn(int64 fn(int64)))) callback) -> int64 {
     return callback(level3);
 }
 
-int64 hello(
+fn hello(
     int64 fn(int64 fn(int64 fn(int64 fn(int64 fn(int64))))) pipeline,
-    int64 fn(int64) finish)
-{
+    int64 fn(int64) finish) -> int64 {
     return finish(pipeline(level4));
 }
 
-void main()
-{
-    int64 factor = 2;
-    int64 finish(int64 value)
-    {
+fn main() {
+    let mut factor : int64 = 2;
+    fn finish(int64 value) -> int64 {
         return value * factor;
     }
     println("{}", hello(level5, finish));
@@ -168,13 +157,13 @@ void main()
 22
 ```
 
-## C.6 Combine Generics, Interfaces and Matching
+## C.6 Combine Generics, Traits and Matching
 
 Type parameters, constant parameters, constraints and associated types express different static relationships. Generic closures retain captured state; specialization is not runtime replacement.
 
-Result<A,B> matches success and error labels independently. Typed payload patterns filter concrete interface implementations. Fail(_) binds nothing. Single-payload sugar supports Fail::IoError(e), or IoError(e) when unique. Multiple payloads retain the outer variant and internal type annotations.
+Result<A,B> matches success and error labels independently. Typed payload patterns filter concrete trait implementations. Fail(_) binds nothing. Single-payload sugar supports Fail::IoError(e), or IoError(e) when unique. Multiple payloads retain the outer variant and internal type annotations.
 
-Propagation extracts a successful value or returns through the relevant protocol. Concrete errors can widen to implemented interfaces. Option and custom Try still obey their protocols; a payload named Error does not itself select Fail.
+Propagation extracts a successful value or returns through the relevant protocol. Concrete errors can widen to implemented traits. Option and custom Try still obey their protocols; a payload named Error does not itself select Fail.
 
 ## C.7 Macros, Annotations and Compiler Directives
 
@@ -196,7 +185,7 @@ These forms require sufficient name or type context and preserve type, ownership
 
 | Form | Conditions and boundaries | Chapters |
 | --- | --- | --- |
-| Short imported names | Unambiguous functions, constants, interfaces, enums and structs; qualify conflicts | 11 |
+| Short imported names | Unambiguous functions, constants, traits, enums and structs; qualify conflicts | 11 |
 | Inferred function type arguments | Actual arguments and available context determine types; declarations retain necessary parameters | 18 |
 | Short variants such as Ok, Fail, Value and None | Enum context or a unique candidate determines construction and matching | 10, 14 |
 | Direct single-payload values | Known target enum and one best variant in initialization, assignment, arguments or returns; name ambiguous variants | 10, 14 |

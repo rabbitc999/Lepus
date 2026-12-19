@@ -1,7 +1,0 @@
-
-import std::thread;
-
-void main() {
-    String message = std::thread::receive();
-    std::core::println("{}", message);
-}

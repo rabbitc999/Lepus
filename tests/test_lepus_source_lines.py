@@ -20,22 +20,22 @@ def main():
             assert result.returncode != 0 and 'panic' in error, error
             assert expected in error, error
             return error
-        run('void main() {\n std::core::panic("plain");\n return;\n}\n', 'main.lep:2')
-        source.write_text('void main() {\n int64 zero=0;\n let __boom = 1/zero;\n}\n', encoding='utf-8')
+        run('fn main() {\n std::core::panic("plain");\n return;\n}\n', 'main.lep:2')
+        source.write_text('fn main() {\n int64 zero=0;\n let __boom = 1/zero;\n}\n', encoding='utf-8')
         raw = subprocess.run([str(compiler), 'run', str(source), '--raw', '--out', str(root / 'raw')], capture_output=True, timeout=20)
         assert raw.returncode != 0 and 'main.lep:3' in raw.stderr.decode('utf-8', errors='replace'), raw.stderr
-        (root / 'included.lep').write_text('module included;\nint64 included() {\n std::core::panic("include");\n return 0;\n}\n', encoding='utf-8')
-        run('import included;\nvoid main() { let __boom = included::included(); }\n', 'included.lep:3')
-        (root / 'worker.lep').write_text('module worker;\nint64 crash() {\n std::core::panic("module");\n return 0;\n}\n', encoding='utf-8')
-        run('import worker;\nvoid main() { let __boom = worker::crash(); }\n', 'worker.lep:3')
-        macro = '$macro CRASH(x) -> {\n std::core::panic(x);\n}\nvoid main() {\n $CRASH("macro");\n return;\n}\n'
+        (root / 'included.lep').write_text('module included;\nfn included() -> int64 {\n std::core::panic("include");\n return 0;\n}\n', encoding='utf-8')
+        run('import included;\nfn main() { let __boom = included::included(); }\n', 'included.lep:3')
+        (root / 'worker.lep').write_text('module worker;\nfn crash() -> int64 {\n std::core::panic("module");\n return 0;\n}\n', encoding='utf-8')
+        run('import worker;\nfn main() { let __boom = worker::crash(); }\n', 'worker.lep:3')
+        macro = '$macro CRASH(x) -> {\n std::core::panic(x);\n}\nfn main() {\n $CRASH("macro");\n return;\n}\n'
         run(macro, 'main.lep:5')
-        run('$macro INNER(x) -> {\n std::core::panic(x);\n}\n$macro OUTER(x) -> {\n $INNER(x);\n}\nvoid main() {\n $OUTER("nested");\n return;\n}\n', 'main.lep:8')
-        run('$macro STEP(x) -> {\n int64 temporary = x;\n}\nvoid main() {\n $STEP(1);\n std::core::panic("after");\n return;\n}\n', 'main.lep:6')
-        run('$macro MANY(...values) -> {\n$for (item in values) {\n std::core::panic(item);\n}\n}\nvoid main() {\n $MANY("loop");\n return;\n}\n', 'main.lep:7')
-        run('$macro JOIN(left, right) -> {\n $concat(left, right)\n\n\n}\nint64 joined_name=1;\nvoid main() {\n int64 value=$JOIN(joined_, name);\n std::core::panic("paste");\n let __boom = value;\n}\n', 'main.lep:9')
-        run('$macro COMMENT(x) -> {\n /* don\'t "\n comment */\n std::core::panic(x);\n}\nvoid main() {\n $COMMENT("comment");\n return;\n}\n', 'main.lep:7')
-        run('void main() {\n std::core::String text="hello\nworld";\n std::core::panic("multiline");\n return;\n}\n', 'main.lep:4')
+        run('$macro INNER(x) -> {\n std::core::panic(x);\n}\n$macro OUTER(x) -> {\n $INNER(x);\n}\nfn main() {\n $OUTER("nested");\n return;\n}\n', 'main.lep:8')
+        run('$macro STEP(x) -> {\n int64 temporary = x;\n}\nfn main() {\n $STEP(1);\n std::core::panic("after");\n return;\n}\n', 'main.lep:6')
+        run('$macro MANY(...values) -> {\n$for (item in values) {\n std::core::panic(item);\n}\n}\nfn main() {\n $MANY("loop");\n return;\n}\n', 'main.lep:7')
+        run('$macro JOIN(left, right) -> {\n $concat(left, right)\n\n\n}\nint64 joined_name=1;\nfn main() {\n int64 value=$JOIN(joined_, name);\n std::core::panic("paste");\n let __boom = value;\n}\n', 'main.lep:9')
+        run('$macro COMMENT(x) -> {\n /* don\'t "\n comment */\n std::core::panic(x);\n}\nfn main() {\n $COMMENT("comment");\n return;\n}\n', 'main.lep:7')
+        run('fn main() {\n std::core::String text="hello\nworld";\n std::core::panic("multiline");\n return;\n}\n', 'main.lep:4')
         print('LEPUS original lines + imported module + macro + privacy' + ': PASS')
 if __name__ == '__main__':
     main()

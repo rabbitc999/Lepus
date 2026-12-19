@@ -1,8 +1,8 @@
-struct Values : Index<int64, int64> {
-    int64 index(int64 key) { return key; }
+struct Values { } impl Index<int64, int64> for Values {}; impl Values {
+    fn index(int64 key) -> int64 { return key; }
 };
 
-void main() {
-    Values values;
+fn main() {
+    let mut values : Values;
     values[0] = 1;
 }

@@ -1,1 +1,1 @@
-void main() { println("{}", $build[1+2]); }
+fn main() { println("{}", $build[1+2]); }

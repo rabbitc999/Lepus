@@ -51,7 +51,7 @@ def main():
             assert not list(directory.glob('absent*')), '检查模式生成了产物'
             checks += 1
             return result
-        main_fn = 'void main(){}\n'
+        main_fn = 'fn main() {}\n'
         check('@annotation DefaultEnabled\n@DefaultEnabled\n' + main_fn, reflection=None)
         check('@annotation Tag\n@Tag\n' + main_fn)
         check('@annotation Empty()\n@Empty()\n' + main_fn)
@@ -79,10 +79,10 @@ def main():
         check('@annotation A(v:int32)\n@A((int64)2)\n' + main_fn, '类型不匹配')
         for kind, value in [('bool', '1'), ('int32', 'true'), ('String', '2'), ('float64', '2'), ('int64', '2.0'), ('char', '"a"')]:
             check(f'@annotation A(v:{kind})\n@A({value})\n' + main_fn, '类型不匹配')
-        for declaration in ['@annotation A(v:void)', 'struct S{};\n@annotation A(v:S)', 'interface I{};\n@annotation A(v:I)', '@annotation A(v:int64 mut&)', '@annotation A(v:int64 fn())', 'enum E{X};\n@annotation A(v:E)', '@annotation A(v:List<int64>)']:
+        for declaration in ['@annotation A(v:void)', 'struct S{};\n@annotation A(v:S)', 'trait I{};\n@annotation A(v:I)', '@annotation A(v:int64 &mut)', '@annotation A(v:int64 fn())', 'enum E{X};\n@annotation A(v:E)', '@annotation A(v:List<int64>)']:
             check(declaration + '\n' + main_fn, '只支持基础类型')
         for value in ('1+2', 'read()', 'n'):
-            check('const int64 n=2; int64 read(){return 2;}\n@annotation A(v:int64=' + value + ')\n' + main_fn, '编译期常量字面量')
+            check('const int64 n=2; fn read() -> int64 {return 2;}\n@annotation A(v:int64=' + value + ')\n' + main_fn, '编译期常量字面量')
         check("@annotation A(v:char='ab')\n" + main_fn, '一个字节')
         check('@annotation A(v:String="\\q")\n' + main_fn, '不认识的转义')
         check('@annotation A(x:int32,x:int32)\n' + main_fn, '参数重名')
@@ -92,7 +92,7 @@ def main():
         check('@annotation String\n' + main_fn)
         check('struct Conflict{};\n@annotation Conflict\n' + main_fn, '名称与类型冲突')
         check('  @Unknown\n' + main_fn, '先声明后使用', location=(1, 3))
-        check('@A\nint64 f(){return 0;}\n@annotation A\n' + main_fn, '先声明后使用', location=(1, 1))
+        check('@A\nfn f() -> int64 {return 0;}\n@annotation A\n' + main_fn, '先声明后使用', location=(1, 1))
         check('@annotation A(x:int32,y:String="ok")\n@A\n' + main_fn, '缺少必填参数')
         check('@annotation A\n@A(1)\n' + main_fn, '参数个数过多')
         check('@annotation A(x:int32)\n@A(z:2)\n' + main_fn, '没有这个命名参数')
@@ -101,11 +101,11 @@ def main():
         check('@annotation A\n@A int64 n=1;\n' + main_fn, '不支持注解')
         check('@annotation A\n' + main_fn, '功能未开启', reflection=False, location=(1, 1))
         check('@A\n' + main_fn, '功能未开启', reflection=False, location=(1, 1))
-        for text in ('@annotation A\nvoid main(){@A int64 x=1;return;}', 'void main(){@annotation A}', '@annotation A\nstruct S{@annotation B int64 x;};\n' + main_fn, '@annotation A\nvoid main(){@A {return;}}'):
+        for text in ('@annotation A\nfn main() {@A int64 x=1;return;}', 'fn main() {@annotation A}', '@annotation A\nstruct S{@annotation B int64 x;};\n' + main_fn, '@annotation A\nfn main() {@A {return;}}'):
             check(text, '语法错误')
-        check('@annotation A\nstruct AnnotatedGeneric<T>{T value;};\n@A\nint64 f(AnnotatedGeneric<int64> x){return x.value;}\n' + main_fn)
+        check('@annotation A\nstruct AnnotatedGeneric<T>{T value;};\n@A\nfn f(AnnotatedGeneric<int64> x) -> int64 {return x.value;}\n' + main_fn)
         check('@annotation A\n@A\nstruct AnnotatedGeneric<T>{T value;};\n' + main_fn, '语法错误')
-        check('@annotation A\n@A()\n(int64,int64) pair(){return (1,2);}\n' + main_fn)
+        check('@annotation A\n@A()\nfn pair() -> (int64,int64) {return (1,2);}\n' + main_fn)
         (directory / 'lepus.toml').write_text('[package]\nname="annotations"\nversion="0.1.0"\n[lepus]\nimport_paths=["."]\n', encoding='utf-8')
         (directory / 'one.lep').write_text('module one;\n@annotation A(v:String="one")\n@A\nstruct S{};\n', encoding='utf-8')
         (directory / 'two.lep').write_text('module two;\n@annotation A(v:String="two")\n', encoding='utf-8')
@@ -113,13 +113,13 @@ def main():
         check('import one;\nimport two;\n@A\n' + main_fn, '有歧义')
         check('import one;\n@A\n' + main_fn)
         included = directory / 'included.lep'
-        included.write_text('module included;\n   @Missing\nint64 f(){return 0;}\n', encoding='utf-8')
+        included.write_text('module included;\n   @Missing\nfn f() -> int64 {return 0;}\n', encoding='utf-8')
         source.write_text('import included;\n' + main_fn, encoding='utf-8')
         diagnostic = json.loads(run('--reflection', '--diagnostics=json', source, expected=1).stdout)['diagnostics'][0]
         assert Path(diagnostic['span']['file']).resolve() == included.resolve(), diagnostic
         assert (diagnostic['span']['line'], diagnostic['span']['column']) == (2, 4), diagnostic
         checks += 1
-        check('@annotation A(v:String="ok")\n@A\nvoid main(){const int64 x=1;x=2;return;}', '不可变变量')
+        check('@annotation A(v:String="ok")\n@A\nfn main() {const int64 x=1;x=2;return;}', '不可变变量')
         check('@annotation A(v:String="ok")\n@A\n' + main_fn)
         check('@annotation A(v:std::core::String="ok")\n@A\n' + main_fn)
         check('type F = uint64;\n@annotation F\n' + main_fn, '名称与类型冲突')

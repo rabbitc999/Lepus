@@ -10,12 +10,12 @@ def main():
     """覆盖局部遮蔽、跨模块调用、原始 UTF-16 范围和嵌套插值。"""
     with tempfile.TemporaryDirectory(prefix='lepus-lsp-interpolation-') as directory:
         root = Path(directory)
-        dependency = 'module ast;\nString dumpNode(int64 expr, int64 pool) { return "node"; }\n'
+        dependency = 'module ast;\nfn dumpNode(int64 expr, int64 pool) -> String { return "node"; }\n'
         target = root / 'ast.lep'
         target.write_text(dependency, encoding='utf-8')
         text = (
             'import ast;\n'
-            'void main() {\n'
+            'fn main() {\n'
             '    String name = "outer";\n'
             '    int64 expr = 1, pool = 2;\n'
             '    {\n'

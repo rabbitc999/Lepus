@@ -1,2 +1,2 @@
 @Borrow(ret,a)
-Result<int64 mut&,MessageError> f(int64 mut& a,int64 mut& b){return Ok(a);}void main(){}
+fn f(int64 &mut a,int64 &mut b) -> Result<int64 &mut,MessageError> {return Ok(a);}fn main() {}

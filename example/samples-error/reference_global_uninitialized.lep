@@ -1,2 +1,2 @@
-int64 mut& value;
-void main() { }
+let mut value : int64 &mut;
+fn main() { }

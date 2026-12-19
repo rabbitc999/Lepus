@@ -719,7 +719,7 @@ Memory::String TypeKey(const std::shared_ptr<MType> &type)
     case MType::Obj: return type->name.empty() ? Memory::String("std::core::Any") : "interface " + type->name;
     case MType::Struct: return "struct " + type->name;
     case MType::Ptr:
-        return (type->readOnly ? "const& " : "mut& ") + TypeKey(type->elem);
+        return (type->readOnly ? "const& " : (type->cell ? "cell& " : "mut& ")) + TypeKey(type->elem);
     case MType::Array:
     {
         /* 运行时长度数组（`T[]`）与静态数组（`T[N]`）**不是**同一个类型。 */

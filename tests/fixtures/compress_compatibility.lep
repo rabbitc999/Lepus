@@ -1,13 +1,13 @@
 import std::compress;
 import std::text;
-void verify(String label,String text) {
+fn verify(String label,String text) {
     let packed=std::compress::compress(text);let copy=packed.copy();
     String restored=std::compress::decompress(packed);assert(restored.length()==text.length());
     int64 index=0;while(index<text.length()){assert(restored.byteAt(index).unwrap()==text.byteAt(index).unwrap());index++;}
     print("{}:{}",label,packed.len());index=0;while(index<packed.len()){print(":{}",(int64)packed[index]);index++;}println("");
     packed.clear();assert(std::compress::decompress(copy).length()==text.length());
 }
-void main(){
+fn main() {
     verify("empty","");verify("one","a");verify("unicode","中文🙂");
     verify("repeated",std::text::Text::repeat("abc中文",100));
     verify("noise","9f3a!Q7z@1mKp2Vb8Xc4Rt6Yh0Nj5Lw3Sg");

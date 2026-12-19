@@ -13,7 +13,7 @@ Prepare `public.lep` and an existing native archive. An interface may declare a 
 ```lepus
 module example::math;
 @Native("C", "@link", "add")
-int64 add(int64 a, int64 b);
+fn add(int64 a, int64 b) -> int64 ;
 ```
 
 For Windows x64, with an existing `build` directory:

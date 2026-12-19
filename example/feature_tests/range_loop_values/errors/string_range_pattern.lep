@@ -1,1 +1,1 @@
-void main(){match("b"){("a","c")=>{} _=>{}}}
+fn main() {match("b"){("a","c")=>{} _=>{}}}

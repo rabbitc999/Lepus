@@ -48,7 +48,7 @@ def main():
         definitions = nested[:nested.index('\nstruct Empty')]
         invoke('unsupported_map_key', definitions + '''
 struct Invalid { Map<int64, bool> value; }
-void main() { Invalid value; $JSON_VALUE(Invalid)[value]; }
+fn main() { Invalid value; $JSON_VALUE(Invalid)[value]; }
 ''', 'JSON Map 的键必须是 String')
         children = '''struct Leaf<T> { T first; T second; }
 struct Root { Leaf<int64> leaf; }
@@ -62,7 +62,7 @@ result = result * 10 + $member($member(value, field), child);
 }
 result
 }
-void main() { Root value; value.leaf.first = 2; value.leaf.second = 7; assert($READ_CHILDREN<Root>(value) == 27); }
+fn main() { Root value; value.leaf.first = 2; value.leaf.second = 7; assert($READ_CHILDREN<Root>(value) == 27); }
 '''
         invoke('children', children)
         invoke('type_fields', children.replace('field.ids', 'field.type.fields'))
@@ -81,7 +81,7 @@ $compile_error("unrecognized string type");
 }
 result
 }
-void main() { assert($CHECK<Root>() == 3); }
+fn main() { assert($CHECK<Root>() == 3); }
 ''')
         for module in ('left', 'right'):
             (work / (module + '.lep')).write_text(f'module {module};\nstruct Box<T> {{ T value; }}\n', encoding='utf-8')
@@ -100,12 +100,12 @@ result = -1;
 }
 result
 }
-void main() { assert($CHECK<Root>() == 1); }
+fn main() { assert($CHECK<Root>() == 1); }
 '''
         invoke('qualified', scoped)
         invoke('ambiguous', scoped.replace('left::Box<?> && field.type != right::Box<?>', 'Box<?>'), '多个可见定义')
         invoke('unknown', scoped.replace('left::Box<?> && field.type != right::Box<?>', 'Unknown<?>'), '没有声明的泛型类型')
-        invoke('ordinary_wildcard', 'struct Box<T>{T value;} void main(){Box<?> value;}', '类型通配符')
+        invoke('ordinary_wildcard', 'struct Box<T>{T value;} fn main() {Box<?> value;}', '类型通配符')
     print('macro type patterns, concrete arguments, child fields and recursive JSON passed')
 
 

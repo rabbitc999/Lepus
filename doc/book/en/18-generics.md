@@ -3,10 +3,12 @@
 <!-- LANGUAGE NAVIGATION -->
 **English** · [简体中文](../18-泛型.md)
 <!-- END LANGUAGE NAVIGATION -->
+> This release removes some standard-library modules and the big-number/reflection features used by this chapter. Treat the examples as design reference and adapt them to the kept modules in [the standard library overview](../../07-stdlib-overview.md) before running them on the current compiler.
+
 
 An algorithm depending on a small set of operations can parameterize the varying types. Generics retain static checking while concrete types, constants and constraints determine valid instantiations.
 
-Distinguish type parameters, integer constants, associated types and generic interfaces, then place control expressions inside generic functions. Explain each parameter's role and its effect on instantiated fields, methods and results.
+Distinguish type parameters, integer constants, associated types and generic traits, then place control expressions inside generic functions. Explain each parameter's role and its effect on instantiated fields, methods and results.
 
 Prefer omitting function type arguments when the arguments determine them. After importing `std::algorithms`, write `foldValue(items, 0, add)`; the list element type, initial value, and callback must be compatible. Type declarations still use `List<int64>`. Add explicit type arguments or a module qualifier when inference cannot determine a unique meaning.
 
@@ -14,8 +16,7 @@ Prefer omitting function type arguments when the arguments determine them. After
 
 <!-- verify-book -->
 ```lepus
-T maxOf<T>(T a, T b)
-{
+fn maxOf<T>(T a, T b) -> T {
     if (a > b)
     {
         return a;
@@ -23,8 +24,7 @@ T maxOf<T>(T a, T b)
     return b;
 }
 
-void main()
-{
+fn main() {
     println("{}", maxOf(3, 9));
     println("{}", maxOf("apple", "pear"));
 }
@@ -47,15 +47,13 @@ Buffer uses T for its element type and an int64 constant N for its dimension. Bo
 ```lepus
 struct Buffer<T, N: int64>
 {
-    T data[N];
-    int64 len()
-    {
+    T data[N]; }; impl Buffer<T, N> {
+    fn len() -> int64 {
         return N;
     }
 };
-void main()
-{
-    Buffer<int64, 4> buffer;
+fn main() {
+    let mut buffer : Buffer<int64, 4>;
     buffer.data[0] = 7;
     println("{} {}", buffer.len(), buffer.data[0]);
 }
@@ -84,19 +82,18 @@ type alias Byte = uint8;
 type alias Block<T = Byte, N: int64 = 4> = Buffer<T, N>;
 type alias TextResult<T> = Result<T, String>;
 
-void main()
-{
-    Block block;
+fn main() {
+    let mut block : Block;
     block.data[0] = 7;
-    Block<> same = block;
-    Buffer<uint8, 4> direct = same;
+    let mut same : Block<> = block;
+    let mut direct : Buffer<uint8, 4> = same;
     println("{}", direct.data[0]);
 
-    Block<int64> numbers;
+    let mut numbers : Block<int64>;
     numbers.data[3] = 42;
     println("{}", numbers.data[3]);
 
-    TextResult<int64> result = Fail("missing");
+    let mut result : TextResult<int64> = Fail("missing");
     match (result)
     {
         Ok(value) => { println("{}", value); }
@@ -111,7 +108,7 @@ void main()
 missing
 ```
 
-`Block block;` omits the angle brackets because both `T` and `N` have defaults. `Block`, `Block<>`, and `Buffer<uint8, 4>` denote the same type, so assignment between them works directly. `Block<int64>` supplies the element type and takes the default capacity of 4. `TextResult` requires its type argument, so the example uses `TextResult<int64>`. It expands to `Result<int64, String>`, with the usual `Ok` and `Fail` variants for construction and matching.
+`let mut block : Block;` omits the angle brackets because both `T` and `N` have defaults. `Block`, `Block<>`, and `Buffer<uint8, 4>` denote the same type, so assignment between them works directly. `Block<int64>` supplies the element type and takes the default capacity of 4. `TextResult` requires its type argument, so the example uses `TextResult<int64>`. It expands to `Result<int64, String>`, with the usual `Ok` and `Fail` variants for construction and matching.
 
 To use an alias across modules, you can qualify it with its module name. The target type and defaults resolve in the declaring module, while explicit arguments resolve in the module that uses the alias. An alias can refer to another alias as long as the chain is acyclic.
 
@@ -121,26 +118,23 @@ Generic code cannot assume every T supports addition, hashing or a particular fi
 
 <!-- verify-book -->
 ```lepus
-interface Container
+trait Container
 {
     type Item;
-    Item get(int64 index);
+    fn get(int64 index) -> Item ;
 };
-struct Numbers: Container
-{
+struct Numbers { }
+impl Container for Numbers {
     type Item = int64;
-    Item get(int64 index)
-    {
+    fn get(int64 index) -> Item {
         return index + 10;
     }
-};
-C.Item first<C: Container>(C value)
-{
+}
+fn first<C: Container>(C value) -> C.Item {
     return value.get(0);
 }
-void main()
-{
-    Numbers numbers;
+fn main() {
+    let mut numbers : Numbers;
     println("{}", first<Numbers>(numbers));
 }
 ```
@@ -156,25 +150,23 @@ First's `C: Container` constraint permits calling get. Its `C.Item` return type 
 Compile-time metadata retains this relationship: Container as implemented by Numbers binds Item to int64, whereas Container's requirement alone is unbound. Chapter 22 shows how to test hasDefinition before generating code that depends on the concrete type.
 
 
-The interface itself can be generic. Source<int64> specifies integer output, ScoreSource implements it, and the caller uses that interface.
+The trait itself can be generic. Source<int64> specifies integer output, ScoreSource implements it, and the caller uses that trait.
 
 <!-- verify-book -->
 ```lepus
-interface Source<T>
+trait Source<T>
 {
-    T read();
+    fn read() -> T ;
 };
-struct ScoreSource : Source<int64>
-{
-    int64 read() { return 42; }
-};
-void printScore(Source<int64> source)
-{
+struct ScoreSource { }
+impl Source<int64> for ScoreSource {
+    fn read() -> int64 { return 42; }
+}
+fn printScore(Source<int64> source) {
     println("{}", source.read());
 }
-void main()
-{
-    ScoreSource source;
+fn main() {
+    let mut source : ScoreSource;
     printScore(source);
 }
 ```
@@ -183,9 +175,9 @@ void main()
 42
 ```
 
-Source<T> parameterizes read's result. ScoreSource implements the concrete interface Source<int64>, so its read must return int64. It returns a fixed 42 rather than reading a file or input.
+Source<T> parameterizes read's result. ScoreSource implements the concrete trait Source<int64>, so its read must return int64. It returns a fixed 42 rather than reading a file or input.
 
-PrintScore accepts a Source<int64> interface value, and main supplies a matching implementation. Interface dispatch calls read and prints 42. The interface type argument remains fixed: Source<String> is not thereby an interchangeable argument. The shared printing logic need not be duplicated for every concrete implementation.
+PrintScore accepts a Source<int64> trait value, and main supplies a matching implementation. Trait dispatch calls read and prints 42. The trait type argument remains fixed: Source<String> is not thereby an interchangeable argument. The shared printing logic need not be duplicated for every concrete implementation.
 
 
 ## 18.4 Returns and control flow
@@ -194,20 +186,18 @@ Return types constrain every reachable path. Generic functions follow the same i
 
 <!-- verify-book -->
 ```lepus
-T fromLocal<T>(T value)
-{
+fn fromLocal<T>(T value) -> T {
     return
     {
-        T local = value;
+        let mut local : T = value;
         yield local;
     };
 }
 
-T chooseValue<T>(bool first, T left, T right)
-{
+fn chooseValue<T>(bool first, T left, T right) -> T {
     return if (first)
     {
-        T local = left;
+        let mut local : T = left;
         yield local;
     }
     else
@@ -216,11 +206,10 @@ T chooseValue<T>(bool first, T left, T right)
     };
 }
 
-void main()
-{
-    String word = "generic";
-    String copied = fromLocal<String>(word);
-    int64 number = chooseValue<int64>(false, 4, 9);
+fn main() {
+    let mut word : String = "generic";
+    let mut copied : String = fromLocal<String>(word);
+    let mut number : int64 = chooseValue<int64>(false, 4, 9);
     println("{} {} {}", word, copied, number);
 }
 ```
@@ -249,17 +238,15 @@ struct String
     int64 code;
 }
 
-T echo<T>(T value)
-{
+fn echo<T>(T value) -> T {
     return value;
 }
 
-void main()
-{
-    String token;
+fn main() {
+    let mut token : String;
     token.code = 7;
-    String copied = echo<String>(token);
-    std::core::String label = echo<std::core::String>("标签");
+    let mut copied : String = echo<String>(token);
+    let mut label : std::core::String = echo<std::core::String>("标签");
     println("{} {}", copied.code, label);
 }
 ```
@@ -286,16 +273,15 @@ struct MyBox<T>
     $std::macro::Clone<MyBox<T>>(clone);
 }
 
-void main()
-{
-    MyBox<int64> number;
+fn main() {
+    let mut number : MyBox<int64>;
     number.value = 7;
-    MyBox<int64> copiedNumber = number.clone();
+    let mut copiedNumber : MyBox<int64> = number.clone();
     println("{}", copiedNumber.value);
 
-    MyBox<String> text;
+    let mut text : MyBox<String>;
     text.value = "kept";
-    MyBox<String> copiedText = text.clone();
+    let mut copiedText : MyBox<String> = text.clone();
     text.value = "changed";
     println("{}", copiedText.value);
 }
@@ -317,10 +303,10 @@ The calls infer integer and string types and preserve the respective result type
 
 <!-- verify-book -->
 ```lepus
-T identity<T>(T value) {
+fn identity<T>(T value) -> T {
     return value;
 }
-void main() {
+fn main() {
     println("{} {}", identity(42), identity("tea"));
 }
 ```
@@ -341,17 +327,15 @@ Instances retain copy, move, borrow and cleanup rules. Substitute the current ar
 ```lepus
 struct Cell<T>
 {
-    T value;
-    static Cell<T> create(T value)
-    {
+    T value; }; impl Cell<T> {
+    static fn create(T value) -> Cell<T> {
         self.value = value;
         return self;
     }
 };
-void main()
-{
-    let cell = Cell::create((int64)42);
-    println("{}", cell.value);
+fn main() {
+    let boxed = Cell::create((int64)42);
+    println("{}", boxed.value);
 }
 ```
 
@@ -365,11 +349,11 @@ Cell<T> uses T for both its field and factory argument. create writes self.value
 
 <!-- verify-book -->
 ```lepus
-enum Step: Try<int64, NoneResidual>
-{
+enum Step {
     Value(int64 value), Empty;
-    TryBranch<int64, NoneResidual> branch()
-    {
+}
+impl Try<int64, NoneResidual> for Step {
+    fn branch() -> TryBranch<int64, NoneResidual> {
         match (self)
         {
             Value(value) =>
@@ -383,14 +367,12 @@ enum Step: Try<int64, NoneResidual>
         }
         panic("unreachable");
     }
-};
-Option<int64> addOne(Step step)
-{
-    int64 value = step?;
+}
+fn addOne(Step step) -> Option<int64> {
+    let mut value : int64 = step?;
     return Value(value + 1);
 }
-void main()
-{
+fn main() {
     match (addOne(Value(4))) {
         Value(next) => { println("{} {}", next, addOne(Empty).isNone()); }
         None => { println("no next value"); }
@@ -402,6 +384,6 @@ void main()
 5 1
 ```
 
-Step separates a usable integer from absence. branch maps its variants to Continue and Break under Try. addOne extracts 4 and returns Value(5), or propagates Empty into None without performing addition. main verifies both paths. The interface, success type and residual conversion must all agree.
+Step separates a usable integer from absence. branch maps its variants to Continue and Break under Try. addOne extracts 4 and returns Value(5), or propagates Empty into None without performing addition. main verifies both paths. The trait, success type and residual conversion must all agree.
 
 Next: [Chapter 19](19-closures.md).

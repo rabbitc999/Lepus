@@ -595,6 +595,69 @@ bool RegisterTop()
     if (!ResolveImportedTypeNames() || !ValidateAnnotations()) return false;
     for (const auto &type : g_types)
         if ((!g_macroSyntaxFiltering || g_macroActiveTypes.count(type.get())) && !ResolveAstGenericType(type)) return false;
+    /* ---- impl 块：把方法/关联类型并进目标类型声明，随后按普通成员登记 ---- */
+    {
+        Memory::Map<Memory::String, int> owners;
+        for (const int topId : g_top)
+        {
+            const MNode &top = N(topId);
+            if (top.kind == MNode::StructDecl || top.kind == MNode::EnumDecl || top.kind == MNode::OpcodeDecl)
+                owners[top.s] = topId;
+        }
+        for (const int topId : g_top)
+        {
+            const MNode &top = N(topId);
+            if (top.kind != MNode::ImplDecl || top.type2 == 1 || top.i != 0) continue;
+            int ownerId = -1;
+            const auto exactOwner = owners.find(top.s);
+            if (exactOwner != owners.end())
+                ownerId = exactOwner->second;
+            else
+            {
+                for (const auto &entry : owners)
+                    if (BareTypeName(entry.first) == BareTypeName(top.s)
+                        && (ownerId < 0 || N(entry.second).module == top.module))
+                        ownerId = entry.second;
+            }
+            if (ownerId < 0) return Fail("impl 的目标类型没有声明：" + top.s);
+            MNode &target = g_nodes[static_cast<std::size_t>(ownerId)];
+            int listId = -1;
+            if (target.kind == MNode::EnumDecl)
+            {
+                if (target.kids.size() < 2u)
+                {
+                    listId = M_List();
+                    target.kids.push_back(listId);
+                }
+                else
+                    listId = target.kids[1];
+            }
+            else
+                listId = target.kids[0];
+            for (const int memberId : N(top.kids[0]).kids)
+            {
+                const MNode &member = N(memberId);
+                if (member.kind == MNode::ParseBad) return Fail(member.s);
+                /* 同名且无返回类型的方法体就是构造函数：`impl T { fn T(…) { … } }`。 */
+                if (member.kind == MNode::MethodDef && member.type2 != 1 && member.type2 != 2 && member.s == BareTypeName(top.s) && member.type >= 0
+                    && T(member.type) && T(member.type)->kind == MType::Void)
+                    g_nodes[static_cast<std::size_t>(memberId)].type2 = 2;
+                M_ListAdd(listId, memberId);
+            }
+            /* impl 内的方法/关联类型也按目标类型限定关联名（与类型体内声明一致）。 */
+            {
+                const Memory::String savedModule = g_parseModule;
+                const std::size_t typeCountBefore = g_types.size();
+                g_parseModule.clear();
+                M_BindAssociatedTypes(target.s, listId);
+                g_parseModule = savedModule;
+                if (g_macroSyntaxFiltering)
+                    for (std::size_t ti = typeCountBefore; ti < g_types.size(); ++ti)
+                        if (g_types[ti]) g_macroActiveTypes.insert(g_types[ti].get());
+            }
+            g_nodes[static_cast<std::size_t>(topId)].type2 = 1;
+        }
+    }
     g_jsonModelOwners.clear();
     for (const int id : g_top)
         if (!RegisterMacroInterfaces(id)) return false;
@@ -787,6 +850,7 @@ bool RegisterTop()
         if (variantIds.empty()) return Fail("enum 至少要有一个变体：" + top.s);
         MEnumDef definition;
         MStructDef storage;
+        storage.nonCopyable = top.nonCopyable;
         storage.fields.push_back(MField{ "__tag", T(M_TypeIntBits(32, 0)) });
         Memory::Set<Memory::String> variantNames;
         int tag = 0;
@@ -990,6 +1054,7 @@ bool RegisterTop()
             if (g_interfaces.count(top.s) != 0u) return Fail("struct 和接口重名：" + top.s);
             MStructDef definition;
             definition.abiPacked = top.abiPacked;
+            definition.nonCopyable = top.nonCopyable;
             const bool opcodeOwner = top.kind == MNode::OpcodeDecl;
             if (opcodeOwner && g_opcodeTypes.at(top.s).aggregate)
                 definition.fields.push_back(MField{ "opcode", NamedType(g_opcodeTypes.at(top.s).handleType) });
@@ -1079,6 +1144,207 @@ bool RegisterTop()
             if (!opcodeOwner && (!AddInterfaceDefaults(top.s, definition) || !AddDefaultToString(top.s, definition, top.module) || !VerifyInterfaces(top.s, definition))) return false;
             g_structs[top.s] = definition;
             continue;
+        }
+    }
+
+    /* ---- 1.5 trait 实现块：`impl Trait for Type { ... }` / `impl !Trait for Type {}` ----
+     * 肯定实现的成员已在前面的 impl 合并阶段挂到目标类型；这里登记接口归属、执行标记/否定约束，
+     * 并在所有类型与实现登记完后统一校验默认方法和 trait 完整性。 */
+    for (const int topId : g_top)
+    {
+        const MNode top = N(topId);
+        ReductionSourceScope source(topId);
+        if (top.kind != MNode::ImplDecl || top.s2.empty() || top.type2 == 2) continue;
+        Memory::String iface = top.s2;
+        if (g_interfaces.count(iface) == 0u)
+        {
+            Memory::Vector<Memory::String> matches;
+            for (const auto &entry : g_interfaces)
+                if (BareTypeName(entry.first) == BareTypeName(iface)) matches.push_back(entry.first);
+            if (matches.size() != 1u) return Fail("impl 的 trait 没有声明：" + top.s2);
+            iface = matches.front();
+        }
+        Memory::String target = top.s;
+        if (g_structs.count(target) == 0u)
+        {
+            Memory::Vector<Memory::String> matches;
+            for (const auto &entry : g_structs)
+                if (BareTypeName(entry.first) == BareTypeName(target)) matches.push_back(entry.first);
+            if (matches.size() != 1u) return Fail("impl 的目标类型没有声明：" + top.s);
+            target = matches.front();
+        }
+        const bool negative = top.i != 0;
+        const Memory::Vector<int> members =
+            top.kids.empty() ? Memory::Vector<int>() : N(top.kids[0]).kids;
+        if (negative && !members.empty())
+            return Fail("否定实现块不能声明成员：" + iface + " for " + target);
+        if (!negative && !members.empty())
+            for (const int memberId : members)
+            {
+                const MNode &member = N(memberId);
+                if (member.kind == MNode::ParseBad) return Fail(member.s);
+            }
+        if (negative && (!g_interfaces[iface].empty() || !g_associatedRequirements[iface].empty()))
+            return Fail("否定实现只能用于标记 trait：" + iface);
+        const Memory::String implKey = target + "|" + iface;
+        const auto previous = g_traitImplSources.find(implKey);
+        if (previous != g_traitImplSources.end() && previous->second != topId)
+            return Fail("重复实现 trait：" + iface + " for " + target);
+        g_traitImplSources[implKey] = topId;
+        auto &implemented = g_structs[target].interfaces;
+        if (negative)
+        {
+            if (std::find(implemented.begin(), implemented.end(), iface) != implemented.end())
+                return Fail("类型同时声明实现和否定实现 trait：" + target + " / " + iface);
+            g_negativeInterfaces[target].insert(iface);
+        }
+        else
+        {
+            if (g_negativeInterfaces[target].count(iface) != 0u)
+                return Fail("类型同时声明实现和否定实现 trait：" + target + " / " + iface);
+            if (std::find(implemented.begin(), implemented.end(), iface) == implemented.end())
+                implemented.push_back(iface);
+        }
+        g_nodes[static_cast<std::size_t>(topId)].type2 = 2;
+    }
+
+    /* ---- 1.6 trait 实现收口：默认方法并入目标类型、核对完整实现与额外成员 ---- */
+    {
+        Memory::Map<Memory::String, Memory::String> ownerModules;
+        Memory::Map<Memory::String, Memory::String> ownerKinds;
+        Memory::Map<Memory::String, int> ownerDeclarations;
+        for (const int topId : g_top)
+        {
+            const MNode &top = N(topId);
+            if (top.kind == MNode::StructDecl)
+            {
+                ownerModules[top.s] = top.module;
+                ownerKinds[top.s] = "struct";
+                ownerDeclarations[top.s] = topId;
+            }
+            else if (top.kind == MNode::EnumDecl)
+            {
+                ownerModules[top.s] = top.module;
+                ownerKinds[top.s] = "enum";
+                ownerDeclarations[top.s] = topId;
+            }
+        }
+        for (auto &entry : g_structs)
+        {
+            const Memory::String &owner = entry.first;
+            MStructDef &definition = entry.second;
+            if (definition.interfaces.empty()) continue;
+            const auto declaration = ownerDeclarations.find(owner);
+            if (declaration == ownerDeclarations.end()) continue;
+            ReductionSourceScope source(declaration->second);
+            const auto module = ownerModules.find(owner);
+            const Memory::String ownerModule = module == ownerModules.end() ? Memory::String() : module->second;
+            {
+                struct DeclaredMethod
+                {
+                    Memory::String paramsKey;
+                    Memory::String signatureKey;
+                    Memory::String traitName;
+                };
+                Memory::Map<Memory::String, Memory::Vector<DeclaredMethod>> conflictMethods;
+                const auto operatorLike = [](const Memory::String &name) {
+                    Memory::String bare = BareTypeName(name);
+                    const std::size_t split = bare.find("__");
+                    if (split != Memory::String::npos) bare = bare.substr(0, split);
+                    if (bare.rfind("Right", 0) == 0) bare = bare.substr(5);
+                    static const Memory::Set<Memory::String> names{
+                        "Add", "Subtract", "Multiply", "Divide", "Modulo", "Equal", "NotEqual",
+                        "Less", "LessOrEqual", "Greater", "GreaterOrEqual", "And", "Or", "Xor",
+                        "ShiftLeft", "ShiftRight" };
+                    return names.count(bare) != 0u;
+                };
+                for (const Memory::String &ifaceName : definition.interfaces)
+                {
+                    if (g_interfaces.count(ifaceName) == 0u || operatorLike(ifaceName)) continue;
+                    for (const MInterfaceMethod &required : AssociatedMethods(owner, ifaceName))
+                    {
+                        Memory::String paramsKey = "(";
+                        for (const auto &param : required.params) paramsKey += Describe(param) + ",";
+                        paramsKey += ")";
+                        const Memory::String key = InterfaceSignatureKey(required.name, required.result, required.params) +
+                                                   (required.isStatic ? " static" : " instance");
+                        auto &declared = conflictMethods[required.name];
+                        bool mismatch = false;
+                        Memory::String previousTrait;
+                        for (const auto &existing : declared)
+                            if (existing.paramsKey == paramsKey && existing.signatureKey != key)
+                            {
+                                mismatch = true;
+                                previousTrait = existing.traitName;
+                                break;
+                            }
+                        if (mismatch)
+                            return Fail(owner + " 的多个 trait 方法 " + required.name + " 同名同参但返回或静态属性不同：" +
+                                        previousTrait + " 与 " + ifaceName + "；请改名或改为固有方法");
+                        bool present = false;
+                        for (const auto &existing : declared)
+                            if (existing.signatureKey == key) { present = true; break; }
+                        if (!present) declared.push_back(DeclaredMethod{ paramsKey, key, ifaceName });
+                    }
+                }
+            }
+            if (!AddInterfaceDefaults(owner, definition)) return false;
+            if (!AddDefaultToString(owner, definition, ownerModule)) return false;
+            const auto kind = ownerKinds.find(owner);
+            if (!VerifyInterfaces(owner, definition, kind == ownerKinds.end() ? "struct" : kind->second))
+                return false;
+        }
+    }
+    for (const int topId : g_top)
+    {
+        const MNode top = N(topId);
+        ReductionSourceScope source(topId);
+        if (top.kind != MNode::ImplDecl || top.s2.empty() || top.i != 0) continue;
+        Memory::String iface = top.s2;
+        if (g_interfaces.count(iface) == 0u)
+        {
+            Memory::Vector<Memory::String> matches;
+            for (const auto &entry : g_interfaces)
+                if (BareTypeName(entry.first) == BareTypeName(iface)) matches.push_back(entry.first);
+            if (matches.size() != 1u) continue;
+            iface = matches.front();
+        }
+        Memory::String target = top.s;
+        if (g_structs.count(target) == 0u)
+        {
+            Memory::Vector<Memory::String> matches;
+            for (const auto &entry : g_structs)
+                if (BareTypeName(entry.first) == BareTypeName(target)) matches.push_back(entry.first);
+            if (matches.size() != 1u) continue;
+            target = matches.front();
+        }
+        for (const int memberId : N(top.kids[0]).kids)
+        {
+            const MNode &member = N(memberId);
+            if (member.kind == MNode::AssociatedDef)
+            {
+                if (g_associatedRequirements[iface].count(member.s) != 0u) continue;
+                return Fail("impl " + iface + " for " + top.s + " 多出关联类型：" + member.s);
+            }
+            if (member.kind != MNode::MethodDef)
+                return Fail("trait 实现块只能声明方法和关联类型：" + iface + " for " + top.s);
+            MMethod method;
+            method.source = member.s;
+            method.result = ResolveAssociated(T(member.type), target);
+            method.isStatic = member.type2 == 1;
+            for (const int paramId : N(member.kids[0]).kids)
+                method.params.push_back(MParam{ N(paramId).s, Memory::String(),
+                                                ResolveAssociated(T(N(paramId).type), target),
+                                                N(paramId).i != 0, N(paramId).kids.empty() ? -1 : N(paramId).kids[0] });
+            bool declared = false;
+            for (const MInterfaceMethod &required : AssociatedMethods(target, iface))
+                if (required.name == member.s && SameInterfaceSignature(required, method))
+                {
+                    declared = true;
+                    break;
+                }
+            if (!declared)
+                return Fail("impl " + iface + " for " + top.s + " 中的方法 " + member.s + " 不属于该 trait 或签名不一致");
         }
     }
 
@@ -1746,6 +2012,13 @@ bool RegisterTop()
     const auto registered = [](const Memory::String &argument, const Memory::String &constraint,
                                const Memory::String &module) {
         const auto bareOwner = BareTypeName(argument);
+        const auto bareConstraint = BareTypeName(constraint);
+        if (bareConstraint == "Send" || bareConstraint == "Sync")
+        {
+            static const Memory::Set<Memory::String> scalar{ "void", "bool", "char", "int8", "int16", "int32", "int64",
+                                                             "uint8", "uint16", "uint32", "uint64", "float32", "float64", "String" };
+            if (scalar.count(argument) != 0u) return true;
+        }
         if (std::none_of(g_top.begin(), g_top.end(), [&](int id) {
                 const auto &declaration = N(id);
                 return (declaration.kind == MNode::StructDecl || declaration.kind == MNode::EnumDecl

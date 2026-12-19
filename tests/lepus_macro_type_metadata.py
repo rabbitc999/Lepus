@@ -20,7 +20,7 @@ enum Box<T>{Value(T item),None};
 struct Item{int32 score;};
 '''
     cases = [
-        ('variants', declarations + '''void main(){
+        ('variants', declarations + '''fn main() {
 assert($variants<Choice>().count==3);
 assert(($variants<Choice>())[0].name=="Empty");
 assert(($variants<Choice>())[1].index==1);
@@ -33,15 +33,15 @@ assert(($variants<Choice>())[1].payloads[0].type.name=="int8");
 assert(($variants<Choice>())[2].payloads[1].type.name=="uint64");
 assert(($variants<Choice>())[2].payloads[0].id!=($variants<Choice>())[2].payloads[1].id);
 }''', None),
-        ('generic', declarations + '''void main(){
+        ('generic', declarations + '''fn main() {
 assert(($variants<Box<int16>>())[0].payloads[0].type.name=="int16");
 assert(($variants<Box<String>>())[0].payloads[0].type.name=="std::core::String");
 assert(($variants<Box<Item>>())[0].payloads[0].type.fields[0].name=="score");
 assert(($variants<Box<int16>>())[0].id!=($variants<Box<int32>>())[0].id);
 }''', None),
         ('nested_types', declarations + '''enum Nested{Wrap(Choice value)};
-void main(){assert(($variants<Nested>())[0].payloads[0].type.variants.count==3);}''', None),
-        ('qualified', declarations + 'void main(){assert($std::core::variants<Choice>().count==3);}', None),
+fn main() {assert(($variants<Nested>())[0].payloads[0].type.variants.count==3);}''', None),
+        ('qualified', declarations + 'fn main() {assert($std::core::variants<Choice>().count==3);}', None),
         ('loop', declarations + '''
 $macro COUNT<T>() -> expr {
 int64 total=0;
@@ -52,7 +52,7 @@ total+=1;
 }
 total
 }
-void main(){assert($COUNT<Choice>()==3);assert($COUNT<Box<int64>>()==1);}
+fn main() {assert($COUNT<Choice>()==3);assert($COUNT<Box<int64>>()==1);}
 ''', None),
         ('conditional', declarations + '''
 $macro COUNT<T>() -> expr {
@@ -66,7 +66,7 @@ total+=1;
 }
 total
 }
-void main(){assert($COUNT<Choice>()==12);}
+fn main() {assert($COUNT<Choice>()==12);}
 ''', None),
         ('diagnostic', declarations + '''
 $macro CHECK<T>() -> stmt {
@@ -76,37 +76,23 @@ $compile_assert(payload.type.name=="int8","unsupported "+payload.type.name);
 }
 }
 }
-void main(){$CHECK<Choice>();}
+fn main() {$CHECK<Choice>();}
 ''', ['unsupported', '载荷', 'text']),
-        ('struct_rejected', 'struct Data{int64 value;};void main(){$variants<Data>().count;}', ['枚举']),
-        ('scalar_rejected', 'void main(){$variants<int64>().count;}', ['枚举']),
-        ('variant_bounds', declarations + 'void main(){($variants<Choice>())[3].name;}', ['变体索引越界']),
-        ('payload_bounds', declarations + 'void main(){($variants<Choice>())[0].payloads[0].name;}', ['载荷索引越界']),
-        ('negative_index', declarations + 'void main(){($variants<Choice>())[-1].name;}', ['非负整数常量']),
-        ('runtime_index', declarations + 'void main(){int64 i=0;($variants<Choice>())[i].name;}', ['常量']),
-        ('escape', declarations + 'void main(){let descriptor=$variants<Choice>();}', ['编译期元数据不能作为运行期值']),
-        ('payload_not_field', declarations + '$macro BAD(v:value) -> stmt {\n$member(v,($variants<Choice>())[1].payloads[0]);\n}\nvoid main(){Choice v=Choice::One((int8)1);$BAD(v);}', ['字段描述符']),
-        ('value_arguments', declarations + 'void main(){$variants<Choice>(1).count;}', ['不接受值实参']),
-        ('missing_type', declarations + 'void main(){$variants().count;}', ['显式类型实参']),
-        ('reserved_variants', '$macro variants() -> {\n1\n}\nvoid main(){}', ['内建名称']),
-        ('reserved_methods', '$macro methods() -> {\n1\n}\nvoid main(){}', ['内建名称']),
-        ('reserved_interfaces', '$macro interfaces() -> {\n1\n}\nvoid main(){}', ['内建名称']),
+        ('struct_rejected', 'struct Data{int64 value;};fn main() {$variants<Data>().count;}', ['枚举']),
+        ('scalar_rejected', 'fn main() {$variants<int64>().count;}', ['枚举']),
+        ('variant_bounds', declarations + 'fn main() {($variants<Choice>())[3].name;}', ['变体索引越界']),
+        ('payload_bounds', declarations + 'fn main() {($variants<Choice>())[0].payloads[0].name;}', ['载荷索引越界']),
+        ('negative_index', declarations + 'fn main() {($variants<Choice>())[-1].name;}', ['非负整数常量']),
+        ('runtime_index', declarations + 'fn main() {int64 i=0;($variants<Choice>())[i].name;}', ['常量']),
+        ('escape', declarations + 'fn main() {let descriptor=$variants<Choice>();}', ['编译期元数据不能作为运行期值']),
+        ('payload_not_field', declarations + '$macro BAD(v:value) -> stmt {\n$member(v,($variants<Choice>())[1].payloads[0]);\n}\nfn main() {Choice v=Choice::One((int8)1);$BAD(v);}', ['字段描述符']),
+        ('value_arguments', declarations + 'fn main() {$variants<Choice>(1).count;}', ['不接受值实参']),
+        ('missing_type', declarations + 'fn main() {$variants().count;}', ['显式类型实参']),
+        ('reserved_variants', '$macro variants() -> {\n1\n}\nfn main() {}', ['内建名称']),
+        ('reserved_methods', '$macro methods() -> {\n1\n}\nfn main() {}', ['内建名称']),
+        ('reserved_interfaces', '$macro interfaces() -> {\n1\n}\nfn main() {}', ['内建名称']),
     ]
-    member_declarations = '''
-interface Root {int64 base(){return 3;}}
-interface Left:Root {int64 left();}
-interface Right:Root {int64 right();}
-struct Reader:Left,Right {
-int64 left(){return 1;}
-int64 right(){return 2;}
-}
-struct Score {
-int64 value;
-static Score create(int64 value){self.value=value;return self;}
-int64 read(){return self.value;}
-int64 add(int16 step=(int16)1){return self.value+cast<int64>(step);}
-}
-'''
+    member_declarations = '\ntrait Root {fn base() -> int64 {return 3;}}\ntrait Left:Root {fn left() -> int64 ;}\ntrait Right:Root {fn right() -> int64 ;}\nstruct Reader { } impl Left for Reader {} impl Right for Reader {}; impl Reader {\nfn left() -> int64 {return 1;}\nfn right() -> int64 {return 2;}\n}\nstruct Score {\nint64 value; }; impl Score {\nstatic fn create(int64 value) -> Score {self.value=value;return self;}\nfn read() -> int64 {return self.value;}\nfn add(int16 step=(int16)1) -> int64 {return self.value+cast<int64>(step);}\n}\n'
     cases.extend([
         ('type_fragments', declarations + '''
 $macro COUNT(T:type) -> expr {
@@ -119,10 +105,10 @@ total
 $macro NAME(T:type) -> expr {
 ($variants<T>())[0].name
 }
-void main(){assert($COUNT(Choice)==3);assert($NAME(Choice)=="Empty");}
+fn main() {assert($COUNT(Choice)==3);assert($NAME(Choice)=="Empty");}
 ''', None),
-        ('field_type_fragments', 'struct Data{int64 a;int32 b;}\n$macro COUNT(T:type) -> expr {\nint64 total=0;\n$for (field in $fields<T>()) {\ntotal+=1;\n}\ntotal\n}\nvoid main(){assert($COUNT(Data)==2);}', None),
-        ('methods', member_declarations + '''void main(){
+        ('field_type_fragments', 'struct Data{int64 a;int32 b;}\n$macro COUNT(T:type) -> expr {\nint64 total=0;\n$for (field in $fields<T>()) {\ntotal+=1;\n}\ntotal\n}\nfn main() {assert($COUNT(Data)==2);}', None),
+        ('methods', member_declarations + '''fn main() {
 assert($methods<Score>().count==3);
 assert(($methods<Score>())[0].name=="create");
 assert(($methods<Score>())[0].isStatic && ($methods<Score>())[0].isConstructor);
@@ -135,7 +121,7 @@ assert(($methods<Score>())[1].result.name=="int64");
 assert(($methods<Score>())[2].parameters[0].hasDefault);
 assert(($methods<Score>())[0].id!=($methods<Score>())[1].id);
 }''', None),
-        ('interfaces', member_declarations + '''void main(){
+        ('interfaces', member_declarations + '''fn main() {
 assert($interfaces<Reader>().count==3);
 assert(($interfaces<Reader>())[0].name=="program::Left");
 assert(($interfaces<Reader>())[0].isDirect);
@@ -145,7 +131,7 @@ assert(($interfaces<Reader>())[2].name=="program::Right");
 assert(($interfaces<Reader>())[2].isDirect);
 assert($interfaces<Root>().count==0);
 }''', None),
-        ('interface_methods', member_declarations + '''void main(){
+        ('interface_methods', member_declarations + '''fn main() {
 assert($methods<Left>().count==2);
 assert(($methods<Left>())[0].name=="left" && !($methods<Left>())[0].hasBody);
 assert(($methods<Left>())[1].name=="base" && ($methods<Left>())[1].hasBody);
@@ -153,12 +139,11 @@ assert(($methods<Left>())[1].isInherited);
 assert($methods<Reader>().count==3);
 assert(($methods<Reader>())[2].isInherited);
 }''', None),
-        ('overloaded', '''struct Data{int64 read(int8 x){return cast<int64>(x);} int64 read(int16 x){return cast<int64>(x);}}
-void main(){assert($methods<Data>().count==2);assert(($methods<Data>())[0].id!=($methods<Data>())[1].id);assert(($methods<Data>())[0].parameters[0].type.name=="int8");}''', None),
-        ('generic_methods', '''struct Box<T>{T value;T read(){return self.value;}}
-void main(){assert(($methods<Box<int16>>())[0].result.name=="int16");assert(($methods<Box<String>>())[0].result.name=="std::core::String");}''', None),
-        ('generic_interfaces', '''interface Read<T>{T get();}struct Box<T>:Read<T>{T value;T get(){return self.value;}}
-void main(){assert($interfaces<Box<int16>>().count==1);assert(($interfaces<Box<int16>>())[0].type.methods[0].result.name=="int16");}''', None),
+        ('overloaded', '''struct Data{ }; impl Data {fn read(int8 x) -> int64 {return cast<int64>(x);} fn read(int16 x) -> int64 {return cast<int64>(x);}}
+fn main() {assert($methods<Data>().count==2);assert(($methods<Data>())[0].id!=($methods<Data>())[1].id);assert(($methods<Data>())[0].parameters[0].type.name=="int8");}''', None),
+        ('generic_methods', '''struct Box<T>{T value; }; impl Box<T> {fn read() -> T {return self.value;}}
+fn main() {assert(($methods<Box<int16>>())[0].result.name=="int16");assert(($methods<Box<String>>())[0].result.name=="std::core::String");}''', None),
+        ('generic_interfaces', 'trait Read<T>{fn get() -> T ;}struct Box<T> {T value; } impl Read<T> for Box<T> {}; impl Box<T> {fn get() -> T {return self.value;}}\nfn main() {assert($interfaces<Box<int16>>().count==1);assert(($interfaces<Box<int16>>())[0].type.methods[0].result.name=="int16");}', None),
         ('method_loop', member_declarations + '''
 $macro COUNT<T>() -> expr {
 int64 total=0;
@@ -174,7 +159,7 @@ total+=1;
 }
 total
 }
-void main(){assert($COUNT<Score>()==14);}
+fn main() {assert($COUNT<Score>()==14);}
 ''', None),
         ('interface_loop', member_declarations + '''
 $macro COUNT<T>() -> expr {
@@ -186,24 +171,24 @@ total+=1;
 }
 total
 }
-void main(){assert($COUNT<Reader>()==2);}
+fn main() {assert($COUNT<Reader>()==2);}
 ''', None),
-        ('method_bounds', member_declarations + 'void main(){($methods<Score>())[3].name;}', ['方法索引越界']),
-        ('parameter_bounds', member_declarations + 'void main(){($methods<Score>())[1].parameters[0].name;}', ['参数索引越界']),
-        ('interface_bounds', member_declarations + 'void main(){($interfaces<Root>())[0].name;}', ['接口索引越界']),
-        ('method_runtime', member_declarations + 'void main(){let value=$methods<Score>();}', ['编译期元数据不能作为运行期值']),
-        ('interface_runtime', member_declarations + 'void main(){let value=$interfaces<Reader>();}', ['编译期元数据不能作为运行期值']),
-        ('method_scalar', 'void main(){$methods<int32>().count;}', ['类型成员元数据']),
-        ('global_methods', member_declarations + 'const int64 count=$methods<Score>().count;void main(){assert(count==3);}', None),
-        ('global_inheritance', member_declarations + 'const int64 count=$methods<Reader>().count;void main(){assert(count==3);}', None),
-        ('variadic_method', 'struct Data{int64 sum(int64... values){return 0;}}void main(){assert(($methods<Data>())[0].parameters[0].isVariadic);}', None),
+        ('method_bounds', member_declarations + 'fn main() {($methods<Score>())[3].name;}', ['方法索引越界']),
+        ('parameter_bounds', member_declarations + 'fn main() {($methods<Score>())[1].parameters[0].name;}', ['参数索引越界']),
+        ('interface_bounds', member_declarations + 'fn main() {($interfaces<Root>())[0].name;}', ['接口索引越界']),
+        ('method_runtime', member_declarations + 'fn main() {let value=$methods<Score>();}', ['编译期元数据不能作为运行期值']),
+        ('interface_runtime', member_declarations + 'fn main() {let value=$interfaces<Reader>();}', ['编译期元数据不能作为运行期值']),
+        ('method_scalar', 'fn main() {$methods<int32>().count;}', ['类型成员元数据']),
+        ('global_methods', member_declarations + 'const int64 count=$methods<Score>().count;fn main() {assert(count==3);}', None),
+        ('global_inheritance', member_declarations + 'const int64 count=$methods<Reader>().count;fn main() {assert(count==3);}', None),
+        ('variadic_method', 'struct Data{ }; impl Data {fn sum(int64... values) -> int64 {return 0;}}fn main() {assert(($methods<Data>())[0].parameters[0].isVariadic);}', None),
         ('cross_modules', '''import left;
 import right;
-void main(){assert(($variants<left::Choice>())[0].id!=($variants<right::Choice>())[0].id);assert(($methods<left::Reader>())[0].id!=($methods<right::Reader>())[0].id);}
+fn main() {assert(($variants<left::Choice>())[0].id!=($variants<right::Choice>())[0].id);assert(($methods<left::Reader>())[0].id!=($methods<right::Reader>())[0].id);}
 ''', None),
     ])
-    identity_declarations = 'struct Box<T>{T value;T read(){return self.value;}}\n'
-    identity_main = 'void main(){println("{} {}",($methods<Box<int64>>())[0].id,($methods<Box<int64>>())[0].parameters.count);}'
+    identity_declarations = 'struct Box<T>{T value; }; impl Box<T> {fn read() -> T {return self.value;}}\n'
+    identity_main = 'fn main() {println("{} {}",($methods<Box<int64>>())[0].id,($methods<Box<int64>>())[0].parameters.count);}'
     cases.extend([
         ('identity_first', identity_declarations+'const uint64 a=($methods<Box<int64>>())[0].id;const uint64 b=($methods<Box<int16>>())[0].id;'+identity_main, None),
         ('identity_reordered', identity_declarations+'const uint64 b=($methods<Box<int16>>())[0].id;const uint64 a=($methods<Box<int64>>())[0].id;'+identity_main, None),

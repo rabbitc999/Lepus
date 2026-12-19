@@ -6,31 +6,31 @@ struct Board {
     int64 generation;
     List<int64> xs;
     List<int64> ys;
-    Map<String, int64> live;
+    Map<String, int64> live; }; impl Board {
     /**
      * @brief 生成无歧义坐标键。
      * @param x 世界列。
      * @param y 世界行。
      * @return 坐标字符串。
      */
-    String key(int64 x, int64 y) { return x.toString() + ":" + y.toString(); }
+    fn key(int64 x, int64 y) -> String { return x.toString() + ":" + y.toString(); }
     /**
      * @brief 清空所有细胞并重置代数。
      */
-    void reset() { self.xs.clear(); self.ys.clear(); self.live.clear(); self.generation = 0; }
+    fn reset() { self.xs.clear(); self.ys.clear(); self.live.clear(); self.generation = 0; }
     /**
      * @brief 查询世界坐标上的细胞。
      * @param x 世界列。
      * @param y 世界行。
      * @return 0 或 1。
      */
-    int64 at(int64 x, int64 y) { return self.live.getOption(self.key(x, y)).unwrapOr(0); }
+    fn at(int64 x, int64 y) -> int64 { return self.live.getOption(self.key(x, y)).unwrapOr(0); }
     /**
      * @brief 放置活细胞，已有细胞保持不变。
      * @param x 世界列。
      * @param y 世界行。
      */
-    void place(int64 x, int64 y) {
+    fn place(int64 x, int64 y) {
         if (self.at(x, y) == 0) { self.live.put(self.key(x, y), 1); self.xs.push(x); self.ys.push(y); }
     }
     /**
@@ -38,7 +38,7 @@ struct Board {
      * @param x 世界列。
      * @param y 世界行。
      */
-    void toggle(int64 x, int64 y) {
+    fn toggle(int64 x, int64 y) {
         if (self.at(x, y) == 0) { self.place(x, y); return; }
         self.live.remove(self.key(x, y));
         List<int64> nx; List<int64> ny;
@@ -50,7 +50,7 @@ struct Board {
     /**
      * @brief 累计活细胞邻居，以双缓冲同时应用 B3/S23 规则。
      */
-    void step() {
+    fn step() {
         Map<String, int64> counts; List<int64> cx; List<int64> cy;
         for (int64 i in 0..self.xs.len()) {
             for (int64 dy in -1..2) {
@@ -77,11 +77,11 @@ struct Board {
      * @brief 获取活细胞数量。
      * @return 当前活细胞数。
      */
-    int64 population() { return self.xs.len(); }
+    fn population() -> int64 { return self.xs.len(); }
     /**
      * @brief 装入滑翔机、闪烁器和静物。
      */
-    void seed() {
+    fn seed() {
         self.reset();
         self.place(8, 5); self.place(9, 6); self.place(7, 7); self.place(8, 7); self.place(9, 7);
         self.place(22, 12); self.place(23, 12); self.place(24, 12);

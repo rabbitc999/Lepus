@@ -1,13 +1,13 @@
-void increment(int64 mut& value) { *value += 1; }
+fn increment(int64 &mut value) { *value += 1; }
 
-void main() {
-    let slots = RawStorage<int64>::allocate(2);
+fn main() {
+    let mut slots = RawStorage<int64>::allocate(2);
     int64 index = 0;
     unsafe {
         initAt(slots.pointer(0), 40);
         initAt(slots.pointer(1), 9);
         withBorrowAt(slots.pointer(index), increment);
-        int64 mut& value = borrowAt(slots.pointer(0));
+        int64 &mut value = borrowAt(slots.pointer(0));
         *value += 1;
         assert(takeAt(slots.pointer(1)) == 9);
         assert(*value == 42);

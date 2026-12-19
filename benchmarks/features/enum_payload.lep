@@ -4,7 +4,7 @@ enum Event { Empty, One(int64 value), Pair(int64 left, int64 right), Record(Payl
 Event events[256];
 
 #export("feature_setup")
-void setup() {
+fn setup() {
     int64 i = 0;
     while (i < 256) {
         if (i % 4 == 0) { events[i] = Event::Empty; }
@@ -16,11 +16,11 @@ void setup() {
 }
 
 #export("feature_work")
-int64 work(int64 seed) {
+fn work(int64 seed) -> int64 {
     int64 acc = seed; int64 i = 0;
     while (i < 262144) {
         int64 index = (i * 13 + ((acc >> 7) & 255)) & 255;
-        Event const& event = &events[index];
+        Event &const event = &events[index];
         int64 value = 0;
         match (event) {
             Event::Empty => { value = 17; }

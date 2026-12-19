@@ -3,6 +3,8 @@
 <!-- LANGUAGE NAVIGATION -->
 **English** · [简体中文](../09-资源与作用域.md)
 <!-- END LANGUAGE NAVIGATION -->
+> This release removes some standard-library modules and the big-number/reflection features used by this chapter. Treat the examples as design reference and adapt them to the kept modules in [the standard library overview](../../07-stdlib-overview.md) before running them on the current compiler.
+
 
 Files, connections and buffers carry cleanup obligations as well as data. Acquisition must be followed by a clear account of ownership, transfer and cleanup on every exit path.
 
@@ -12,11 +14,10 @@ Printed exit actions first distinguish registration from execution. A Closeable 
 
 <!-- verify-book -->
 ```lepus
-void main()
-{
-    int64 outer = 1;
+fn main() {
+    let mut outer : int64 = 1;
     {
-        int64 inner = 2;
+        let mut inner : int64 = 2;
         println("里面能看到 {} 和 {}", outer, inner);
     }
     println("外面只剩 {}", outer);
@@ -38,8 +39,7 @@ Multiple actions run in reverse registration order, which supports unwinding lay
 
 <!-- verify-book -->
 ```lepus
-void main()
-{
+fn main() {
     {
         defer println("first");
         scope (exit)
@@ -74,30 +74,28 @@ Closeable expresses a closing protocol and makes its implementing structure nonc
 
 <!-- verify-book -->
 ```lepus
-struct Handle : Closeable
-{
+struct Handle {
     int64 id;
+}
 
-    void close()
-    {
+impl Closeable for Handle {
+    fn close() {
         println("close {}", self.id);
     }
-};
+}
 
-void consume(Handle handle)
-{
+fn consume(Handle handle) {
     println("consume {}", handle.id);
 }
 
-void main()
-{
-    Handle first;
+fn main() {
+    let mut first : Handle;
     first.id = 1;
     consume(move first);
 
-    Handle second;
+    let mut second : Handle;
     second.id = 2;
-    Handle third = move second;
+    let mut third : Handle = move second;
     println("third={}", third.id);
 }
 ```
@@ -128,8 +126,7 @@ Resource two moves from second to third without creating another independently o
 ```lepus
 import std::memory;
 
-void main()
-{
+fn main() {
     let boxed = Box<int64>::newBox(42);
     println("box={}", boxed.take());
 
@@ -157,35 +154,31 @@ expired=1
 
 `boxed.take()` moves out `42` and frees the box storage. When `first.close()` releases the first strong reference, `second` still owns `7`, so `observer.upgrade()` acquires another strong reference. At the end of the inner block, `upgraded` and `second` are released in that order. The last strong reference destroys the value. `observer` can still check its status, and the next upgrade returns an empty `Rc<int64>`.
 
-### Sharing ownership across threads with Arc and ArcWeak
+### Sharing ownership across threads with Arc and Weak
 
-Each Lepus thread has its own heap and ordinary globals. `Arc<T>` from `std::concurrency` shares ownership through the runtime across those isolated heaps. `arc(value)` captures a snapshot of the value. Copying an `Arc<T>` handle or calling `clone()` adds a strong reference. Call `close()` to release the current handle early. Scope exit also releases it automatically. A thread startup argument keeps its strong references for the duration of the task call. A queued message holds its strong references until delivery. The runtime releases the payload when the last strong reference goes away.
+Each Lepus thread has its own heap and ordinary globals. `Arc<T>` from `std::core` shares ownership through the runtime across those isolated heaps. `Arc<T>::create(value)` captures a snapshot of the value. Copying an `Arc<T>` handle or calling `clone()` adds a strong reference. Call `close()` to release the current handle early. Scope exit also releases it automatically. A task startup argument keeps its strong references for the duration of the task call. A queued message holds its strong references until delivery. The runtime releases the payload when the last strong reference goes away.
 
-`downgrade()` creates an `ArcWeak<T>` that you can copy or send to another thread. It keeps the information needed for reference counting. Strong references determine the lifetime of the payload. `isExpired()` reports the state at the moment of the call. Another thread can release the last strong reference at any time. To use the payload, call `upgrade()` and check whether the returned `Arc<T>` is empty. A successful upgrade returns a strong reference that keeps the payload alive until the handle is released. The runtime synchronizes upgrades with the final release.
+`downgrade()` creates a `Weak<T>` that you can copy or send to another thread. It keeps the information needed for reference counting. Strong references determine the lifetime of the payload. `isExpired()` reports the state at the moment of the call. Another task can release the last strong reference at any time. To use the payload, call `upgrade()` and check whether the returned `Arc<T>` is empty. A successful upgrade returns a strong reference that keeps the payload alive until the handle is released. The runtime synchronizes upgrades with the final release.
 
-`Arc.get()` restores an independent value from the same immutable snapshot in the calling thread. Editing the original value after construction, or editing an ordinary struct or container returned by `get()`, leaves the shared snapshot intact. The payload follows the thread transfer rules. Examples include transferable scalars, strings, containers and ordinary value structs. Borrowed references, exclusive resources and `Any` are excluded. For state that threads need to update, `Shared<T>` provides atomic reads and writes.
+`Arc.get()` restores an independent value from the same immutable snapshot in the calling thread. Editing the original value after construction, or editing an ordinary struct or container returned by `get()`, leaves the shared snapshot intact. The payload follows the thread transfer rules. Examples include transferable scalars, strings, containers and ordinary value structs. Borrowed references, exclusive resources and `Any` are excluded. For state that multiple tasks need to update, combine `Arc` with `Atomic<T>`, `RwLock<T>` or `Mutex<T>`.
 
-The example sends a weak reference to the worker. The main thread keeps a strong reference while it waits, so the worker can upgrade. The worker releases its strong reference on return. The main thread then closes the last strong reference, and the next upgrade yields an empty handle.
+The example sends a weak reference to the worker. The main thread keeps a strong reference while it joins, so the worker can upgrade. The worker releases its strong reference on return. The main thread then closes the last strong reference, and the next upgrade yields an empty handle.
 
 <!-- verify-book -->
 ```lepus
-import std::concurrency;
-import std::thread;
-
-void readValue(ArcWeak<int64> observer)
-{
+fn readValue(Weak<int64> observer) -> int64 {
     let acquired = observer.upgrade();
     assert(!acquired.isEmpty());
     println("worker={}", acquired.get());
+    return 0;
 }
 
-void main()
-{
-    let owner = arc(42);
+fn main() {
+    let mut owner = Arc<int64>::create(42);
     let observer = owner.downgrade();
 
-    Thread worker = createWith(readValue, observer);
-    wait(worker);
+    let mut worker = spawnWith<int64, Weak<int64>>(observer, readValue);
+    worker.join();
     owner.close();
     assert(observer.upgrade().isEmpty());
     println("expired");
@@ -209,7 +202,7 @@ Compare output from the block, cleanup and outer scope to see when cleanup runs.
 
 <!-- verify-book -->
 ```lepus
-void main() {
+fn main() {
     {
         defer {
             println("cleanup");

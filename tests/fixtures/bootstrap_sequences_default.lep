@@ -1,7 +1,7 @@
 import std::collections;
 import std::linked_list;
 
-void main() {
+fn main() {
     std::collections::Deque<int64> values;
     int64 model[128]; int64 size=0; int64 seed=713; int64 step=0;
     while (step<1200) {

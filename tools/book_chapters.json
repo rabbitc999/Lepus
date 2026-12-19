@@ -148,8 +148,8 @@
       "id": 21,
       "zh": "21-并发与线程.md",
       "en": "21-concurrency.md",
-      "title": "并发与线程",
-      "description": "分配工作、传递消息并收束任务"
+      "title": "并发与线程（已移除）",
+      "description": "历史设计对照；当前发行版不含该能力"
     },
     {
       "id": 22,
@@ -162,8 +162,8 @@
       "id": 23,
       "zh": "23-注解与反射.md",
       "en": "23-annotations-reflection.md",
-      "title": "注解、反射与编译期注解",
-      "description": "描述结构信息并表达编译期契约"
+      "title": "编译期注解与所有权指令",
+      "description": "描述声明信息并表达编译期契约"
     },
     {
       "id": 24,

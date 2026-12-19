@@ -8,14 +8,14 @@ from project_temp import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 REJECTED = {
-    'missing_method': 'struct Missing:Copy<Missing>{int64 value;}; void main(){Missing value;}',
-    'wrong_result': 'struct Wrong:Copy<Wrong>{int64 copy(){return 0;}}; void main(){Wrong value;}',
-    'noncopyable': 'struct Resource:Closeable,Copy<Resource>{void close(){} Resource copy(){return self;}}; void main(){Resource value;Resource duplicate=value.copy();}',
-    'missing_constraint': 'struct Plain{int64 value;}; T duplicate<T:Copy<T>>(T const& value){return value.copy();} void main(){Plain value;Plain other=duplicate(&value);}',
-    'closeable_fresh_copy': 'struct Resource:Closeable,Copy<Resource>{void close(){} Resource copy(){Resource fresh;return fresh;}}; void main(){}',
-    'closeable_inherited_copy': 'interface Duplicable:Copy<Resource>{}; struct Resource:Closeable,Duplicable{void close(){} Resource copy(){Resource fresh;return fresh;}}; void main(){}',
-    'opcode_copy': '@MoveOnly opcode Unique{new=__std_bint_from_int;drop=__std_bint_drop;}; impl Unique : Copy<Unique> = externalCopy; void main(){}',
-    'opcode_inherited_copy': '@MoveOnly opcode Unique{new=__std_bint_from_int;drop=__std_bint_drop;}; interface Duplicable:Copy<Unique>{}; impl Unique:Duplicable=externalCopy; void main(){}',
+    'missing_method': 'struct Missing {int64 value;} impl Copy<Missing> for Missing {}; fn main() {Missing value;}',
+    'wrong_result': 'struct Wrong { } impl Copy<Wrong> for Wrong {}; impl Wrong {fn copy() -> int64 {return 0;}}; fn main() {Wrong value;}',
+    'noncopyable': 'struct Resource { } impl Closeable for Resource {} impl Copy<Resource> for Resource {}; impl Resource {fn close() {} fn copy() -> Resource {return self;}}; fn main() {Resource value;Resource duplicate=value.copy();}',
+    'missing_constraint': 'struct Plain{int64 value;}; fn duplicate<T:Copy<T>>(T &const value) -> T {return value.copy();} fn main() {Plain value;Plain other=duplicate(&value);}',
+    'closeable_fresh_copy': 'struct Resource { } impl Closeable for Resource {} impl Copy<Resource> for Resource {}; impl Resource {fn close() {} fn copy() -> Resource {Resource fresh;return fresh;}}; fn main() {}',
+    'closeable_inherited_copy': 'trait Duplicable:Copy<Resource>{}; struct Resource { } impl Closeable for Resource {} impl Duplicable for Resource {}; impl Resource {fn close() {} fn copy() -> Resource {Resource fresh;return fresh;}}; fn main() {}',
+    'opcode_copy': '@MoveOnly opcode Unique{new=__std_bint_from_int;drop=__std_bint_drop;}; impl Unique : Copy<Unique> = externalCopy; fn main() {}',
+    'opcode_inherited_copy': '@MoveOnly opcode Unique{new=__std_bint_from_int;drop=__std_bint_drop;}; trait Duplicable:Copy<Unique>{}; impl Unique:Duplicable=externalCopy; fn main() {}',
 }
 
 

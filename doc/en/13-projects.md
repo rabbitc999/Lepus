@@ -17,8 +17,6 @@ is written `lepus`).
 | --- | --- | --- | --- |
 | [Turtle graphics](#31-turtle-graphics-turtle_winapi) | [`doc/examples/turtle_winapi/`](../examples/turtle_winapi/) | `abi` blocks + shared library + GDI canvas | Windows + MinGW |
 | [Calculator (two ASTs)](#51-calculator-two-asts) | [`example/calculator/`](../../example/calculator/) | Recursive-descent parsing, recursive ownership under value semantics | none |
-| [Annotations and reflection](#53-annotations-and-reflection) | [`example/reflection/`](../../example/reflection/) | Compile-time annotations, runtime metadata queries | reflection build macros |
-| [Standard library companions](#54-standard-library-companions) | [`doc/examples/library/`](../examples/library/) | Three runnable programs: io / sqlite / reflect | some need reflection |
 | [C ABI companions](#55-c-abi-companions) | [`doc/examples/abi_buffers/`](../examples/abi_buffers/), [`abi_dynamic/`](../examples/abi_dynamic/) | Static buffers vs. dynamic library bindings | a C compiler |
 | [Synchronous callbacks](../../example/native-callbacks/README.md) | [`example/native-callbacks/`](../../example/native-callbacks/) | C calling Lepus function values under native compilation: named functions, closures, references, reentry | a C compiler |
 | [Editor language servers](#62-editor-language-servers-and-the-vs-code-extension) | [`source/lsp/`](../../source/lsp), [`vscode/`](../../vscode/) | Macro pairing checks, semantic highlighting, real diagnostics | none / VS Code |
@@ -54,34 +52,6 @@ C ABI boundary error — background in [Host integration](08-host-integration.md
 
 ---
 
-## 4. Database examples
-
-### 4.1 Reflection-based student manager
-
-**What it demonstrates**: `@Reflect` plus SQL model annotations derive the create-table
-statement, query columns, JSON keys and sort-field validation; every user value is bound
-as an SQL parameter; the field list is declared exactly once, in the model.
-
-**How to run it** (from `example/reflection-students`):
-
-```sh
-lepus main.lep students.db add '{"id":1,"name":"Zhang Wei","age":18,"className":"Class 3","score":92}'
-lepus main.lep students.db list score desc
-lepus main.lep students.db schema
-```
-
-**How it is verified**: exercise `add` / `update` / `get` / `delete` / `list` / `search` /
-`schema`, plus malformed JSON, out-of-range age and score, unknown sort fields and a
-missing id.
-
-**Boundaries**: requires a reflection-enabled toolchain; changing model fields affects
-existing databases (an old database missing the column is rejected with a "missing field"
-diagnostic).
-
-### 4.2 Other database examples
-
-See the [SQL examples](../../example/sql-lepus/README.md) and [reflection / dynamic SQL guide](33-reflection-serialization-sql.md).
-
 ## 5. Language and library capability examples
 
 ### 5.1 Calculator (two ASTs)
@@ -105,37 +75,7 @@ zero, a syntax error, an undefined variable, and `min(x, y, z)` with too many ar
 The relevant options (`--separate-modules`, `--module-cache`) are in
 [Cross-platform deployment](06-deployment.md).
 
-### 5.3 Annotations and reflection
-
-**What it demonstrates**: compile-time user annotations (with defaults, positional and named
-arguments) applied to interfaces, structs, enums, fields, static fields, constructors and methods;
-then querying metadata at runtime and calling by name.
-
-**How to run it**: the root toolchain already includes both front-end and runtime reflection by default:
-
-```sh
-lepus --reflection example/reflection/annotations.lep --out build/annotation-example
-```
-
-**Boundaries**: annotations are type-checked and reflected declarations produce runtime metadata for typed queries. The `std::reflect::` API is in the [library reference](../library/README.md).
-
-### 5.4 Standard library companions
-
-**What it demonstrates**: library usage that needs a little project layout.
-[`doc/examples/library/`](../examples/library/) holds three: `io.lep` (file create / write / flush /
-seek), `sqlite.lep` (in-memory SQLite and Unicode strings), `source/std/reflect.lep` (type and struct-field queries).
-
-**How to run them**:
-
-```sh
-lepus run doc/examples/library/io.lep -- build/library-example.txt
-lepus run doc/examples/library/sqlite.lep
-```
-
-**How it is verified**: `python tests/lepus_library_reference.py` — it checks declarations and links
-and executes 23 complete programs.
-
-### 5.5 C ABI companions
+### 5.3 C ABI companions
 
 **What it demonstrates**: two binding styles. [`abi_buffers/`](../examples/abi_buffers/) passes
 static buffers; [`abi_dynamic/`](../examples/abi_dynamic/) goes through a shared library plus glue.
@@ -185,8 +125,6 @@ and breakpoint debugging are described in its [README](../../vscode/README.md).
 | `sh check.sh` | Every sample in `example/samples/` against its expected output |
 | `python tests/lepus_desktop.py [--turtle-only]` | Turtle graphics through WinAPI |
 | `python tests/lepus_recursive_ownership.py` | Calculator, both AST representations |
-| `python tests/lepus_annotations.py` | Annotations and reflection |
-| `python tests/lepus_library_reference.py` | Standard library companions |
 | `python tests/lepus_abi_values.py` | C ABI companions |
 
 Checks requiring a graphical environment or database are dedicated regressions: desktop graphics need Windows and MinGW, while external database examples need their corresponding service and client library.

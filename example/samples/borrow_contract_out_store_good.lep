@@ -1,2 +1,2 @@
-struct View{int64 mut& p;};@Borrow(out,b)
-void fill(View mut& out,int64 mut& b){out.p=&b;}void main(){int64 b=1;View v;fill(&v,&b);assert(v.p==1);}
+struct View{int64 &mut p;};@Borrow(out,b)
+fn fill(View &mut out,int64 &mut b) {out.p = &b;}fn main() {let mut b : int64=1;let mut v : View;fill(&v,&b);assert(v.p==1);}

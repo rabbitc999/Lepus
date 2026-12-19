@@ -1,22 +1,22 @@
-String repeatedText() {
+fn repeatedText() -> String {
     return "literal-pool-data-你好";
 }
 
-void modifyCopy(String value) {
+fn modifyCopy(String value) {
     value[0] = 'P';
     assert(value[0] == 'P');
 }
 
-String returnCopy(String value) {
+fn returnCopy(String value) -> String {
     value[0] = 'R';
     return value;
 }
 
-void main() {
+fn main() {
     String first = "literal-pool-data-你好";
     String second = "literal-pool-data-你好";
     String returned = repeatedText();
-    char const& firstByte = &"literal-pool-data-你好"[0];
+    char &const firstByte = &"literal-pool-data-你好"[0];
     assert(firstByte == 'l');
     assert(first == second);
     assert(returned == second);

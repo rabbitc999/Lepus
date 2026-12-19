@@ -1,1 +1,1 @@
-void main() { Result<String, String> value = "ambiguous"; }
+fn main() { let mut value : Result<String, String> = "ambiguous"; }

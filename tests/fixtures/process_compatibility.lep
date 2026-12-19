@@ -1,7 +1,7 @@
 import std::process;
 
-String readThroughCall(Process const& process) { return std::process::processRead(process); }
-void main() {
+fn readThroughCall(Process &const process) -> String { return std::process::processRead(process); }
+fn main() {
     {
         Process process=std::process::processRun("echo process-line");
         String text=readThroughCall(&process);assert(text=="process-line");

@@ -81,7 +81,7 @@ API int64_t read_pointer(const int64_t *p) { return p ? *p : 0; }
 @Native("C", "{library.as_posix()}", "foreign_value") int64* foreignValue();
 @Native("C", "{library.as_posix()}", "read_pointer") int64 readPointer(int64* p);
 '''
-    source.write_text(declarations + '''void main() {
+    source.write_text(declarations + '''fn main() {
     assert(calc((int32)41) == (int32)42);
     int32 fn(int32) f = calc;
     assert(f((int32)41) == (int32)42);
@@ -99,18 +99,18 @@ API int64_t read_pointer(const int64_t *p) { return p ? *p : 0; }
     unsafe {
         assert(uncheckedCalc((int32)41) == (int32)42);
         assert(readPointer(empty) == 0);
-        int64 mut* p = cast<int64 mut*>(&first);
-        int64 mut* replacement = cast<int64 mut*>(&second);
-        int64 mut* returned = adjust(p);
+        int64 *mut p = cast<int64 *mut>(&first);
+        int64 *mut replacement = cast<int64 *mut>(&second);
+        int64 *mut returned = adjust(p);
         assert(returned != null && *returned == 42 && first == 42);
-        int64 mut* mut* outer = cast<int64 mut* mut*>(&p);
-        int64 mut* mut* rebound = redirect(outer, replacement);
+        int64 *mut *mut outer = cast<int64 *mut *mut>(&p);
+        int64 *mut *mut rebound = redirect(outer, replacement);
         assert(**rebound == 93 && *p == 93);
         int64* foreign = foreignValue();
         assert(foreign != null && readPointer(foreign) == 17);
         let slots = RawStorage<int64>::allocate(1);
         initAt(slots.pointer(0), 2);
-        int64 mut* tracked = adjust(barePointer(slots.pointer(0)));
+        int64 *mut tracked = adjust(barePointer(slots.pointer(0)));
         assert(*tracked == 7 && takeAt(slots.pointer(0)) == 7);
         slots.close();
     }
@@ -125,14 +125,14 @@ API int64_t read_pointer(const int64_t *p) { return p ? *p : 0; }
         assert output == 'ABI directives OK\n', output
     for name, operation in [('raw-signature', 'int64* empty; readPointer(empty);'), ('explicit-unsafe', 'uncheckedCalc((int32)0);')]:
         negative = work / (name + '.lep')
-        negative.write_text(declarations + 'void main() { ' + operation + ' }', encoding='utf-8')
+        negative.write_text(declarations + 'fn main() { ' + operation + ' }', encoding='utf-8')
         rejected = subprocess.run([compiler, 'check', negative], cwd=ROOT, env=dict(env, LEPUS_LANG='zh'), capture_output=True, encoding='utf-8', timeout=120)
         assert rejected.returncode != 0 and '调用 unsafe 函数需要显式 unsafe 上下文' in rejected.stderr, rejected
     exported = work / 'export.lep'
     exported.write_text('''struct Packet { int32 a; float64 b; int16 c; };
-@Export("calc") int32 calc(int32 x) { return (int32)(x + (int32)1); }
-@Export("scale") float32 scale(float32 x) { return (float32)(x * (float32)2); }
-@Export("packet") Packet packet(Packet p) { p.a = (int32)(p.a + (int32)1); p.b = p.b * 2.0; p.c = (int16)(p.c + (int16)3); return p; }
+@Export("calc") fn calc(int32 x) -> int32 { return (int32)(x + (int32)1); }
+@Export("scale") fn scale(float32 x) -> float32 { return (float32)(x * (float32)2); }
+@Export("packet") fn packet(Packet p) -> Packet { p.a = (int32)(p.a + (int32)1); p.b = p.b * 2.0; p.c = (int16)(p.c + (int16)3); return p; }
 ''', encoding='utf-8')
     prefix = work / 'export'
     target = Path(str(prefix) + ('.dll' if os.name == 'nt' else '.so'))

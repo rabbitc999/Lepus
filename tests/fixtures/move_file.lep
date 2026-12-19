@@ -1,6 +1,6 @@
 import std::io;
 
-void main() {
+fn main() {
     File source = fileOpen("build/move-file.bin", "wb").take();
     int64 before; unsafe { memcpy(&before, &source, 8); }
     File target = move source;
@@ -14,14 +14,14 @@ void main() {
     destination.close();
     File captured = fileOpen("build/move-closure-file.bin", "wb").take();
     int64 capturedIdentity; unsafe { memcpy(&capturedIdentity, &captured, 8); }
-    let write = int64 fn move[captured](String text) {
+    let write = fn move[captured] (String text) -> int64 {
         int64 identity; unsafe { memcpy(&identity, &captured, 8); }
         assert(identity == capturedIdentity);
         return fileWrite(&captured, text);
     };
     assert(write("closure") == 7);
     FileStream capturedStream = FileStream::open("build/move-closure-stream.bin", "wb").take();
-    let writeStream = int64 fn move[capturedStream](String text) {
+    let writeStream = fn move[capturedStream] (String text) -> int64 {
         return capturedStream.write(text).unwrap();
     };
     assert(writeStream("owned") == 5);

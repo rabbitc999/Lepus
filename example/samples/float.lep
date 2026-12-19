@@ -1,10 +1,10 @@
 /* float64.lep —— float64 运算与 println 的浮点格式。 */
 
-float64 average(int64 total, int64 count) {
+fn average(int64 total, int64 count) -> float64 {
     return (float64)total / (float64)count;
 }
 
-void main() {
+fn main() {
     /* 浮点字面量在四元式 / 数据区正文里都带小数点：`2.0` 写成 `2` 的话，
      * 后端会按整数解释这 8 个字节；隐式转换也一样（`float64 x = 2;` → `2.0`）。 */
     float64 half = 1.5 + 0.5;          /* 常量折叠 → 2.0 */

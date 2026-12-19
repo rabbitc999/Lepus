@@ -2,13 +2,13 @@ import std::algorithms;
 
 struct Metric { float64 amount; };
 
-Metric negateMetric(Metric item) {
+fn negateMetric(Metric item) -> Metric {
     Metric result;
     result.amount = 0.0 - item.amount;
     return result;
 }
 
-void main() {
+fn main() {
     List<Metric> measured;
     Metric source;
     source.amount = -2.5;

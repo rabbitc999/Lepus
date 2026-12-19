@@ -2,14 +2,14 @@ module stdPrint;
 
 struct Point {
     int64 x;
-    int64 y;
+    int64 y; }; impl Point {
 
-    String toString(String style) {
+    fn toString(String style) -> String {
         return "Point";
     }
 };
 
-void main() {
+fn main() {
     Point point;
     point.x = 2;
     point.y = 3;

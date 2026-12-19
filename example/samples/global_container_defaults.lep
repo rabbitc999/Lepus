@@ -5,22 +5,22 @@ NestedDefaultBag nested;
 enum DefaultChoice { Empty, Values(List<int64> values); };
 DefaultChoice globalChoice;
 int64 resourceDrops=0;
-struct GlobalResource : Drop {
-    String text;
-    void drop() { if(self.text!=""){resourceDrops++;} }
+struct GlobalResource {
+    String text; } impl Drop for GlobalResource {}; impl GlobalResource {
+    fn drop() { if(self.text!=""){resourceDrops++;} }
 };
 GlobalResource resource;
-GlobalResource makeGlobalResource() { GlobalResource value; value.text="owned"; return value; }
-struct NestedResource : Drop {
-    int64 live; String text;
-    void drop() { if(self.live==1){assert(self.text=="owned");} }
+fn makeGlobalResource() -> GlobalResource { GlobalResource value; value.text="owned"; return value; }
+struct NestedResource {
+    int64 live; String text; } impl Drop for NestedResource {}; impl NestedResource {
+    fn drop() { if(self.live==1){assert(self.text=="owned");} }
 };
 struct NestedResourceOwner { NestedResource value; };
 NestedResourceOwner nestedResource;
-NestedResourceOwner makeNestedResource() {
+fn makeNestedResource() -> NestedResourceOwner {
     NestedResourceOwner owner; owner.value.live=1; owner.value.text="owned"; return owner;
 }
-void main() {
+fn main() {
     assert(globalBag.values.len()==0 && globalBag.keys.len()==0 && globalBag.names.len()==0);
     globalBag.values.push(7); globalBag.keys.add(8); globalBag.names.put(9,"name");
     assert(globalBag.values[0]==7 && globalBag.keys.has(8)!=0 && globalBag.names[9]=="name");

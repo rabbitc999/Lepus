@@ -178,7 +178,7 @@ bool StructNeedsCleanup(const Memory::String &structName)
  * @brief 这个类型是不是"块作用域所有"的那一类。
  *
  * 只有**运行时数组**与**字符串**：前者是"长度跟着对象走的表"，后者是堆上的字节串。
- * 可写引用（`T mut&`）**不算** —— 它归程序自己 `drop`（见 README 的三档所有权）。
+ * 可写引用（`T &mut`）**不算** —— 它归程序自己 `drop`（见 README 的三档所有权）。
  */
 /**
  * 类型的人类可读写法（`int64` / `std::core::List<string>` / …）；实现在下面。
@@ -197,7 +197,7 @@ bool CheckContainerElement(const std::shared_ptr<MType> &type, const Memory::Str
  * 复制一份）、**块作用域所有**（出块自动释放）、`drop` 能用。
  *
  * 接口引用也算 —— 它是"地址 + 类型号"的**胖引用**，存在对象表里；于是
- * `Shape mut& q = b.get();` 这样的写法天然就是值语义、也归声明它的块所有。
+ * `Shape &mut q = b.get();` 这样的写法天然就是值语义、也归声明它的块所有。
  */
 bool IsObjectLike(const std::shared_ptr<MType> &type)
 {

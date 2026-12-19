@@ -10,8 +10,8 @@ int main()
 {
     Memory::String source = "$macro A() -> { // declaration\nvalue + 1\n}\n"
                             "// $macro fake()\n/* $macro fake()\n */\n"
-                            "String s = \"$macro fake()\";\n"
-                            "$macro B -> {\n{ int32 local = 1; }\n}\n";
+                            "let mut s : String = \"$macro fake()\";\n"
+                            "$macro B -> {\n{ let mut local : int32 = 1; }\n}\n";
     const auto original = source;
     lepus_macro::markHeaderBoundaries(source);
     if (source != original) return 1;
@@ -36,21 +36,21 @@ int main()
     Memory::String categorySource = "$replace Inline(x:expr) x+x\n";
     if (!lepus_macro::markReplacementBoundaries(categorySource, error)) return 17;
     if (categorySource.find("(x:expr)  @!macrobody x+x") == Memory::String::npos) return 18;
-    Memory::String itemSource = "$macro Make(name:ident) -> item {\nint64 name(){return 42;}\n}\n";
+    Memory::String itemSource = "$macro Make(name:ident) -> item {\nfn name() -> int64 {return 42;}\n}\n";
     lepus_macro::markHeaderBoundaries(itemSource);
     if (itemSource.find("-> @!macroitem {") == Memory::String::npos) return 19;
-    Memory::String inlineItem = "$replace Make(name:ident) -> item int64 name(){return 42;}\n";
+    Memory::String inlineItem = "$replace Make(name:ident) -> item fn name() -> int64 {return 42;}\n";
     if (!lepus_macro::markReplacementBoundaries(inlineItem, error)) return 20;
-    if (inlineItem.find("-> @!macroitem  @!macrobody int64") == Memory::String::npos) return 21;
+    if (inlineItem.find("-> @!macroitem  @!macrobody fn") == Memory::String::npos) return 21;
     Memory::String bodyArrow = "$replace Member(x) x->item\n";
     if (!lepus_macro::markReplacementBoundaries(bodyArrow, error)) return 22;
     if (bodyArrow.find("x->item") == Memory::String::npos) return 23;
-    Memory::String memberSource = "$macro Make(name:ident) -> member {\nint64 name(){return 42;}\n}\n";
+    Memory::String memberSource = "$macro Make(name:ident) -> member {\nfn name() -> int64 {return 42;}\n}\n";
     lepus_macro::markHeaderBoundaries(memberSource);
     if (memberSource.find("-> @!macromember {") == Memory::String::npos) return 24;
-    Memory::String inlineMember = "$replace Make(name:ident) -> member int64 name(){return 42;}\n";
+    Memory::String inlineMember = "$replace Make(name:ident) -> member fn name() -> int64 {return 42;}\n";
     if (!lepus_macro::markReplacementBoundaries(inlineMember, error)) return 25;
-    if (inlineMember.find("-> @!macromember  @!macrobody int64") == Memory::String::npos) return 26;
+    if (inlineMember.find("-> @!macromember  @!macrobody fn") == Memory::String::npos) return 26;
     const Memory::String braced = "$macro Choose[x]{fallback} -> {\n"
                                    "$if (x) { \"}\" } $else { fallback }\n"
                                    "/* } */\n"

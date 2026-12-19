@@ -3,6 +3,8 @@
 <!-- LANGUAGE NAVIGATION -->
 **English** · [简体中文](../26-发布构建.md)
 <!-- END LANGUAGE NAVIGATION -->
+> This release removes some standard-library modules and the big-number/reflection features used by this chapter. Treat the examples as design reference and adapt them to the kept modules in [the standard library overview](../../07-stdlib-overview.md) before running them on the current compiler.
+
 
 Running a development example and delivering a deployable application require different evidence. LLVM generates target machine code, while target libraries, loaders, dynamic dependencies and resources still need to match. File creation alone is insufficient acceptance.
 
@@ -63,7 +65,7 @@ search_paths = ["src"]
 
 Bare library names without dots or path separators are resolved by the linker; other paths are relative to the manifest. CPU tuning does not change the target architecture reported by `$cpu`. `$!NAME`, `$system` and `$cpu` become constants during macro expansion; see [Chapter 22](22-macros.md).
 
-The static LLVM variant uses its embedded backend and rejects `--llvm` and `[build] llvm`. External toolchain paths are supported by the external variant. A manifest cannot switch a static compiler to an external backend. Consult the [LLVM build reference](../../en/38-build.md) for the complete interface and [Chapter 11](11-modules-projects.md) for entry and search rules.
+The static LLVM variant uses its embedded backend and rejects `--llvm` and `[build] llvm`. External toolchain paths are supported by the external variant. A manifest cannot switch a static compiler to an external backend. Consult the [LLVM build reference](../../en/38-build.md) for the complete trait and [Chapter 11](11-modules-projects.md) for entry and search rules.
 
 
 ## 26.2 Toolchain versus application dependencies
@@ -76,7 +78,7 @@ Algorithms expressed in Lepus are compiled with the importing program. For examp
 ```lepus
 import std::parse;
 
-void main() {
+fn main() {
     match (Parse::parseInt64("-42")) {
         Ok(value) => { println("{}", value); }
         Fail(error) => { println("{}", error.toString()); }
@@ -107,25 +109,25 @@ Save the module as `modules/example/counter.lep`. The directory and file name fo
 ```lepus
 module example::counter;
 struct Counter {
-    int64 value;
-    static Counter create(int64 initial) {
+    int64 value; }; impl Counter {
+    static fn create(int64 initial) -> Counter {
         self.value = initial;
         return self;
     }
-    void add(int64 step) { self.value += step; }
-    int64 read() { return self.value; }
+    fn add(int64 step) { self.value += step; }
+    fn read() -> int64 { return self.value; }
 }
-void write(int64 mut& target, int64 value) { *target = value; }
+fn write(int64 &mut target, int64 value) { *target = value; }
 ```
 
 Save the following program as `main.lep` in the directory that contains `modules`. Its mutable reference parameter updates the caller’s value.
 
 ```lepus
 import example::counter;
-void main() {
+fn main() {
     let counter = example::counter::Counter::create(40);
     counter.add(2);
-    int64 result = 0;
+    let mut result : int64 = 0;
     example::counter::write(&result, counter.read());
     println("{}", result);
 }
@@ -194,7 +196,7 @@ An object file does not establish a deployable application. Validate object gene
 
 ### Linking MCU firmware
 
-A Linux target SDK supplies system libraries and startup files. For MCU firmware, the board project supplies startup code, the memory layout, and a linker script. With `--target mcu-cortex-m4` or `--target mcu-rv32`, `lepus build` uses external clang and LLD to link the Lepus code with board inputs passed through `--link`. See the [MCU firmware reference](../../en/38-build.md#mcu-firmware) for the complete command and board interface.
+A Linux target SDK supplies system libraries and startup files. For MCU firmware, the board project supplies startup code, the memory layout, and a linker script. With `--target mcu-cortex-m4` or `--target mcu-rv32`, `lepus build` uses external clang and LLD to link the Lepus code with board inputs passed through `--link`. See the [MCU firmware reference](../../en/38-build.md#mcu-firmware) for the complete command and board trait.
 
 A bare-metal port can route print output to a serial port and allocations to the board heap. With FreeRTOS, a task calls the generated program's entry point, and `RTOS_HAL_Lepus_*` forwards print, allocation, and release to the board. The Cortex-M4 QEMU test checks printing and heap cleanup after the task wakes. RV32 simulation covers bare-metal printing. MCU builds reject imports of `std::reflect`. Full dynamic string and collection support depends on board primitives that are currently unavailable.
 
@@ -218,10 +220,10 @@ Use a program with stable output to check behavior after native compilation and 
 
 <!-- verify-book -->
 ```lepus
-int64 result() {
+fn result() -> int64 {
     return 6 * 7;
 }
-void main() {
+fn main() {
     println("artifact={}", result());
 }
 ```

@@ -1,4 +1,4 @@
 /* 编号临时变量语法已删除。 */
-void main() {
-    int64 x = $1;
+fn main() {
+    let mut x : int64 = $1;
 }

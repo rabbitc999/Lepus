@@ -16,7 +16,7 @@ def main():
     compiler = parser.parse_args().lepus.resolve()
     environment = dict(os.environ, LEPUS_LANG='zh', LEPUS_QUIET='1')
     program = '''int64 trace = 0;
-void record(int64 digit) { trace = trace * 10 + digit; }
+fn record(int64 digit) { trace = trace * 10 + digit; }
 
 $macro WITH_LOOP(body:block) -> stmt {
 inner: while (true) {
@@ -25,7 +25,7 @@ inner: while (true) {
 }
 }
 
-void main() {
+fn main() {
     int64 key = 7;
     Map<int64, int64> map = {key: 9};
     assert(map[key] == 9);
@@ -57,17 +57,17 @@ void main() {
 '''
     cases = (
         ('run', program, '1234\n'),
-        ('check', 'void main(){while(true){break 7;}}', 'LEP1001'),
-        ('check', 'void main(){while(true){break #level(2);}}', 'LEP1001'),
-        ('check', 'void main(){1: while(true){break;}}', '循环标签必须是标识符'),
-        ('check', 'void main(){while(true){break absent;}}', '找不到可退出的循环标签：absent'),
-        ('check', 'void main(){same: while(true){same: while(true){break same;}}}', '活动循环标签重复：same'),
-        ('check', 'void main(){gone: while(true){break gone;} break gone;}', '找不到可退出的循环标签：gone'),
-        ('check', 'void main(){while(true){break all;}}', '找不到可退出的循环标签：all'),
-        ('check', 'void main(){while(true){break level 2;}}', 'LEP1001'),
-        ('check', 'void main(){while(true){break level all;}}', 'LEP1001'),
-        ('check', 'void main(){outer: while(true){let f=fn(){break outer;};break outer;}}', '找不到可退出的循环标签：outer'),
-        ('check', '$macro STOP() -> stmt {\nbreak outer;\n}\nvoid main(){outer: while(true){$STOP();}}',
+        ('check', 'fn main() {while(true){break 7;}}', 'LEP1001'),
+        ('check', 'fn main() {while(true){break #level(2);}}', 'LEP1001'),
+        ('check', 'fn main() {1: while(true){break;}}', '循环标签必须是标识符'),
+        ('check', 'fn main() {while(true){break absent;}}', '找不到可退出的循环标签：absent'),
+        ('check', 'fn main() {same: while(true){same: while(true){break same;}}}', '活动循环标签重复：same'),
+        ('check', 'fn main() {gone: while(true){break gone;} break gone;}', '找不到可退出的循环标签：gone'),
+        ('check', 'fn main() {while(true){break all;}}', '找不到可退出的循环标签：all'),
+        ('check', 'fn main() {while(true){break level 2;}}', 'LEP1001'),
+        ('check', 'fn main() {while(true){break level all;}}', 'LEP1001'),
+        ('check', 'fn main() {outer: while(true){let f=fn(){break outer;};break outer;}}', '找不到可退出的循环标签：outer'),
+        ('check', '$macro STOP() -> stmt {\nbreak outer;\n}\nfn main() {outer: while(true){$STOP();}}',
          '找不到可退出的循环标签：outer'),
     )
     with tempfile.TemporaryDirectory(prefix='lepus-loop-labels-') as directory:

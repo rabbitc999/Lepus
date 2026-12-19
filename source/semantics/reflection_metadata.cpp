@@ -76,7 +76,7 @@ struct MReflectionBuilder
                                 g_structs.count(type->name) || declaredKind == MNode::StructDecl || (declaredKind == MNode::OpcodeDecl && g_opcodeTypes.count(type->name) && g_opcodeTypes.at(type->name).aggregate) ? "struct:" : "host:";
             return prefix + named(type->name);
         }
-        if (type->kind == MType::Ptr) return "type:" + key(type->elem) + (type->readOnly ? " const&" : " mut&");
+        if (type->kind == MType::Ptr) return "type:" + key(type->elem) + (type->readOnly ? " &const" : " &mut");
         if (type->kind == MType::Array)
         {
             auto value = "type:" + key(type->elem);

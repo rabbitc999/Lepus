@@ -16,7 +16,7 @@ int64 g_y = 0;
 int64 g_mod = 1;
 
 /* 扩展欧几里得（迭代版，绕开递归 + 局部变量的坑）：a·g_x + b·g_y = gcd(a, b) */
-int64 ext_gcd(int64 a, int64 b) {
+fn ext_gcd(int64 a, int64 b) -> int64 {
     int64 old_r = a;
     int64 r = b;
     int64 old_s = 1;
@@ -41,7 +41,7 @@ int64 ext_gcd(int64 a, int64 b) {
 }
 
 /* 合并两条同余式：x ≡ x1 (mod m1) 与 x ≡ r2 (mod m2)，返回新 x，新模数写进 g_mod */
-int64 merge(int64 x, int64 m1, int64 r2, int64 m2) {
+fn merge(int64 x, int64 m1, int64 r2, int64 m2) -> int64 {
     int64 d = ext_gcd(m1, m2);          /* m1·g_x + m2·g_y = d */
     int64 diff = r2 - x;
     if (diff % d != 0) {
@@ -63,7 +63,7 @@ int64 merge(int64 x, int64 m1, int64 r2, int64 m2) {
     return result;
 }
 
-void main() {
+fn main() {
     int64 count = 0;
     count = inputInt();
 

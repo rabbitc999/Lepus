@@ -1,26 +1,26 @@
 import std::algorithms;
 
 struct Inner { int64 number; };
-struct Entry : Equal<bool, Entry>, Hash<Entry> {
-    Inner inner; String label;
-    bool leftEqual(Entry value) { return self.inner.number == value.inner.number && self.label == value.label; }
-    uint64 hash(Entry value) { return (uint64)self.inner.number; }
+struct Entry {
+    Inner inner; String label; } impl Equal<bool, Entry> for Entry {} impl Hash<Entry> for Entry {}; impl Entry {
+    fn leftEqual(Entry value) -> bool { return self.inner.number == value.inner.number && self.label == value.label; }
+    fn hash(Entry value) -> uint64 { return (uint64)self.inner.number; }
 };
-struct Metric : Equal<bool, Metric> {
-    float64 amount;
-    bool leftEqual(Metric other) { return self.amount == other.amount; }
+struct Metric {
+    float64 amount; } impl Equal<bool, Metric> for Metric {}; impl Metric {
+    fn leftEqual(Metric other) -> bool { return self.amount == other.amount; }
 };
-struct Boxed : Equal<bool, Boxed> {
-    Any payload;
-    bool leftEqual(Boxed value) {
+struct Boxed {
+    Any payload; } impl Equal<bool, Boxed> for Boxed {}; impl Boxed {
+    fn leftEqual(Boxed value) -> bool {
         int64 left = self.payload.getValue(); int64 right = value.payload.getValue();
         return left == right;
     }
 };
 
-bool positiveMetric(Metric item) { return item.amount > 0.0; }
+fn positiveMetric(Metric item) -> bool { return item.amount > 0.0; }
 
-void main() {
+fn main() {
     List<Entry> values;
     Set<Entry> unique;
     Map<Entry, Entry> lookup;

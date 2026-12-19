@@ -18,7 +18,7 @@ $macro FIRST(a, b) -> {
 if (true) { a } else { b }
 }
 
-void main() {
+fn main() {
     String label = "expr";
     List<int64> values;
     values.push(3);

@@ -28,8 +28,8 @@ TYPE_DESCRIPTIONS = {
     'Seek': '改变资源读写位置的接口。', 'ToString': '将值转换成拥有字符串的接口。',
     'Formattable': '按格式说明生成文本的接口。',
     'FileStream': '拥有文件句柄的字节流；通过 Result 报告读写与定位错误。',
-    'IterConstListState': '持有列表只读租约的迭代状态，逐项返回 const&。',
-    'IterMutListState': '持有列表可写租约的迭代状态，逐项返回 mut&。',
+    'IterConstListState': '持有列表只读租约的迭代状态，逐项返回 &const。',
+    'IterMutListState': '持有列表可写租约的迭代状态，逐项返回 &mut。',
     'Vector': '稠密数值向量，元素按顺序存储。',
     'LuFactorization': 'LU 分解结果，包含下三角、上三角及置换矩阵。',
     'EigenDecomposition': '特征分解结果，包含特征值与对应特征向量。',
@@ -248,7 +248,7 @@ def symbol_description(row):
                         'Texture':'由窗口拥有的 GPU 纹理句柄。',
                         'EventBus':'同一线程中的事件订阅与延迟派发队列。',
                         'CustomWidget':'持有绘图、命中检测与输入回调的自绘控件。'}
-        if kind in ('struct','enum','interface','opcode'): return native_types[name]
+        if kind in ('struct','enum','interface','trait','opcode'): return native_types[name]
         fields = {'source':'事件来源控件的身份编号。', 'code':'事件码；控件事件为组合标志，窗口输入为键码或按钮号。',
                   'x':'逻辑像素横坐标。', 'y':'逻辑像素纵坐标。', 'delta_x':'横向移动或滚轮增量。',
                   'delta_y':'纵向移动或滚轮增量。', 'name':'事件名称。', 'text':'独立拥有的事件文本。',

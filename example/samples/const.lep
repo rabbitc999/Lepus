@@ -13,7 +13,7 @@ struct Point {
 const int64 LIMIT = 3;
 const float64 PI = 3.14159265358979;
 
-void main() {
+fn main() {
     const int64 step = 10;
 
     int64 data[4];
@@ -22,7 +22,7 @@ void main() {
     data[2] = 3;
     data[3] = 4;
 
-    const int64 const& view = (int64 const&)data;   /* 不可变变量 + 只读引用 */
+    const int64 &const view = (int64 &const)data;   /* 不可变变量 + 只读引用 */
     int64 sum = 0;
     int64 i = 0;
     while (i < LIMIT) {

@@ -7,8 +7,7 @@ $macro vec<T:first>[first,...rest] -> {
     yield result;
 }
 
-void main()
-{
+fn main() {
     List<int64> result;
     result.push(99);
     List<int64> values = $vec[1, 2, 3];

@@ -27,23 +27,23 @@ missingValue
 missingFunction()
 }
 }
-void main(){assert($PICK()==7);}
+fn main() {assert($PICK()==7);}
 '''
     member = '''$macro METHODS(gname:ident,n:expr) -> member {
 $if (n==1) {
-int64 gname(){return 11;}
+fn gname() -> int64 {return 11;}
 } $else_if (n==2) {
-int64 gname(){return 22;}
+fn gname() -> int64 {return 22;}
 } $elif (n==3) {
-int64 gname(){return 33;}
+fn gname() -> int64 {return 33;}
 } $else {
-int64 gname(){return 44;}
+fn gname() -> int64 {return 44;}
 }
 }
 struct First{$METHODS(read,2);}
 struct Second{$METHODS(read,3);}
 struct Last{$METHODS(read,4);}
-void main(){First a;Second b;Last c;assert(a.read()==22&&b.read()==33&&c.read()==44);}
+fn main() {First a;Second b;Last c;assert(a.read()==22&&b.read()==33&&c.read()==44);}
 '''
     with tempfile.TemporaryDirectory(prefix='macro-else-if-') as directory:
         work = Path(directory)
@@ -83,17 +83,17 @@ missingOther
 33
 }
 }
-void main(){assert($SELECT(1)==11&&$SELECT(2)==22&&$SELECT(3)==33);}
+fn main() {assert($SELECT(1)==11&&$SELECT(2)==22&&$SELECT(3)==33);}
 ''')
-        invoke('unsupported_field', definitions + '\nstruct Data{float64 unsupported;}\nvoid main(){Data value;$JSON_FIELDS<Data>(value);}',
+        invoke('unsupported_field', definitions + '\nstruct Data{float64 unsupported;}\nfn main() {Data value;$JSON_FIELDS<Data>(value);}',
                False, 'JSON_FIELDS 不支持该字段类型: float64')
-        invoke('empty_fields', definitions + '\nstruct Data{}\nvoid main(){Data value;$JSON_FIELDS<Data>(value);}',
+        invoke('empty_fields', definitions + '\nstruct Data{}\nfn main() {Data value;$JSON_FIELDS<Data>(value);}',
                False, 'JSON 生成至少需要一个实例字段')
         invoke('invalid_selected_condition', lazy.replace('$if (true) {', '$if (false) {'), False, '常量表达式不能引用运行时变量：missingCondition')
         invoke('non_boolean_condition', lazy.replace('$if (true) {', '$if (false) {').replace('missingCondition > 0', '42'), False, '条件必须')
         for name, text in {
-            'orphan_elif': '$elif true\nvoid main(){}',
-            'orphan_else_if': '$else_if true\nvoid main(){}',
+            'orphan_elif': '$elif true\nfn main() {}',
+            'orphan_else_if': '$else_if true\nfn main() {}',
             'after_else': lazy.replace('} $elif (missingCondition > 0) {', '} $else {\n1\n} $elif (true) {'),
             'missing_condition': lazy.replace('} $elif (missingCondition > 0) {', '} $elif {'),
             'missing_end': lazy.replace('} $elif', '$elif', 1),

@@ -1,6 +1,5 @@
 import std::audio;
-import std::thread;
-void main(List<String> args) {
+fn main(List<String> args) {
     if (args.len() != 1) { println("pass one audio file path"); return; }
     if (!open()) { println("audio device unavailable"); return; }
     int64 sound = load(args[0]);

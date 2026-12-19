@@ -49,7 +49,7 @@ def verify_generator(folder):
     """真实执行生成器主体，确认命中后既不调用压缩器也不改产物时间戳。"""
     (folder / 'source/lztext').mkdir(parents=True)
     output = folder / 'source/lepus_stdlib_embedded.cpp'
-    modules = [('std::test', 'void test() {}')]
+    modules = [('std::test', 'fn test() {}')]
     counts = []
 
     def compress(blob):

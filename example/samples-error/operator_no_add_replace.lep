@@ -5,13 +5,14 @@
  * `RightAdd<int64,int64>`（见 samples/operator_right_direction.lep）。
  */
 @OperatorDerive(Add)
-struct Vec : Add<int64, int64> {
-    int64 v;
-    int64 leftAdd(int64 other) { return self.v + other; }
+struct Vec {
+    int64 v; } impl Add<int64, int64> for Vec {}; impl Vec {
+
+    fn leftAdd(int64 other) -> int64 { return self.v + other; }
 };
 
-void main() {
-    Vec a;
+fn main() {
+    let mut a : Vec;
     a.v = 10;
     println("{}", 5 + a);
 }

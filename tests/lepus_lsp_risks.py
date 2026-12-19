@@ -23,9 +23,9 @@ def main():
         ('let target = if (true) { 1 } else {};', None),
         ('let target = fn() { if (true) { 1 } else { missing } };', None),
         ('let target = fn() { return fn(int32 x) { return x; }; };', '(int32 fn(int32)) fn()'),
-        ('let target = int64 fn(int64) fn(int64 fn(int64) a, int64 fn(int64) b) { a };', '(int64 fn(int64)) fn(int64 fn(int64), int64 fn(int64))'),
-        ('let target = (int64 fn(int64)) fn(int64 fn(int64) a, int64 fn(int64) b) { a };', '(int64 fn(int64)) fn(int64 fn(int64), int64 fn(int64))'),
-        ('let target = int64 fn(int64) fn(int64 fn(int64) a, int64 fn(iny64) b) { a };', '(int64 fn(int64)) fn(int64 fn(int64), int64 fn(iny64))'),
+        ('let target = fn (int64 fn(int64) a, int64 fn(int64) b) -> int64 fn(int64) { a };', '(int64 fn(int64)) fn(int64 fn(int64), int64 fn(int64))'),
+        ('let target = fn (int64 fn(int64) a, int64 fn(int64) b) -> (int64 fn(int64)) { a };', '(int64 fn(int64)) fn(int64 fn(int64), int64 fn(int64))'),
+        ('let target = fn (int64 fn(int64) a, int64 fn(iny64) b) -> int64 fn(int64) { a };', '(int64 fn(int64)) fn(int64 fn(int64), int64 fn(iny64))'),
     ]
     with tempfile.TemporaryDirectory(prefix='lepus-lsp-risks-') as folder:
         server = Transport(compiler_path(), folder)
@@ -33,7 +33,7 @@ def main():
         try:
             uri = (Path(folder) / 'risks.lep').as_uri()
             for version, (body, expected) in enumerate(cases, 1):
-                text = 'void main() { ' + body + ' target; }'
+                text = 'fn main() { ' + body + ' target; }'
                 if version == 1:
                     server.send(dict(method='textDocument/didOpen', params=dict(textDocument=dict(uri=uri, version=version, text=text))))
                 else:
@@ -59,7 +59,7 @@ def main():
                 server.send(dict(method='textDocument/didChange', params=dict(textDocument=dict(uri=uri, version=version), contentChanges=[dict(text=text)])))
                 help = server.query('textDocument/signatureHelp', dict(textDocument=dict(uri=uri), position=position(text, len(text))))
                 assert help and help['signatures'][0]['label'] == f'函数 [1/1] {result} fn({argument})', help
-            text = 'void main() { let f = int64 fn(int64) fn(int64 fn(int64) a, int64 fn(int64) b) { a }; f('
+            text = 'fn main() { let f = fn (int64 fn(int64) a, int64 fn(int64) b) -> int64 fn(int64) { a }; f('
             server.send(dict(method='textDocument/didChange', params=dict(textDocument=dict(uri=uri, version=len(cases) + 3), contentChanges=[dict(text=text)])))
             help = server.query('textDocument/signatureHelp', dict(textDocument=dict(uri=uri), position=position(text, len(text))))
             assert help and help['signatures'][0]['label'] == '函数 [1/1] (int64 fn(int64)) fn(int64 fn(int64), int64 fn(int64))', help
@@ -75,12 +75,12 @@ def main():
                     assert not errors, diagnostics
                 else:
                     assert errors, diagnostics
-            recursive = '''void main() {
+            recursive = '''fn main() {
     int64 fn(int64) fac;
     fac = fn(x) { if (x >= 1) { fac(x - 1) * x } else { 1 } };
     println("fac(3)={}", fac(3));
 }'''
-            fibonacci = '''void main() {
+            fibonacci = '''fn main() {
     int64 fn(int64) fib;
     fib = fn(x) { if (x == 0) { 0 } elif (x == 1) { 1 } else { fib(x-1) + fib(x-2) } };
     println("fib(3)={}", fib(3));
@@ -91,9 +91,9 @@ def main():
                 (recursive, 'int64'),
                 (fibonacci, 'int64'),
                 (counted, 'int64'),
-                ('void main() { bool fn(bool) callback; callback = fn(x) { x }; }', 'bool'),
-                ('void main() { int64 fn(int64) callback; { bool fn(bool) callback; callback = fn(x) { x }; } }', 'bool'),
-                ('struct Holder { int32 fn(int32) callback; }; void main() { Holder holder; holder.callback = fn(x) { x }; }', 'int32'),
+                ('fn main() { bool fn(bool) callback; callback = fn(x) { x }; }', 'bool'),
+                ('fn main() { int64 fn(int64) callback; { bool fn(bool) callback; callback = fn(x) { x }; } }', 'bool'),
+                ('struct Holder { int32 fn(int32) callback; }; fn main() { Holder holder; holder.callback = fn(x) { x }; }', 'int32'),
             ]
             for number, (text, expected) in enumerate(assignments):
                 uri = (Path(folder) / f'assignment_{number}.lep').as_uri()

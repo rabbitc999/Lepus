@@ -29,7 +29,7 @@
  *   - 自动消解归约/归约 105：yacc 惯例按文法中更早的产生式选择，与表达式/
  *     类型/模式前缀共用一致，已由分析器稳定消解。
  * 合计期望 106；HareParse 版本变化后按生成报告的实际数字同步本值。 */
-%expect 106
+%expect 104
 
 program := top_list { M_SetProgram($1); $$ = $1; }
          | MACRO_PARSE_EXPR expr { $$ = $2; }
@@ -56,11 +56,15 @@ top_decl := struct_decl type_decl_end { $$ = $1; }
      | macro_call SEMI { $$ = $1; }
      | opcode_decl type_decl_end { $$ = $1; }
      | CT_MOVE_ONLY opcode_decl type_decl_end { $$ = M_NonCopyableOpcode($2); }
+     | CT_MOVE_ONLY struct_decl type_decl_end { $$ = M_MoveOnlyDecl($2); }
+     | CT_MOVE_ONLY enum_decl type_decl_end { $$ = M_MoveOnlyDecl($2); }
      | switch_directives struct_decl type_decl_end { $$ = M_OperatorSwitchList($1, $2); }
      | MODULE module_name SEMI { $$ = M_Module($2); }
      | IMPORT module_name SEMI { $$ = M_Import($2); }
      | enum_decl type_decl_end { $$ = $1; }
-     | interface_decl type_decl_end { $$ = $1; }
+     | trait_decl type_decl_end { $$ = $1; }
+     | legacy_interface_decl type_decl_end { $$ = $1; }
+     | impl_decl type_decl_end { $$ = $1; }
      | func_def     { $$ = $1; }
      | UNSAFE func_def { $$ = M_Unsafe($2); }
      | UNSAFE host_func_decl { $$ = M_Unsafe($2); }
@@ -154,42 +158,47 @@ annotation_arg := expr { $$ = M_AnnotationArg(-1, $1); }
 module_name := name_token { $$ = $1; }
              | module_name SCOPE name_token { $$ = M_QualifiedName($1, $3); } ;
 
-/* ---- interface：编译期契约 ---- */
-interface_decl := INTERFACE name_token LBRACE iface_member_list RBRACE
+/* ---- trait：编译期契约 ---- */
+/* 旧关键字：只用于给出改名诊断，不再接受为 trait 声明。 */
+legacy_interface_decl := INTERFACE name_token LBRACE trait_member_list RBRACE
+    { $$ = M_ParseBad("interface 已改名为 trait，请使用 trait 声明"); }
+  | INTERFACE name_token COLON trait_list LBRACE trait_member_list RBRACE
+    { $$ = M_ParseBad("interface 已改名为 trait，请使用 trait 声明"); } ;
+
+trait_decl := TRAIT name_token LBRACE trait_member_list RBRACE
     { $$ = M_Interface($2, $4); }
-  | INTERFACE name_token COLON iface_list LBRACE iface_member_list RBRACE
+  | TRAIT name_token COLON trait_list LBRACE trait_member_list RBRACE
     { $$ = M_InterfaceInherit($2, $4, $6); } ;
 
-iface_member_list := %empty { $$ = M_List(); }
-                   | iface_member_list iface_member { M_ListAdd($1, $2); $$ = $1; }
-                   | iface_member_list iface_macro_if { M_ListAdd($1, $2); $$ = $1; } ;
+trait_member_list := %empty { $$ = M_List(); }
+                   | trait_member_list trait_member { M_ListAdd($1, $2); $$ = $1; }
+                   | trait_member_list trait_macro_if { M_ListAdd($1, $2); $$ = $1; } ;
 
-/* 接口方法可以仅声明，也可以给出默认实现；接口本身不能有字段。 */
-iface_member := annotation_list iface_member_decl { $$ = M_Annotated($1, $2); }
-  | iface_member_decl { $$ = $1; } ;
+/* trait 方法可以仅声明，也可以给出默认实现；接口本身不能有字段。 */
+trait_member := annotation_list trait_member_decl { $$ = M_Annotated($1, $2); }
+  | trait_member_decl { $$ = $1; } ;
 
-iface_member_decl := STATIC type name_token LPAREN param_list RPAREN SEMI
-    { $$ = M_StaticIfaceMethod($2, $3, $5); }
+trait_member_decl := STATIC FN VARIABLE LPAREN param_list RPAREN fn_result SEMI
+    { $$ = M_StaticIfaceMethod($7, $3, $5); }
   | TYPE_KW name_token SEMI { $$ = M_AssociatedDecl($2); }
-  | type name_token LPAREN param_list RPAREN SEMI
-    { $$ = M_IfaceMethod($1, $2, $4, -1); }
-  | type name_token LPAREN param_list RPAREN block
-    { $$ = M_IfaceMethod($1, $2, $4, $6); }
-  | type DROP LPAREN param_list RPAREN SEMI
-    { $$ = M_IfaceMethod($1, M_KeywordName(1), $4, -1); }
-  | type DROP LPAREN param_list RPAREN block
-    { $$ = M_IfaceMethod($1, M_KeywordName(1), $4, $6); }
-  | ptr_type name_token LPAREN param_list RPAREN SEMI
-    { $$ = M_IfaceMethod($1, $2, $4, -1); }
-  | ptr_type name_token LPAREN param_list RPAREN block
-    { $$ = M_IfaceMethod($1, $2, $4, $6); }
+  | FN VARIABLE LPAREN param_list RPAREN fn_result SEMI
+    { $$ = M_IfaceMethod($6, $2, $4, -1); }
+  | FN VARIABLE LPAREN param_list RPAREN fn_result block
+    { $$ = M_IfaceMethod($6, $2, $4, $7); }
+  | FN DROP LPAREN param_list RPAREN fn_result SEMI
+    { $$ = M_IfaceMethod($6, M_KeywordName(1), $4, -1); }
+  | FN DROP LPAREN param_list RPAREN fn_result block
+    { $$ = M_IfaceMethod($6, M_KeywordName(1), $4, $7); }
+  | FN COPY LPAREN param_list RPAREN fn_result SEMI
+    { $$ = M_IfaceMethod($6, M_KeywordName(3), $4, -1); }
+  | FN COPY LPAREN param_list RPAREN fn_result block
+    { $$ = M_IfaceMethod($6, M_KeywordName(3), $4, $7); }
   | type name_token SEMI { $$ = M_InterfaceFieldRejected($2); }
-  | ptr_type name_token SEMI { $$ = M_InterfaceFieldRejected($2); }
   | macro_call SEMI { $$ = $1; } ;
 
-/* struct X : A, B { … } 里继承的那串接口名 */
-iface_list := name_token                     { $$ = M_List1($1); }
-            | iface_list COMMA name_token    { M_ListAdd($1, $3); $$ = $1; } ;
+/* trait 继承列表 */
+trait_list := name_token                     { $$ = M_List1($1); }
+            | trait_list COMMA name_token    { M_ListAdd($1, $3); $$ = $1; } ;
 
 /* ---- 类型 ---- */
 type := builtin_type { $$ = $1; }
@@ -198,7 +207,13 @@ type := builtin_type { $$ = $1; }
       | container_type { $$ = $1; }
       | tuple_type     { $$ = $1; }
       | type RAW_STAR { $$ = M_RawPointerType($1, 0); }
-      | type MUT RAW_STAR { $$ = M_RawPointerType($1, 1); }
+      /* 后置修饰符：T *mut（与 T &mut 对称）。 */
+      | type RAW_STAR MUT { $$ = M_RawPointerType($1, 1); }
+      /* 后置持有修饰符：T &arc / T &weak / T &atom / T &rwlock，可链式组合。 */
+      | type REF_ARC { $$ = M_TypeArc($1); }
+      | type REF_WEAK { $$ = M_TypeWeak($1); }
+      | type REF_ATOM { $$ = M_TypeAtom($1); }
+      | type REF_RWLOCK { $$ = M_TypeRwLock($1); }
       | function_type %prec FN { $$ = $1; }
       | LPAREN function_type RPAREN %prec FN { $$ = $2; } ;
 
@@ -217,9 +232,12 @@ tuple_item := expr { $$ = $1; }
 
 /* 容器与元组可保存非拥有元素引用；限定词不能产生引用的引用。 */
 element_type := type { $$ = $1; }
+              | array_type { $$ = $1; }
               | type AMP { $$ = M_TypePtr($1); }
-              | type CONST AMP { $$ = M_TypePtr($1); }
-              | type MUT AMP { $$ = M_TypePtrMut($1); } ;
+              /* 后置修饰符：T &const / T &mut。 */
+              | type REF_CONST { $$ = M_TypePtr($1); }
+              | type REF_MUT { $$ = M_TypePtrMut($1); }
+              | type REF_CELL { $$ = M_TypePtrCell($1); } ;
 
 /* 普通标识符的类型实参边界由词法后处理标记。 */
 container_type := name_token TYPE_ARGS_BEGIN closure_type_arguments TYPE_ARGS_END
@@ -245,11 +263,14 @@ builtin_type := INT8    { $$ = M_TypeIntBits(8, 0); }
 
 /* ---- 引用与运行时数组 ---- */
 ptr_type := type AMP                 { $$ = M_TypePtr($1); }
-          | type CONST AMP           { $$ = M_TypePtr($1); }
-          | type MUT AMP             { $$ = M_TypePtrMut($1); }
           | array_type AMP           { $$ = M_TypePtr($1); }
-          | array_type CONST AMP     { $$ = M_TypePtr($1); }
-          | array_type MUT AMP       { $$ = M_TypePtrMut($1); }
+          /* 后置修饰符：T &const / T &mut。 */
+          | type REF_CONST           { $$ = M_TypePtr($1); }
+          | type REF_MUT             { $$ = M_TypePtrMut($1); }
+          | array_type REF_CONST     { $$ = M_TypePtr($1); }
+          | array_type REF_MUT       { $$ = M_TypePtrMut($1); }
+          | type REF_CELL            { $$ = M_TypePtrCell($1); }
+          | array_type REF_CELL      { $$ = M_TypePtrCell($1); }
           ;
 
 /* T[] a = …; —— 中括号写在类型这一侧 */
@@ -258,20 +279,20 @@ array_type := type LBRACKET RBRACKET { $$ = M_TypeRuntimeArray($1); } ;
 /* ---- struct：定义时写 `struct 名字`（引用类型时只写名字）---- */
 struct_decl := STRUCT name_token LBRACE member_list RBRACE
     { $$ = M_Struct($2, $4, -1); }
-  | STRUCT name_token COLON iface_list LBRACE member_list RBRACE
-    { $$ = M_Struct($2, $6, $4); }
+  | STRUCT name_token COLON trait_list LBRACE member_list RBRACE
+    { $$ = M_ParseBad("结构体不再在声明处列出 trait；请为每个 trait 单独写 impl Trait for X { ... }；结构体数据继承暂不支持"); }
   | STRUCT name_token name_token LBRACE member_list RBRACE
     { $$ = M_PackedStruct($2, $3, $5, -1); }
-  | STRUCT name_token name_token COLON iface_list LBRACE member_list RBRACE
-    { $$ = M_PackedStruct($2, $3, $7, $5); } ;
+  | STRUCT name_token name_token COLON trait_list LBRACE member_list RBRACE
+    { $$ = M_ParseBad("结构体不再在声明处列出 trait；请为每个 trait 单独写 impl Trait for X { ... }；结构体数据继承暂不支持"); } ;
 
 /* ---- enum：带标签联合体 ---- */
 enum_decl := ENUM name_token LBRACE enum_variant_list RBRACE
     { $$ = M_Enum($2, $4); }
   | ENUM name_token LBRACE enum_variant_list SEMI member_list RBRACE
     { $$ = M_EnumWithMethods($2, $4, $6, -1); }
-  | ENUM name_token COLON iface_list LBRACE enum_variant_list SEMI member_list RBRACE
-    { $$ = M_EnumWithMethods($2, $6, $8, $4); } ;
+  | ENUM name_token COLON trait_list LBRACE enum_variant_list SEMI member_list RBRACE
+    { $$ = M_ParseBad("枚举不再在声明处列出 trait；请为每个 trait 单独写 impl Trait for E { ... }；枚举数据继承暂不支持"); } ;
 
 enum_variant_list := enum_variant { $$ = M_List1($1); }
                    | enum_variant_list COMMA enum_variant
@@ -279,6 +300,34 @@ enum_variant_list := enum_variant { $$ = M_List1($1); }
 
 enum_variant := name_token { $$ = M_EnumVariant($1, -1); }
               | name_token LPAREN param_list RPAREN { $$ = M_EnumVariant($1, $3); } ;
+
+/* ---- impl 块：为具名类型附加方法（实例方法 / 静态方法 / 构造函数 / 关联类型）----
+ * `impl Type { ... }` 的方法沿用后置 fn 声明；与目标类型同名且无返回类型的 `fn Type(...)`
+ * 是构造函数。方法体与字段分离，字段仍留在 struct 声明里。 */
+impl_name := module_name { $$ = $1; }
+           | qualified_ref { $$ = M_QualifiedRefName($1); } ;
+impl_decl := IMPL impl_name LBRACE impl_member_list RBRACE
+    { $$ = M_Impl($2, $4); }
+  | IMPL impl_name FOR impl_name LBRACE impl_member_list RBRACE
+    { $$ = M_ImplFor($2, $4, $6, 0); }
+  | IMPL NOT impl_name FOR impl_name LBRACE impl_member_list RBRACE
+    { $$ = M_ImplFor($3, $5, $7, 1); } ;
+impl_member_list := %empty { $$ = M_List(); }
+    | impl_member_list impl_member { M_ListAdd($1, $2); $$ = $1; }
+    | impl_member_list macro_call SEMI { M_ListAdd($1, $2); $$ = $1; }
+    | impl_member_list member_macro_if { M_ListAdd($1, $2); $$ = $1; } ;
+impl_member := annotation_list impl_member_decl { $$ = M_Annotated($1, $2); }
+    | impl_member_decl { $$ = $1; } ;
+impl_member_decl := FN VARIABLE LPAREN param_list RPAREN fn_result block
+    { $$ = M_Method($6, $2, -1, $4, $7); }
+  | FN DROP LPAREN param_list RPAREN fn_result block
+    { $$ = M_Method($6, M_KeywordName(1), -1, $4, $7); }
+  | FN COPY LPAREN param_list RPAREN fn_result block
+    { $$ = M_Method($6, M_KeywordName(3), -1, $4, $7); }
+  | STATIC FN VARIABLE LPAREN param_list RPAREN fn_result block
+    { $$ = M_StaticMethod($7, $3, $5, $8); }
+  | TYPE_KW name_token ASSIGN element_type SEMI
+    { $$ = M_AssociatedDef($2, $4); } ;
 
 member_list := %empty { $$ = M_List(); }
              | member_list member { M_ListAdd($1, $2); $$ = $1; }
@@ -295,22 +344,6 @@ member_decl := LET name_token ASSIGN expr SEMI { $$ = M_ClosureField($2, $4); }
         | ptr_type name_token SEMI        { $$ = M_Field($1, $2); }   /* `Cell mut& next;` */
         | STATIC type name_token SEMI     { $$ = M_StaticField($2, $3); }
         | STATIC ptr_type name_token SEMI { $$ = M_StaticField($2, $3); }
-        | type name_token LPAREN param_list RPAREN block
-            { $$ = M_Method($1, $2, -1, $4, $6); }
-        | ptr_type name_token LPAREN param_list RPAREN block
-            { $$ = M_Method($1, $2, -1, $4, $6); }
-        | array_type name_token LPAREN param_list RPAREN block
-            { $$ = M_Method($1, $2, -1, $4, $6); }
-        | type DROP LPAREN param_list RPAREN block
-            { $$ = M_Method($1, M_KeywordName(1), -1, $4, $6); }
-        | STATIC type name_token LPAREN param_list RPAREN block
-            { $$ = M_StaticMethod($2, $3, $5, $7); }
-        | STATIC ptr_type name_token LPAREN param_list RPAREN block
-            { $$ = M_StaticMethod($2, $3, $5, $7); }
-        | STATIC array_type name_token LPAREN param_list RPAREN block
-            { $$ = M_StaticMethod($2, $3, $5, $7); }
-        | name_token LPAREN param_list RPAREN block
-            { $$ = M_Constructor($1, $3, $5); }
         | macro_call SEMI { $$ = $1; } ;
 
 /* 重载声明里的运算符名 */
@@ -328,25 +361,8 @@ operator_def := type name_token OPNAME LPAREN param COMMA param RPAREN block
     { $$ = M_OperatorDef($1, $2, $3, M_List2($5, $7), $9); } ;
 
 /* ---- 函数 ---- */
-func_def := type name_token LPAREN named_param_list RPAREN block
-    { $$ = M_Func($1, $2, $4, $6); }
-    /* 返回引用的函数：`Cell mut& push_front(Cell mut& head, int64 value)` */
-  | ptr_type name_token LPAREN named_param_list RPAREN block
-    { $$ = M_Func($1, $2, $4, $6); }
-  | array_type name_token LPAREN named_param_list RPAREN block
-    { $$ = M_Func($1, $2, $4, $6); }
-  | LET name_token LPAREN named_param_list RPAREN block
-    { $$ = M_Func(-1, $2, $4, $6); }
-    /* fn 前缀：返回类型后置，省略 -> 时为 void；与局部具名闭包共用同一条产生式 */
-  | fn_named { $$ = $1; } ;
-
-named_param_list := %empty { $$ = M_List(); }
-  | named_param_items { $$ = $1; } ;
-named_param_items := named_param { $$ = M_List1($1); }
-  | named_param_items COMMA named_param { M_ListAdd($1, $3); $$ = $1; } ;
-named_param := param { $$ = $1; }
-  | CT_MOVE_ONLY type name_token { $$ = M_ParameterPassing(M_Param($2, $3), 1); }
-  | CT_COPY_ONLY type name_token { $$ = M_ParameterPassing(M_Param($2, $3), 0); } ;
+/* 函数声明只保留后置返回类型写法：`fn 名(形参) -> 返回类型 { … }`；省略 `->` 时为 void。 */
+func_def := fn_named { $$ = $1; } ;
 
 /* ---- C++ 胶水声明 ---- */
 host_type_decl := TYPE_KW name_token ASSIGN type SEMI
@@ -354,29 +370,24 @@ host_type_decl := TYPE_KW name_token ASSIGN type SEMI
   | TYPE_KW name_token ASSIGN ptr_type SEMI
     { $$ = M_HostType($2, $4); } ;
 
-host_func_decl := type name_token LPAREN named_param_list RPAREN SEMI
-    { $$ = M_ExternFunc($1, $2, $4); }
-  | ptr_type name_token LPAREN named_param_list RPAREN SEMI
-    { $$ = M_ExternFunc($1, $2, $4); }
-  | type YIELD LPAREN param_list RPAREN SEMI
-    { $$ = M_ExternFunc($1, M_YieldName(), $4); }
-  | ptr_type YIELD LPAREN param_list RPAREN SEMI
-    { $$ = M_ExternFunc($1, M_YieldName(), $4); } ;
+host_func_decl := FN VARIABLE LPAREN param_list RPAREN fn_result SEMI
+    { $$ = M_ExternFunc($6, $2, $4); }
+  | FN YIELD LPAREN param_list RPAREN fn_result SEMI
+    { $$ = M_ExternFunc($6, M_YieldName(), $4); } ;
 
 /* 单个 @Native 声明的签名；库路径、调用约定与符号名来自编译期注解。 */
 abi_func := UNSAFE abi_func { $$ = M_Unsafe($2); }
-  | type name_token LPAREN param_list RPAREN SEMI
-    { $$ = M_AbiFunc($1, $2, $4, -1); }
-  | ptr_type name_token LPAREN param_list RPAREN SEMI
-    { $$ = M_AbiFunc($1, $2, $4, -1); }
-  | type name_token LPAREN param_list RPAREN LBRACKET STRING RBRACKET SEMI
-    { $$ = M_AbiOwned(M_AbiFunc($1, $2, $4, -1), $7); }
-  | ptr_type name_token LPAREN param_list RPAREN LBRACKET STRING RBRACKET SEMI
-    { $$ = M_AbiOwned(M_AbiFunc($1, $2, $4, -1), $7); }
-  | array_type name_token LPAREN param_list RPAREN LBRACKET name_token RBRACKET SEMI
-    { $$ = M_AbiBufferFunc($1, $2, $4, -1, $7); }
-  | array_type name_token LPAREN param_list RPAREN LBRACKET name_token COMMA STRING RBRACKET SEMI
-    { $$ = M_AbiOwned(M_AbiBufferFunc($1, $2, $4, -1, $7), $9); } ;
+  | FN VARIABLE LPAREN param_list RPAREN abi_result_spec abi_brackets SEMI
+    { $$ = M_AbiBuild($6, $2, $4, $7); } ;
+abi_result_spec := %empty { $$ = M_AbiSpec(M_TypeVoid()); }
+  | ARROW type %prec LBRACKET { $$ = M_AbiSpec($2); }
+  | ARROW ptr_type { $$ = M_AbiSpec($2); }
+  | ARROW function_type { $$ = M_AbiSpec($2); } ;
+abi_brackets := %empty { $$ = M_List(); }
+  | abi_brackets LBRACKET RBRACKET { $$ = M_AbiBracket($1, 0, -1, -1); }
+  | abi_brackets LBRACKET STRING RBRACKET { $$ = M_AbiBracket($1, 1, $3, -1); }
+  | abi_brackets LBRACKET name_token RBRACKET { $$ = M_AbiBracket($1, 2, $3, -1); }
+  | abi_brackets LBRACKET name_token COMMA STRING RBRACKET { $$ = M_AbiBracket($1, 3, $3, $5); } ;
 
 /* 宿主类型实现一个单方法接口。泛型接口在进入文法前已单态化成普通标识符。 */
 host_impl_decl := IMPL type COLON name_token ASSIGN name_token SEMI
@@ -406,7 +417,9 @@ fn_result_type := type %prec FN { $$ = $1; }
 /* fn 前缀具名函数的返回类型：省略 `->` 时取 void。
  * 不带箭头的 `fn(形参) { 体 }` 仍是推导返回类型的 lambda，不走这里。 */
 fn_result := %empty { $$ = M_TypeVoid(); }
-           | ARROW fn_result_type { $$ = $2; } ;
+           | ARROW fn_result_type { $$ = $2; }
+           /* `-> _`：返回类型由函数体推导（编译器生成代码与显式推导声明使用）。 */
+           | ARROW WILDCARD { $$ = -1; } ;
 /* 具名函数就是一个具名闭包（JS 式统一）：名字 + 参数 + 返回类型 + 函数体。
  * 顶层把它提升为全局函数，语句位置落成局部闭包绑定，两处共用这一条。
  * 名字只用标识符：`fn` 后面紧跟的关键字一律当闭包的捕获方式。 */
@@ -441,19 +454,39 @@ param := type name_token ASSIGN expr { $$ = M_DefaultParam(M_Param($1, $2), $4);
        | ptr_type name_token           { $$ = M_Param($1, $2); }
        | ptr_type ELLIPSIS name_token  { $$ = M_VariadicParam($1, $3); }
        | array_type name_token         { $$ = M_Param($1, $2); }
-       | type name_token LBRACKET RBRACKET { $$ = M_Param(M_TypeRuntimeArray($1), $2); } ;
+       | type name_token LBRACKET RBRACKET { $$ = M_Param(M_TypeRuntimeArray($1), $2); }
+       | CT_MOVE_ONLY type name_token { $$ = M_ParameterPassing(M_Param($2, $3), 1); }
+       | CT_COPY_ONLY type name_token { $$ = M_ParameterPassing(M_Param($2, $3), 0); } ;
 
 /* ---- 变量声明（可带初值，逗号多声明）---- */
 global_decl := type declarator_list SEMI
-                 { M_SetDeclType($2, $1, 0); $$ = M_GlobalDecl($1, $2, 0); }
+                 { M_SetDeclType($2, $1, 2); $$ = M_GlobalDecl($1, $2, 2); }
              | ptr_type declarator_list SEMI
-                 { M_SetDeclType($2, $1, 0); $$ = M_GlobalDecl($1, $2, 0); }
+                 { M_SetDeclType($2, $1, 2); $$ = M_GlobalDecl($1, $2, 2); }
              | CONST type declarator_list SEMI
                  { M_SetDeclType($3, $2, 1); $$ = M_GlobalDecl($2, $3, 1); }
              | CONST ptr_type declarator_list SEMI
                  { M_SetDeclType($3, $2, 1); $$ = M_GlobalDecl($2, $3, 1); }
+             /* `let` 默认 const(1)；`let mut`(0) 可变；`let cell`(2) 共享可变。 */
              | LET declarator_list SEMI
-                 { M_SetDeclType($2, -1, 0); $$ = M_GlobalDecl(-1, $2, 0); } ;
+                 { M_SetDeclType($2, -1, 1); $$ = M_GlobalDecl(-1, $2, 1); }
+             | LET MUT declarator_list SEMI
+                 { M_SetDeclType($3, -1, 0); $$ = M_GlobalDecl(-1, $3, 0); }
+             | LET CELL declarator_list SEMI
+                 { M_SetDeclType($3, -1, 2); $$ = M_GlobalDecl(-1, $3, 2); }
+             /* 后置类型声明：`let name : T = init;` 与 `T name = init;` 等价。 */
+             | LET name_token COLON element_type ASSIGN expr SEMI
+                 { $$ = M_GlobalDeclTyped($2, $4, $6, 1); }
+             | LET name_token COLON element_type SEMI
+                 { $$ = M_GlobalDeclTyped($2, $4, -1, 1); }
+             | LET MUT name_token COLON element_type ASSIGN expr SEMI
+                 { $$ = M_GlobalDeclTyped($3, $5, $7, 0); }
+             | LET MUT name_token COLON element_type SEMI
+                 { $$ = M_GlobalDeclTyped($3, $5, -1, 0); }
+             | LET CELL name_token COLON element_type ASSIGN expr SEMI
+                 { $$ = M_GlobalDeclTyped($3, $5, $7, 2); }
+             | LET CELL name_token COLON element_type SEMI
+                 { $$ = M_GlobalDeclTyped($3, $5, -1, 2); } ;
 
 declarator_list := declarator                          { $$ = M_List1($1); }
                  | declarator_list COMMA declarator { M_ListAdd($1, $3); $$ = $1; } ;
@@ -541,43 +574,41 @@ match_pattern := bxor_expr { $$ = $1; }
 /* 局部变量 */
 decl_stmt := LET LPAREN destructure_items RPAREN ASSIGN expr SEMI
                { $$ = M_Destructure($3, $6); }
-           /* 具名闭包只属于声明语句；返回类型是参数和函数体的类型锚点。 */
-           | type name_token LPAREN param_list RPAREN block
-               { $$ = M_NamedFunction($1, $2, $4, $6, 0); }
-           | type name_token LPAREN param_list RPAREN MUT block
-               { $$ = M_NamedFunction($1, $2, $4, $7, 1); }
-           | type name_token LPAREN param_list RPAREN COPY block
-               { $$ = M_NamedFunction($1, $2, $4, $7, 2); }
-           | type name_token LPAREN param_list RPAREN MOVE block
-               { $$ = M_NamedFunction($1, $2, $4, $7, 3); }
-           | type name_token LPAREN param_list RPAREN SEMI
-               { $$ = M_NamedFunction($1, $2, $4, -1, 0); }
-           | ptr_type name_token LPAREN param_list RPAREN block
-               { $$ = M_NamedFunction($1, $2, $4, $6, 0); }
-           | ptr_type name_token LPAREN param_list RPAREN SEMI
-               { $$ = M_NamedFunction($1, $2, $4, -1, 0); }
-           /* fn 前缀：具名函数在语句位置直接落成具名闭包，与顶层共用同一条产生式 */
+           /* 具名闭包只属于声明语句；返回类型后置，是参数和函数体的类型锚点。 */
            | fn_named { $$ = M_NamedFunctionOf($1); }
+           /* 捕获方式写在形参表后、返回类型箭头前：`fn name(形参) mut -> T { … }`。 */
+           | FN VARIABLE LPAREN param_list RPAREN MUT fn_result block
+               { $$ = M_NamedFunction($7, $2, $4, $8, 1); }
+           | FN VARIABLE LPAREN param_list RPAREN COPY fn_result block
+               { $$ = M_NamedFunction($7, $2, $4, $8, 2); }
+           | FN VARIABLE LPAREN param_list RPAREN MOVE fn_result block
+               { $$ = M_NamedFunction($7, $2, $4, $8, 3); }
+           /* 局部前向声明：`fn name(形参) -> T;` */
+           | FN VARIABLE LPAREN param_list RPAREN fn_result SEMI
+               { $$ = M_NamedFunction($6, $2, $4, -1, 0); }
            /* 与位与表达式共享前缀，见到初始化的 = 后才确定具名引用声明。 */
            | band_expr AMP name_token ASSIGN expr SEMI
                { $$ = M_ReadOnlyReferenceDecl($1, $3, $5); }
            | band_expr AMP name_token ASSIGN expr COMMA declarator_list SEMI
                { $$ = M_ReadOnlyReferenceDecl($1, $3, $5, $7); }
            | type declarator_list SEMI
-               { M_SetDeclType($2, $1, 0); $$ = M_LocalDecl($1, $2, 0); }
+               { M_SetDeclType($2, $1, 2); $$ = M_LocalDecl($1, $2, 2); }
            | array_type declarator_list SEMI
-               { M_SetDeclType($2, $1, 0); $$ = M_LocalDecl($1, $2, 0); }
+               { M_SetDeclType($2, $1, 2); $$ = M_LocalDecl($1, $2, 2); }
            /* 具名数组与下标共享前缀，只在局部声明中将空 [] 解释为类型。 */
            | postfix LBRACKET RBRACKET declarator_list SEMI
                { $$ = M_RuntimeArrayDecl($1, $4, 0); }
            | postfix LBRACKET RBRACKET AMP declarator_list SEMI
                { $$ = M_RuntimeArrayDecl($1, $5, 1); }
-           | postfix LBRACKET RBRACKET CONST AMP declarator_list SEMI
+           /* 后置修饰符：T[] &const / T[] &mut。 */
+           | postfix LBRACKET RBRACKET REF_CONST declarator_list SEMI
                { $$ = M_RuntimeArrayDecl($1, $6, 1); }
-           | postfix LBRACKET RBRACKET MUT AMP declarator_list SEMI
+           | postfix LBRACKET RBRACKET REF_MUT declarator_list SEMI
+               { $$ = M_RuntimeArrayDecl($1, $6, 2); }
+           | postfix LBRACKET RBRACKET REF_CELL declarator_list SEMI
                { $$ = M_RuntimeArrayDecl($1, $6, 2); }
            | ptr_type declarator_list SEMI
-               { M_SetDeclType($2, $1, 0); $$ = M_LocalDecl($1, $2, 0); }
+               { M_SetDeclType($2, $1, 2); $$ = M_LocalDecl($1, $2, 2); }
            | CONST type declarator_list SEMI
                { M_SetDeclType($3, $2, 1); $$ = M_LocalDecl($2, $3, 1); }
            | CONST array_type declarator_list SEMI
@@ -585,7 +616,24 @@ decl_stmt := LET LPAREN destructure_items RPAREN ASSIGN expr SEMI
            | CONST ptr_type declarator_list SEMI
                { M_SetDeclType($3, $2, 1); $$ = M_LocalDecl($2, $3, 1); }
            | LET declarator_list SEMI
-               { M_SetDeclType($2, -1, 0); $$ = M_LocalDecl(-1, $2, 0); } ;
+               { M_SetDeclType($2, -1, 1); $$ = M_LocalDecl(-1, $2, 1); }
+           | LET MUT declarator_list SEMI
+               { M_SetDeclType($3, -1, 0); $$ = M_LocalDecl(-1, $3, 0); }
+           | LET CELL declarator_list SEMI
+               { M_SetDeclType($3, -1, 2); $$ = M_LocalDecl(-1, $3, 2); }
+           /* 后置类型声明：`let name : T = init;` 与 `T name = init;` 等价。 */
+           | LET name_token COLON element_type ASSIGN expr SEMI
+               { $$ = M_LocalDeclTyped($2, $4, $6, 1); }
+           | LET name_token COLON element_type SEMI
+               { $$ = M_LocalDeclTyped($2, $4, -1, 1); }
+           | LET MUT name_token COLON element_type ASSIGN expr SEMI
+               { $$ = M_LocalDeclTyped($3, $5, $7, 0); }
+           | LET MUT name_token COLON element_type SEMI
+               { $$ = M_LocalDeclTyped($3, $5, -1, 0); }
+           | LET CELL name_token COLON element_type ASSIGN expr SEMI
+               { $$ = M_LocalDeclTyped($3, $5, $7, 2); }
+           | LET CELL name_token COLON element_type SEMI
+               { $$ = M_LocalDeclTyped($3, $5, -1, 2); } ;
 
 /* 解构使用现有 let；只声明局部变量，嵌套括号对应嵌套元组。 */
 destructure_items := destructure_binding COMMA destructure_binding { $$ = M_List2($1, $3); }
@@ -631,7 +679,11 @@ for_init := SEMI { $$ = -1; }
     | CONST ptr_type declarator_list SEMI
         { M_SetDeclType($3, $2, 1); $$ = M_LocalDecl($2, $3, 1); }
     | LET declarator_list SEMI
-        { M_SetDeclType($2, -1, 0); $$ = M_LocalDecl(-1, $2, 0); } ;
+        { M_SetDeclType($2, -1, 1); $$ = M_LocalDecl(-1, $2, 1); }
+    | LET MUT declarator_list SEMI
+        { M_SetDeclType($3, -1, 0); $$ = M_LocalDecl(-1, $3, 0); }
+    | LET CELL declarator_list SEMI
+        { M_SetDeclType($3, -1, 2); $$ = M_LocalDecl(-1, $3, 2); } ;
 for_condition := %empty { $$ = -1; }
     | expr { $$ = $1; } ;
 for_update := %empty { $$ = -1; }
@@ -880,31 +932,28 @@ generic_closure_parameters := generic_closure_parameter { $$ = M_List1($1); }
     | generic_closure_parameters COMMA generic_closure_parameter { M_ListAdd($1, $3); $$ = $1; } ;
 generic_closure_head := FN LT generic_closure_parameters GT { $$ = $3; } ;
 
-lambda_expr := fn_signature lambda_body { $$ = M_FnSignatureLambda($1, $2); }
-    | generic_closure_head lambda_capture LPAREN lambda_params RPAREN lambda_body
+lambda_expr := generic_closure_head lambda_capture LPAREN lambda_params RPAREN lambda_body
     { $$ = M_GenericClosureSyntax(-1, $1, $4, $6, -1, $2); }
+    | generic_closure_head lambda_capture ARROW fn_result_type LPAREN lambda_params RPAREN lambda_body
+    { $$ = M_GenericClosureSyntax($4, $1, $6, $8, -1, $2); }
     | generic_closure_head lambda_capture_groups lambda_capture LPAREN lambda_params RPAREN lambda_body
     { $$ = M_GenericClosureSyntax(-1, $1, $5, $7, $2, $3); }
+    | generic_closure_head lambda_capture_groups lambda_capture ARROW fn_result_type LPAREN lambda_params RPAREN lambda_body
+    { $$ = M_GenericClosureSyntax($5, $1, $7, $9, $2, $3); }
     | generic_closure_head lambda_capture_mixed lambda_capture LPAREN lambda_params RPAREN lambda_body
     { $$ = M_GenericClosureSyntax(-1, $1, $5, $7, $2, $3); }
     | lambda_keyword lambda_capture LPAREN lambda_params RPAREN lambda_body
     { $$ = M_Lambda(-1, $4, $6, $2); }
-    | type lambda_keyword lambda_capture LPAREN lambda_params RPAREN lambda_body
-    { $$ = M_Lambda($1, $5, $7, $3); }
-    | ptr_type lambda_keyword lambda_capture LPAREN lambda_params RPAREN lambda_body
-    { $$ = M_Lambda($1, $5, $7, $3); }
+    | lambda_keyword lambda_capture LPAREN lambda_params RPAREN ARROW fn_result_type lambda_body
+    { $$ = M_Lambda($7, $4, $8, $2); }
     | lambda_keyword lambda_capture_groups lambda_capture LPAREN lambda_params RPAREN lambda_body
     { $$ = M_LambdaListed(-1, $5, $7, $2, $3); }
+    | lambda_keyword lambda_capture_groups lambda_capture LPAREN lambda_params RPAREN ARROW fn_result_type lambda_body
+    { $$ = M_LambdaListed($8, $5, $9, $2, $3); }
     | lambda_keyword lambda_capture_mixed lambda_capture LPAREN lambda_params RPAREN lambda_body
     { $$ = M_LambdaListed(-1, $5, $7, $2, $3); }
-    | type lambda_keyword lambda_capture_groups lambda_capture LPAREN lambda_params RPAREN lambda_body
-    { $$ = M_LambdaListed($1, $6, $8, $3, $4); }
-    | type lambda_keyword lambda_capture_mixed lambda_capture LPAREN lambda_params RPAREN lambda_body
-    { $$ = M_LambdaListed($1, $6, $8, $3, $4); }
-    | ptr_type lambda_keyword lambda_capture_groups lambda_capture LPAREN lambda_params RPAREN lambda_body
-    { $$ = M_LambdaListed($1, $6, $8, $3, $4); }
-    | ptr_type lambda_keyword lambda_capture_mixed lambda_capture LPAREN lambda_params RPAREN lambda_body
-    { $$ = M_LambdaListed($1, $6, $8, $3, $4); } ;
+    | lambda_keyword lambda_capture_mixed lambda_capture LPAREN lambda_params RPAREN ARROW fn_result_type lambda_body
+    { $$ = M_LambdaListed($8, $5, $9, $2, $3); } ;
 lambda_capture_mixed := LBRACKET lambda_capture_entries RBRACKET { $$ = $2; } ;
 lambda_capture_entries := lambda_capture_entry { $$ = M_List1($1); }
                         | lambda_capture_entries COMMA lambda_capture_entry { M_ListAdd($1, $3); $$ = $1; } ;
@@ -1003,10 +1052,20 @@ macro_member_list := %empty { $$ = M_List(); }
     | macro_member_list MACRO_IMPLEMENT type SEMI { M_ListAdd($1, M_MacroImplement($3)); $$ = $1; }
     | macro_member_list TYPE_KW name_token SEMI
     { M_ListAdd($1, M_AssociatedDecl($3)); $$ = $1; }
-    | macro_member_list type name_token LPAREN param_list RPAREN SEMI
-    { M_ListAdd($1, M_IfaceMethod($2, $3, $5, -1)); $$ = $1; }
-    | macro_member_list STATIC type name_token LPAREN param_list RPAREN SEMI
-    { M_ListAdd($1, M_StaticIfaceMethod($3, $4, $6)); $$ = $1; }
+    | macro_member_list FN VARIABLE LPAREN param_list RPAREN fn_result block
+    { M_ListAdd($1, M_Method($7, $3, -1, $5, $8)); $$ = $1; }
+    | macro_member_list FN DROP LPAREN param_list RPAREN fn_result block
+    { M_ListAdd($1, M_Method($7, M_KeywordName(1), -1, $5, $8)); $$ = $1; }
+    | macro_member_list FN COPY LPAREN param_list RPAREN fn_result block
+    { M_ListAdd($1, M_Method($7, M_KeywordName(3), -1, $5, $8)); $$ = $1; }
+    | macro_member_list FN COPY LPAREN param_list RPAREN fn_result SEMI
+    { M_ListAdd($1, M_IfaceMethod($7, M_KeywordName(3), $5, -1)); $$ = $1; }
+    | macro_member_list STATIC FN VARIABLE LPAREN param_list RPAREN fn_result block
+    { M_ListAdd($1, M_StaticMethod($8, $4, $6, $9)); $$ = $1; }
+    | macro_member_list FN VARIABLE LPAREN param_list RPAREN fn_result SEMI
+    { M_ListAdd($1, M_IfaceMethod($7, $3, $5, -1)); $$ = $1; }
+    | macro_member_list STATIC FN VARIABLE LPAREN param_list RPAREN fn_result SEMI
+    { M_ListAdd($1, M_StaticIfaceMethod($8, $4, $6)); $$ = $1; }
     | macro_member_list MACRO_IF LPAREN expr RPAREN LBRACE macro_member_template RBRACE macro_member_brace_else
     { M_ListAdd($1, M_MacroCompileIf($4, $7, $9)); $$ = $1; } ;
 top_macro_loop := MACRO_WHILE LPAREN expr RPAREN LBRACE top_list RBRACE
@@ -1031,11 +1090,11 @@ member_macro_brace_else := %empty { $$ = -1; }
     | MACRO_ELSE LBRACE member_list RBRACE { $$ = M_MacroTemplate($3, -1); }
     | macro_elif LPAREN expr RPAREN LBRACE member_list RBRACE member_macro_brace_else
     { $$ = M_MacroTemplate(M_List1(M_MacroCompileIf($3, M_MacroTemplate($6, -1), $8)), -1); } ;
-iface_macro_if := MACRO_IF LPAREN expr RPAREN LBRACE iface_member_list RBRACE iface_macro_brace_else
+trait_macro_if := MACRO_IF LPAREN expr RPAREN LBRACE trait_member_list RBRACE trait_macro_brace_else
     { $$ = M_MacroCompileIf($3, M_MacroTemplate($6, -1), $8); } ;
-iface_macro_brace_else := %empty { $$ = -1; }
-    | MACRO_ELSE LBRACE iface_member_list RBRACE { $$ = M_MacroTemplate($3, -1); }
-    | macro_elif LPAREN expr RPAREN LBRACE iface_member_list RBRACE iface_macro_brace_else
+trait_macro_brace_else := %empty { $$ = -1; }
+    | MACRO_ELSE LBRACE trait_member_list RBRACE { $$ = M_MacroTemplate($3, -1); }
+    | macro_elif LPAREN expr RPAREN LBRACE trait_member_list RBRACE trait_macro_brace_else
     { $$ = M_MacroTemplate(M_List1(M_MacroCompileIf($3, M_MacroTemplate($6, -1), $8)), -1); } ;
 macro_member_template := macro_member_list { $$ = M_MacroTemplate($1, -1); } ;
 macro_member_brace_else := %empty { $$ = -1; }

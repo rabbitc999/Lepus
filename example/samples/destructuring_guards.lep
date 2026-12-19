@@ -1,9 +1,9 @@
 enum Choice { Value(String text), Empty };
 int64 calls = 0;
-(String, (int64, String)) makePair() { calls += 1; return ("hello", (7, "owned")); }
-let inferred() { let (text, (number, _)) = makePair(); return number; }
-String guardText() { return "guard"; }
-int64 classify(Choice value) {
+fn makePair() -> (String, (int64, String)) { calls += 1; return ("hello", (7, "owned")); }
+fn inferred() -> int64 { let (text, (number, _)) = makePair(); return number; }
+fn guardText() -> String { return "guard"; }
+fn classify(Choice value) -> int64 {
     match (value) {
         Choice::Value(text) if len(guardText()) == 0 => { return 0; }
         Choice::Value(text) if text == "good" => { return 1; }
@@ -12,7 +12,7 @@ int64 classify(Choice value) {
     }
     return -1;
 }
-void main() {
+fn main() {
     let (text, (number, _)) = makePair();
     assert(text == "hello" && number == 7 && calls == 1);
     assert(inferred() == 7 && calls == 2);

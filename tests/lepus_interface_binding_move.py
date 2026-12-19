@@ -64,7 +64,7 @@ def main():
     (work / 'results.json').write_text(json.dumps(dict(
         compiler_sha256=hashlib.sha256(compiler.read_bytes()).hexdigest(), results=records),
         ensure_ascii=False, indent=2), encoding='utf-8')
-    print('interface binding move: 4 modes checked/unchecked, fresh returns and independent snapshots OK;', work)
+    print('trait binding move: 4 modes checked/unchecked, fresh returns and independent snapshots OK;', work)
 
 
 if __name__ == '__main__':

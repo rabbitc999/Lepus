@@ -1,4 +1,4 @@
 import syntax_helpers;
 @Borrow(refs, [a])
-void bad(int64 mut& a,int64 mut& b) { List<int64 mut&> refs; append(&refs,b); }
-void main() { int64 a=1;int64 b=2;bad(&a,&b); }
+fn bad(int64 &mut a,int64 &mut b) { let mut refs : List<int64 &mut>; append(&refs,b); }
+fn main() { let mut a : int64=1;let mut b : int64=2;bad(&a,&b); }

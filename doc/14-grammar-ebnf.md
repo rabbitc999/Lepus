@@ -48,15 +48,15 @@ int64 fn(int64) callback = add;
 int64 apply(int64 fn(int64) callback, int64 value) {
     return callback(value);
 }
-int64 const& fn(int64 const&) reader = borrow;
+int64 &const fn(int64 &const) reader = borrow;
 List<int64 fn(int64)> callbacks;
 ```
 
-函数类型可以嵌套，`bool fn(int64 fn(int64))` 表示接收一个函数值并返回 bool。`fn` 前的引用限定符属于返回值：`int64 const& fn()` 返回只读引用。变长参数须放在末尾。`fn` 是关键字。可以用 `type alias Mapper<T> = T fn(T);` 给函数类型命名。
+函数类型可以嵌套，`bool fn(int64 fn(int64))` 表示接收一个函数值并返回 bool。`fn` 前的引用限定符属于返回值：`int64 &const fn()` 返回只读引用。变长参数须放在末尾。`fn` 是关键字。可以用 `type alias Mapper<T> = T fn(T);` 给函数类型命名。
 
-引用函数值本身使用完整类型括号：`(int64 fn(int64)) const& ref = &callback;`。`(int64 fn(int64)) mut&` 可以替换被引用的函数值，替换沿用所有权与 Drop 清理规则；`int64 fn(int64) values[] = new[2];` 表示运行时函数值数组。函数值的引用限定符写在完整括号之后，函数返回值的引用限定符写在 `fn` 之前；函数值可以参与枚举载荷、结构体字段、泛型、数组及容器组合。
+引用函数值本身使用完整类型括号：`(int64 fn(int64)) &const ref = &callback;`。`(int64 fn(int64)) &mut` 可以替换被引用的函数值，替换沿用所有权与 Drop 清理规则；`int64 fn(int64) values[] = new[2];` 表示运行时函数值数组。函数值的引用限定符写在完整括号之后，函数返回值的引用限定符写在 `fn` 之前；函数值可以参与枚举载荷、结构体字段、泛型、数组及容器组合。
 
-数据引用写 `T &` / `T const&` / `T mut&`，前两种等价；引用非空且必须初始化，不能形成引用的引用，也不能把整数转换为引用。运行时数组写 `T[] value` 或声明名后的空方括号；定长数组的长度位于声明名之后。完整类型组合见附录 `type`、`ptr_type`、`array_type`、`element_type` 与 `declarator`。
+数据引用写 `T &` / `T &const` / `T &mut`，前两种等价；引用非空且必须初始化，不能形成引用的引用，也不能把整数转换为引用。运行时数组写 `T[] value` 或声明名后的空方括号；定长数组的长度位于声明名之后。完整类型组合见附录 `type`、`ptr_type`、`array_type`、`element_type` 与 `declarator`。
 
 ## 4 泛型源码入口
 
@@ -67,7 +67,7 @@ generic_parameters = "<", generic_parameter, { ",", generic_parameter }, ">" ;
 generic_parameter = type_parameter | const_parameter ;
 type_parameter = VARIABLE, [ ":", generic_constraint ], [ "=", concrete_type ] ;
 const_parameter = VARIABLE, ":", "int64", [ "=", constant_expression ] ;
-generic_constraint = ? 已声明接口约束，按现有模板约束检查规则解析 ? ;
+generic_constraint = ? 已声明 trait 约束，按现有模板约束检查规则解析 ? ;
 generic_arguments = "<", generic_argument, { ",", generic_argument }, ">" ;
 generic_argument = concrete_type | constant_expression ;
 constant_expression = ? 可在编译期求值的 int64 表达式，不接受运行时变量 ? ;
@@ -76,13 +76,13 @@ generic_function_head = ( type | ptr_type ), VARIABLE, generic_parameters,
                         "(", param_list, ")" ;
 generic_struct_head = "struct", VARIABLE, generic_parameters ;
 generic_enum_head = "enum", VARIABLE, generic_parameters ;
-generic_interface_head = "interface", VARIABLE, generic_parameters ;
+generic_interface_head = "trait", VARIABLE, generic_parameters ;
 generic_host_type_head = "type", VARIABLE, generic_parameters ;
 type_alias_decl = "type", "alias", VARIABLE, [ generic_parameters ], "=",
                   ( type | ptr_type | array_type ), ";" ;
 ```
 
-以上 `*_head` 只描述声明头，后续继承列表、函数体或成员块分别沿用完整文法。实例化支持显式实参和可确定的函数参数推导。类型参数与整数值共同决定实例，整数表达式先求值；`N: int64` 可用于结构体数组字段的尺寸。受接口约束的类型参数可用 `C.Item` 表示关联类型，模板展开时将其绑定到具体实现。完整示例见 [匹配、插值、泛型与作用域清理](28-match-interpolation-scope.md)。未决定的泛型类型不具备运行时反射身份。例如 `MyBox<int64 fn(int64)>` 中只有末尾 `>` 结束 MyBox 的实参。
+以上 `*_head` 只描述声明头，后续继承列表、函数体或成员块分别沿用完整文法。实例化支持显式实参和可确定的函数参数推导。类型参数与整数值共同决定实例，整数表达式先求值；`N: int64` 可用于结构体数组字段的尺寸。受 trait 约束的类型参数可用 `C.Item` 表示关联类型，模板展开时将其绑定到具体实现。完整示例见 [匹配、插值、泛型与作用域清理](28-match-interpolation-scope.md)。未决定的泛型类型不具备运行时类型身份。例如 `MyBox<int64 fn(int64)>` 中只有末尾 `>` 结束 MyBox 的实参。
 
 ```c
 T apply<T>(T fn(T) callback, T value) { return callback(value); }
@@ -94,11 +94,12 @@ MyBox<int64 fn(int64)> box;
 
 附录准确列出解析器的语法接受集合，部分分支为共享类型与表达式前缀，或为报告语义错误而存在；解析成功后还必须通过以下检查：
 
-- 接口只包含方法；文法中能读取的接口字段会被语义层拒绝。接口实现及默认方法分派须满足编译期契约。
+- trait 只包含方法；文法中能读取的 trait 字段会被语义层拒绝。`impl Trait for Type` 的成员必须补齐契约，默认方法可省略，实现块及否定实现须满足编译期契约。
+- `legacy_interface_decl` 及 `struct` / `enum` 声明处带 `: trait` 列表的产生式只用于迁移诊断，不是可书写语法。
 - `static T create(...)` 这类返回所属类型的具名静态方法是拥有值构造入口，提供 self；丢弃构造结果会报错。普通默认声明不强制调用构造函数。
 - `let`、fn 参数、枚举简写与空集合须有足够上下文。元组的共享类型项不能在值上下文冒充普通表达式。
 - `=` 可以形成纯普通赋值链；复合赋值不能组成或混入赋值链。完整表达式按实际目标检查自增减的读写冲突，独立目标可组合；赋值目标只求值一次。
-- 运算符重载通过接口实现。附录保留的 `operator_def` 名称是内部产生式名，其具体分支以 `.gram` 为准；它不代表允许动态声明运算协议。
+- 运算符重载通过 trait 实现。附录保留的 `operator_def` 名称是内部产生式名，其具体分支以 `.gram` 为准；它不代表允许动态声明运算协议。
 - 引用可写性、逃逸、临时值存活、资源复制与 Drop 由类型与生命周期检查控制，不能由 EBNF 单独保证。
 - 注解声明只在顶层；使用附着于允许的声明。参数、常量、顺序和名称冲突另外校验。
 - ABI 可空单对象指针通过 `Option<引用>` 映射；函数值的参数类型、返回类型和调用约定仍须符合宿主胶水支持范围。
@@ -111,7 +112,7 @@ MyBox<int64 fn(int64)> box;
 
 <!-- BEGIN GENERATED LEPUS EBNF -->
 
-以下 194 条产生式由 `source/lepus.gram` 导出，语义动作及解析优先级指令省略。
+以下 199 条产生式由 `source/lepus.gram` 导出，语义动作及解析优先级指令省略。
 
 ### 终结符登记
 
@@ -180,6 +181,11 @@ MyBox<int64 fn(int64)> box;
 | `STATIC` | `static` |
 | `FN` | `fn` |
 | `LET` | `let` |
+| `CELL` | `cell` |
+| `ARC` | `arc` |
+| `WEAK` | `weak` |
+| `ATOM` | `atom` |
+| `RWLOCK` | `rwlock` |
 | `COPY` | `copy` |
 | `MOVE` | `move` |
 | `INLINE` | `inline` |
@@ -210,6 +216,7 @@ MyBox<int64 fn(int64)> box;
 | `DEFER` | `defer` |
 | `SCOPE_EXIT` | `scope` |
 | `WILDCARD` | `_` |
+| `TRAIT` | `trait` |
 | `INTERFACE` | `interface` |
 | `TYPE_TAG` | `__typeTag` |
 | `RAW_SIZE` | `__rawSize` |
@@ -266,6 +273,13 @@ MyBox<int64 fn(int64)> box;
 | `QUESTION` | `?` |
 | `FSTRING` | `__lepus_fstring` |
 | `TYPECHECK` | `__lepus_typecheck` |
+| `REF_MUT` | `&mut` |
+| `REF_CONST` | `&const` |
+| `REF_CELL` | `&cell` |
+| `REF_ARC` | `&arc` |
+| `REF_WEAK` | `&weak` |
+| `REF_ATOM` | `&atom` |
+| `REF_RWLOCK` | `&rwlock` |
 | `CLOSURE_ARGS_BEGIN` | `@!<` |
 | `CLOSURE_ARGS_END` | `@!>` |
 | `RAW_STAR` | 由词法后处理产生 |
@@ -314,11 +328,15 @@ top_decl = struct_decl, type_decl_end
     | macro_call, ";"
     | opcode_decl, type_decl_end
     | "@MoveOnly", opcode_decl, type_decl_end
+    | "@MoveOnly", struct_decl, type_decl_end
+    | "@MoveOnly", enum_decl, type_decl_end
     | switch_directives, struct_decl, type_decl_end
     | "module", module_name, ";"
     | "import", module_name, ";"
     | enum_decl, type_decl_end
-    | interface_decl, type_decl_end
+    | trait_decl, type_decl_end
+    | legacy_interface_decl, type_decl_end
+    | impl_decl, type_decl_end
     | func_def
     | "unsafe", func_def
     | "unsafe", host_func_decl
@@ -402,30 +420,32 @@ annotation_arg = expr
 module_name = name_token
     | module_name, "::", name_token ;
 
-interface_decl = "interface", name_token, "{", iface_member_list, "}"
-    | "interface", name_token, ":", iface_list, "{", iface_member_list, "}" ;
+legacy_interface_decl = "interface", name_token, "{", trait_member_list, "}"
+    | "interface", name_token, ":", trait_list, "{", trait_member_list, "}" ;
 
-iface_member_list = ""
-    | iface_member_list, iface_member
-    | iface_member_list, iface_macro_if ;
+trait_decl = "trait", name_token, "{", trait_member_list, "}"
+    | "trait", name_token, ":", trait_list, "{", trait_member_list, "}" ;
 
-iface_member = annotation_list, iface_member_decl
-    | iface_member_decl ;
+trait_member_list = ""
+    | trait_member_list, trait_member
+    | trait_member_list, trait_macro_if ;
 
-iface_member_decl = "static", type, name_token, "(", param_list, ")", ";"
+trait_member = annotation_list, trait_member_decl
+    | trait_member_decl ;
+
+trait_member_decl = "static", "fn", VARIABLE, "(", param_list, ")", fn_result, ";"
     | "type", name_token, ";"
-    | type, name_token, "(", param_list, ")", ";"
-    | type, name_token, "(", param_list, ")", block
-    | type, "drop", "(", param_list, ")", ";"
-    | type, "drop", "(", param_list, ")", block
-    | ptr_type, name_token, "(", param_list, ")", ";"
-    | ptr_type, name_token, "(", param_list, ")", block
+    | "fn", VARIABLE, "(", param_list, ")", fn_result, ";"
+    | "fn", VARIABLE, "(", param_list, ")", fn_result, block
+    | "fn", "drop", "(", param_list, ")", fn_result, ";"
+    | "fn", "drop", "(", param_list, ")", fn_result, block
+    | "fn", "copy", "(", param_list, ")", fn_result, ";"
+    | "fn", "copy", "(", param_list, ")", fn_result, block
     | type, name_token, ";"
-    | ptr_type, name_token, ";"
     | macro_call, ";" ;
 
-iface_list = name_token
-    | iface_list, ",", name_token ;
+trait_list = name_token
+    | trait_list, ",", name_token ;
 
 type = builtin_type
     | name_token
@@ -433,7 +453,11 @@ type = builtin_type
     | container_type
     | tuple_type
     | type, RAW_STAR
-    | type, "mut", RAW_STAR
+    | type, RAW_STAR, "mut"
+    | type, "&arc"
+    | type, "&weak"
+    | type, "&atom"
+    | type, "&rwlock"
     | function_type
     | "(", function_type, ")" ;
 
@@ -450,9 +474,11 @@ tuple_item = expr
     | ptr_type ;
 
 element_type = type
+    | array_type
     | type, "&"
-    | type, "const", "&"
-    | type, "mut", "&" ;
+    | type, "&const"
+    | type, "&mut"
+    | type, "&cell" ;
 
 container_type = name_token, TYPE_ARGS_BEGIN, closure_type_arguments, TYPE_ARGS_END
     | qualified_ref, TYPE_ARGS_BEGIN, closure_type_arguments, TYPE_ARGS_END ;
@@ -472,28 +498,51 @@ builtin_type = "int8"
     | "void" ;
 
 ptr_type = type, "&"
-    | type, "const", "&"
-    | type, "mut", "&"
     | array_type, "&"
-    | array_type, "const", "&"
-    | array_type, "mut", "&" ;
+    | type, "&const"
+    | type, "&mut"
+    | array_type, "&const"
+    | array_type, "&mut"
+    | type, "&cell"
+    | array_type, "&cell" ;
 
 array_type = type, "[", "]" ;
 
 struct_decl = "struct", name_token, "{", member_list, "}"
-    | "struct", name_token, ":", iface_list, "{", member_list, "}"
+    | "struct", name_token, ":", trait_list, "{", member_list, "}"
     | "struct", name_token, name_token, "{", member_list, "}"
-    | "struct", name_token, name_token, ":", iface_list, "{", member_list, "}" ;
+    | "struct", name_token, name_token, ":", trait_list, "{", member_list, "}" ;
 
 enum_decl = "enum", name_token, "{", enum_variant_list, "}"
     | "enum", name_token, "{", enum_variant_list, ";", member_list, "}"
-    | "enum", name_token, ":", iface_list, "{", enum_variant_list, ";", member_list, "}" ;
+    | "enum", name_token, ":", trait_list, "{", enum_variant_list, ";", member_list, "}" ;
 
 enum_variant_list = enum_variant
     | enum_variant_list, ",", enum_variant ;
 
 enum_variant = name_token
     | name_token, "(", param_list, ")" ;
+
+impl_name = module_name
+    | qualified_ref ;
+
+impl_decl = "impl", impl_name, "{", impl_member_list, "}"
+    | "impl", impl_name, "for", impl_name, "{", impl_member_list, "}"
+    | "impl", "!", impl_name, "for", impl_name, "{", impl_member_list, "}" ;
+
+impl_member_list = ""
+    | impl_member_list, impl_member
+    | impl_member_list, macro_call, ";"
+    | impl_member_list, member_macro_if ;
+
+impl_member = annotation_list, impl_member_decl
+    | impl_member_decl ;
+
+impl_member_decl = "fn", VARIABLE, "(", param_list, ")", fn_result, block
+    | "fn", "drop", "(", param_list, ")", fn_result, block
+    | "fn", "copy", "(", param_list, ")", fn_result, block
+    | "static", "fn", VARIABLE, "(", param_list, ")", fn_result, block
+    | "type", name_token, "=", element_type, ";" ;
 
 member_list = ""
     | member_list, member
@@ -510,14 +559,6 @@ member_decl = "let", name_token, "=", expr, ";"
     | ptr_type, name_token, ";"
     | "static", type, name_token, ";"
     | "static", ptr_type, name_token, ";"
-    | type, name_token, "(", param_list, ")", block
-    | ptr_type, name_token, "(", param_list, ")", block
-    | array_type, name_token, "(", param_list, ")", block
-    | type, "drop", "(", param_list, ")", block
-    | "static", type, name_token, "(", param_list, ")", block
-    | "static", ptr_type, name_token, "(", param_list, ")", block
-    | "static", array_type, name_token, "(", param_list, ")", block
-    | name_token, "(", param_list, ")", block
     | macro_call, ";" ;
 
 OPNAME = "+"
@@ -539,37 +580,27 @@ OPNAME = "+"
 
 operator_def = type, name_token, OPNAME, "(", param, ",", param, ")", block ;
 
-func_def = type, name_token, "(", named_param_list, ")", block
-    | ptr_type, name_token, "(", named_param_list, ")", block
-    | array_type, name_token, "(", named_param_list, ")", block
-    | "let", name_token, "(", named_param_list, ")", block
-    | fn_named ;
-
-named_param_list = ""
-    | named_param_items ;
-
-named_param_items = named_param
-    | named_param_items, ",", named_param ;
-
-named_param = param
-    | "@MoveOnly", type, name_token
-    | "@CopyOnly", type, name_token ;
+func_def = fn_named ;
 
 host_type_decl = "type", name_token, "=", type, ";"
     | "type", name_token, "=", ptr_type, ";" ;
 
-host_func_decl = type, name_token, "(", named_param_list, ")", ";"
-    | ptr_type, name_token, "(", named_param_list, ")", ";"
-    | type, "yield", "(", param_list, ")", ";"
-    | ptr_type, "yield", "(", param_list, ")", ";" ;
+host_func_decl = "fn", VARIABLE, "(", param_list, ")", fn_result, ";"
+    | "fn", "yield", "(", param_list, ")", fn_result, ";" ;
 
 abi_func = "unsafe", abi_func
-    | type, name_token, "(", param_list, ")", ";"
-    | ptr_type, name_token, "(", param_list, ")", ";"
-    | type, name_token, "(", param_list, ")", "[", STRING, "]", ";"
-    | ptr_type, name_token, "(", param_list, ")", "[", STRING, "]", ";"
-    | array_type, name_token, "(", param_list, ")", "[", name_token, "]", ";"
-    | array_type, name_token, "(", param_list, ")", "[", name_token, ",", STRING, "]", ";" ;
+    | "fn", VARIABLE, "(", param_list, ")", abi_result_spec, abi_brackets, ";" ;
+
+abi_result_spec = ""
+    | "->", type
+    | "->", ptr_type
+    | "->", function_type ;
+
+abi_brackets = ""
+    | abi_brackets, "[", "]"
+    | abi_brackets, "[", STRING, "]"
+    | abi_brackets, "[", name_token, "]"
+    | abi_brackets, "[", name_token, ",", STRING, "]" ;
 
 host_impl_decl = "impl", type, ":", name_token, "=", name_token, ";"
     | "impl", ptr_type, ":", name_token, "=", name_token, ";" ;
@@ -589,7 +620,8 @@ fn_result_type = type
     | "(", "fn", "(", function_params, ")", "->", fn_result_type, ")" ;
 
 fn_result = ""
-    | "->", fn_result_type ;
+    | "->", fn_result_type
+    | "->", "_" ;
 
 fn_named = "fn", VARIABLE, "(", param_list, ")", fn_result, block ;
 
@@ -621,13 +653,23 @@ param = type, name_token, "=", expr
     | ptr_type, name_token
     | ptr_type, "...", name_token
     | array_type, name_token
-    | type, name_token, "[", "]" ;
+    | type, name_token, "[", "]"
+    | "@MoveOnly", type, name_token
+    | "@CopyOnly", type, name_token ;
 
 global_decl = type, declarator_list, ";"
     | ptr_type, declarator_list, ";"
     | "const", type, declarator_list, ";"
     | "const", ptr_type, declarator_list, ";"
-    | "let", declarator_list, ";" ;
+    | "let", declarator_list, ";"
+    | "let", "mut", declarator_list, ";"
+    | "let", "cell", declarator_list, ";"
+    | "let", name_token, ":", element_type, "=", expr, ";"
+    | "let", name_token, ":", element_type, ";"
+    | "let", "mut", name_token, ":", element_type, "=", expr, ";"
+    | "let", "mut", name_token, ":", element_type, ";"
+    | "let", "cell", name_token, ":", element_type, "=", expr, ";"
+    | "let", "cell", name_token, ":", element_type, ";" ;
 
 declarator_list = declarator
     | declarator_list, ",", declarator ;
@@ -701,27 +743,33 @@ match_pattern = bxor_expr
     | "_", "(", call_args, ")" ;
 
 decl_stmt = "let", "(", destructure_items, ")", "=", expr, ";"
-    | type, name_token, "(", param_list, ")", block
-    | type, name_token, "(", param_list, ")", "mut", block
-    | type, name_token, "(", param_list, ")", "copy", block
-    | type, name_token, "(", param_list, ")", "move", block
-    | type, name_token, "(", param_list, ")", ";"
-    | ptr_type, name_token, "(", param_list, ")", block
-    | ptr_type, name_token, "(", param_list, ")", ";"
     | fn_named
+    | "fn", VARIABLE, "(", param_list, ")", "mut", fn_result, block
+    | "fn", VARIABLE, "(", param_list, ")", "copy", fn_result, block
+    | "fn", VARIABLE, "(", param_list, ")", "move", fn_result, block
+    | "fn", VARIABLE, "(", param_list, ")", fn_result, ";"
     | band_expr, "&", name_token, "=", expr, ";"
     | band_expr, "&", name_token, "=", expr, ",", declarator_list, ";"
     | type, declarator_list, ";"
     | array_type, declarator_list, ";"
     | postfix, "[", "]", declarator_list, ";"
     | postfix, "[", "]", "&", declarator_list, ";"
-    | postfix, "[", "]", "const", "&", declarator_list, ";"
-    | postfix, "[", "]", "mut", "&", declarator_list, ";"
+    | postfix, "[", "]", "&const", declarator_list, ";"
+    | postfix, "[", "]", "&mut", declarator_list, ";"
+    | postfix, "[", "]", "&cell", declarator_list, ";"
     | ptr_type, declarator_list, ";"
     | "const", type, declarator_list, ";"
     | "const", array_type, declarator_list, ";"
     | "const", ptr_type, declarator_list, ";"
-    | "let", declarator_list, ";" ;
+    | "let", declarator_list, ";"
+    | "let", "mut", declarator_list, ";"
+    | "let", "cell", declarator_list, ";"
+    | "let", name_token, ":", element_type, "=", expr, ";"
+    | "let", name_token, ":", element_type, ";"
+    | "let", "mut", name_token, ":", element_type, "=", expr, ";"
+    | "let", "mut", name_token, ":", element_type, ";"
+    | "let", "cell", name_token, ":", element_type, "=", expr, ";"
+    | "let", "cell", name_token, ":", element_type, ";" ;
 
 destructure_items = destructure_binding, ",", destructure_binding
     | destructure_items, ",", destructure_binding ;
@@ -755,7 +803,9 @@ for_init = ";"
     | array_type, declarator_list, ";"
     | "const", type, declarator_list, ";"
     | "const", ptr_type, declarator_list, ";"
-    | "let", declarator_list, ";" ;
+    | "let", declarator_list, ";"
+    | "let", "mut", declarator_list, ";"
+    | "let", "cell", declarator_list, ";" ;
 
 for_condition = ""
     | expr ;
@@ -974,19 +1024,17 @@ generic_closure_parameters = generic_closure_parameter
 
 generic_closure_head = "fn", "<", generic_closure_parameters, ">" ;
 
-lambda_expr = fn_signature, lambda_body
-    | generic_closure_head, lambda_capture, "(", lambda_params, ")", lambda_body
+lambda_expr = generic_closure_head, lambda_capture, "(", lambda_params, ")", lambda_body
+    | generic_closure_head, lambda_capture, "->", fn_result_type, "(", lambda_params, ")", lambda_body
     | generic_closure_head, lambda_capture_groups, lambda_capture, "(", lambda_params, ")", lambda_body
+    | generic_closure_head, lambda_capture_groups, lambda_capture, "->", fn_result_type, "(", lambda_params, ")", lambda_body
     | generic_closure_head, lambda_capture_mixed, lambda_capture, "(", lambda_params, ")", lambda_body
     | lambda_keyword, lambda_capture, "(", lambda_params, ")", lambda_body
-    | type, lambda_keyword, lambda_capture, "(", lambda_params, ")", lambda_body
-    | ptr_type, lambda_keyword, lambda_capture, "(", lambda_params, ")", lambda_body
+    | lambda_keyword, lambda_capture, "(", lambda_params, ")", "->", fn_result_type, lambda_body
     | lambda_keyword, lambda_capture_groups, lambda_capture, "(", lambda_params, ")", lambda_body
+    | lambda_keyword, lambda_capture_groups, lambda_capture, "(", lambda_params, ")", "->", fn_result_type, lambda_body
     | lambda_keyword, lambda_capture_mixed, lambda_capture, "(", lambda_params, ")", lambda_body
-    | type, lambda_keyword, lambda_capture_groups, lambda_capture, "(", lambda_params, ")", lambda_body
-    | type, lambda_keyword, lambda_capture_mixed, lambda_capture, "(", lambda_params, ")", lambda_body
-    | ptr_type, lambda_keyword, lambda_capture_groups, lambda_capture, "(", lambda_params, ")", lambda_body
-    | ptr_type, lambda_keyword, lambda_capture_mixed, lambda_capture, "(", lambda_params, ")", lambda_body ;
+    | lambda_keyword, lambda_capture_mixed, lambda_capture, "(", lambda_params, ")", "->", fn_result_type, lambda_body ;
 
 lambda_capture_mixed = "[", lambda_capture_entries, "]" ;
 
@@ -1072,8 +1120,13 @@ macro_member_list = ""
     | macro_member_list, member
     | macro_member_list, "$implement", type, ";"
     | macro_member_list, "type", name_token, ";"
-    | macro_member_list, type, name_token, "(", param_list, ")", ";"
-    | macro_member_list, "static", type, name_token, "(", param_list, ")", ";"
+    | macro_member_list, "fn", VARIABLE, "(", param_list, ")", fn_result, block
+    | macro_member_list, "fn", "drop", "(", param_list, ")", fn_result, block
+    | macro_member_list, "fn", "copy", "(", param_list, ")", fn_result, block
+    | macro_member_list, "fn", "copy", "(", param_list, ")", fn_result, ";"
+    | macro_member_list, "static", "fn", VARIABLE, "(", param_list, ")", fn_result, block
+    | macro_member_list, "fn", VARIABLE, "(", param_list, ")", fn_result, ";"
+    | macro_member_list, "static", "fn", VARIABLE, "(", param_list, ")", fn_result, ";"
     | macro_member_list, "$if", "(", expr, ")", "{", macro_member_template, "}", macro_member_brace_else ;
 
 top_macro_loop = "$while", "(", expr, ")", "{", top_list, "}"
@@ -1094,11 +1147,11 @@ member_macro_brace_else = ""
     | "$else", "{", member_list, "}"
     | macro_elif, "(", expr, ")", "{", member_list, "}", member_macro_brace_else ;
 
-iface_macro_if = "$if", "(", expr, ")", "{", iface_member_list, "}", iface_macro_brace_else ;
+trait_macro_if = "$if", "(", expr, ")", "{", trait_member_list, "}", trait_macro_brace_else ;
 
-iface_macro_brace_else = ""
-    | "$else", "{", iface_member_list, "}"
-    | macro_elif, "(", expr, ")", "{", iface_member_list, "}", iface_macro_brace_else ;
+trait_macro_brace_else = ""
+    | "$else", "{", trait_member_list, "}"
+    | macro_elif, "(", expr, ")", "{", trait_member_list, "}", trait_macro_brace_else ;
 
 macro_member_template = macro_member_list ;
 
@@ -1239,4 +1292,4 @@ macro_type_argument = element_type
 
 函数类型组合与非法写法诊断见 `tests/lepus_function_types.py`；lambda、泛型与引用分别见 `tests/lepus_lambdas.py`、`tests/lepus_generic_inference.py`、`tests/lepus_reference_values.py`。正式语言规则还需由 [样例](../example/samples)和[错误样例](../example/samples-error)核对，文档不替代运行验收。
 
-函数类型和匿名函数的返回类型统一前置：`int64 fn(int64, int64) callback`、`int64 fn(int64 x) { x + 1 }`。推导返回类型写 `fn(int64 x) { x + 1 }`，不写箭头。
+函数类型和匿名函数的返回类型统一前置：`int64 fn(int64, int64) callback`、`fn (int64 x) -> int64 { x + 1 }`。推导返回类型写 `fn(int64 x) { x + 1 }`，不写箭头。

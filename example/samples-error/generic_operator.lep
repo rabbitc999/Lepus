@@ -2,13 +2,13 @@ struct Plain {
     int64 value;
 };
 
-T add<T>(T left, T right) {
+fn add<T>(T left, T right) -> T {
     return left + right;
 }
 
-void main() {
-    Plain a;
-    Plain b;
-    Plain c = add<Plain>(a, b);
+fn main() {
+    let mut a : Plain;
+    let mut b : Plain;
+    let mut c : Plain = add<Plain>(a, b);
     let __ignored1 = c.value;
 }

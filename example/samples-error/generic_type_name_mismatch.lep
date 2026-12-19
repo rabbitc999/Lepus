@@ -2,12 +2,12 @@ struct Box {
     int64 v;
 };
 
-Result<Box, Error> make() {
-    Box b;
+fn make() -> Result<Box, Error> {
+    let mut b : Box;
     b.v = 1;
     return Ok(b);
 }
 
-void main() {
-    Result<Box, int64> r = make();
+fn main() {
+    let mut r : Result<Box, int64> = make();
 }

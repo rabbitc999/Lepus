@@ -15,8 +15,7 @@
 参考程序如下。
 
 ```lepus
-void main()
-{
+fn main() {
     println("Hello World");
 }
 ```
@@ -36,7 +35,7 @@ void main()
 | `example/samples/dynamic_array.lep` | 动态数组 | 2,701,312 | 2,690,560 | 2,691,072 |
 | `example/samples/strings.lep` | 字符串 | 2,208,256 | 2,198,016 | 2,198,016 |
 | `example/samples/generic_inference.lep` | 泛型推导 | 2,225,664 | 2,216,448 | 2,216,448 |
-| `example/samples/interface.lep` | 接口 | 2,233,344 | 2,224,128 | 2,224,128 |
+| `example/samples/interface.lep` | trait | 2,233,344 | 2,224,128 | 2,224,128 |
 | `example/samples/drop_destructor.lep` | 析构 | 2,143,232 | 2,134,016 | 2,134,016 |
 | `example/samples/recursion.lep` | 递归 | 2,134,016 | 2,124,800 | 2,124,800 |
 | `example/samples/try_custom.lep` | 自定义错误传播 | 2,229,248 | 2,219,008 | 2,219,008 |
@@ -54,7 +53,7 @@ void main()
 | `dynamic_array` | 动态数组 | 1,509,376 | 1,499,136 | 1,499,648 |
 | `strings` | 字符串 | 1,015,808 | 1,006,080 | 1,006,080 |
 | `generic_inference` | 泛型推导 | 1,033,728 | 1,024,000 | 1,024,000 |
-| `interface` | 接口 | 1,041,408 | 1,032,192 | 1,032,192 |
+| `trait` | trait | 1,041,408 | 1,032,192 | 1,032,192 |
 | `drop_destructor` | 析构 | 951,296 | 942,080 | 942,080 |
 | `recursion` | 递归 | 941,568 | 932,352 | 932,352 |
 | `try_custom` | 错误传播 | 1,036,800 | 1,027,584 | 1,027,584 |

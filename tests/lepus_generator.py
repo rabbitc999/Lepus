@@ -166,18 +166,18 @@ def main():
         assert "aot_sources.txt" in dependency_file.read_text(encoding="utf-8"), "核心清单修改必须触发 CMake 重新配置"
         probe = WORK / "export_probe.lep"
         probe.write_text('import std::toml;\n'
-                         'interface CountFields{int64 countFields();}\n'
-                         '$macro CountFields<T>(method:ident) -> member {\n$implement CountFields;\nint64 method(){int64 result=0;\n'
+                         'trait CountFields{fn countFields() -> int64 ;}\n'
+                         '$macro CountFields<T>(method:ident) -> member {\n$implement CountFields;\nfn method() -> int64 {int64 result=0;\n'
                          '$for (field in $fields<T>()) {\nresult+=1;\n}\nreturn result;}\n}\n'
                          'struct DerivedProbe{int64 number;String text;$CountFields<DerivedProbe>(countFields);}\n'
                          '$macro Example<T:res, U:b>(a,b) -> {\ncast<T>(a)+cast<T>(b)\n}\n'
                          '$macro TwiceValue(x:value) -> {\nx+x\n}\n'
                          '$macro TwiceExpr(x:expr) -> {\nx+x\n}\n'
-                         'interface Source{type Item;Item get();}\n'
-                         'struct Box<T>:Source{type Item=T;T value;T get(){return self.value;}}\n'
+                         'trait Source{type Item;fn get() -> Item ;}\n'
+                         'struct Box<T> {type Item=T;T value;fn get() -> T {return self.value;}} impl Source for Box<T> {}\n'
                          '$macro Escape(body:block) -> stmt {\nloop{body;break;};\n}\n'
-                         'int64 count=0;int64 next(){count+=1;return count;}\n'
-                         'void main()\n{\n'
+                         'int64 count=0;fn next() -> int64 {count+=1;return count;}\n'
+                         'fn main() {\n'
                          '    DerivedProbe derived;CountFields contract=derived;assert(contract.countFields()==2);\n'
                          '    int32 inferred=$Example((int64)3,(int16)4);assert(inferred==7);\n'
                          '    int64 once=$TwiceValue(next());assert(once==2 && count==1);\n'
@@ -194,7 +194,7 @@ def main():
                                 cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=90)
         assert result.returncode == 0 and result.stdout == "exported compiler BUILD/TOML OK\n" and not result.stderr, result
         aot_probe = WORK / "aot_probe.lep"
-        aot_probe.write_text('void main()\n{\n    println("exported BUILD entry OK");\n}\n', encoding="utf-8")
+        aot_probe.write_text('fn main() {\n    println("exported BUILD entry OK");\n}\n', encoding="utf-8")
         aot_prefix = WORK / "aot_probe"
         result = subprocess.run([str(build / exported_compiler), "build", str(aot_probe), "--quiet", "--emit-llvm", "--out", str(aot_prefix)],
                                 cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=90)

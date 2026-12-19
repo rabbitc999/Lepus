@@ -7,19 +7,19 @@
 
 int64 steps = 0;
 
-int64 bump() {
+fn bump() -> int64 {
     println("bump");
     steps = steps + 1;
     return 100;
 }
 
-struct A : Add<int64,int64> {
-    int64 v;
+struct A {
+    int64 v; } impl Add<int64,int64> for A {}; impl A {
 
-    int64 leftAdd(int64 other) { return self.v + other; }
+    fn leftAdd(int64 other) -> int64 { return self.v + other; }
 };
 
-A makeA() {
+fn makeA() -> A {
     println("makeA");
     steps = steps + 1;
     A x;
@@ -27,7 +27,7 @@ A makeA() {
     return x;
 }
 
-void main() {
+fn main() {
     println("bump() + makeA() = {}", bump() + makeA());
     println("steps = {}", steps);
 }

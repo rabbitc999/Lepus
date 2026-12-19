@@ -1,1 +1,1 @@
-struct G<T>{G<List<T>> mut& next;};void main(){G<int64> g;}
+struct G<T>{G<List<T>> &mut next;};fn main() {let mut g : G<int64>;}

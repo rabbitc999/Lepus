@@ -1,39 +1,38 @@
 // 完整表达式结束后立即逆序 drop 中间值，并清空内部槽，避免循环重入重复析构。
 import std::algorithms;
-import std::iter;
 int64 lifeTrace = 0;
 int64 lifeDrops = 0;
-struct LifeValue : Drop, Closeable {
+struct LifeValue {
     int64 id;
-    String text;
-    LifeValue next() {
+    String text; } impl Drop for LifeValue {} impl Closeable for LifeValue {}; impl LifeValue {
+    fn next() -> LifeValue {
         LifeValue result;
         result.id = self.id + 1;
         result.text = self.text + "!";
         return result;
     }
-    int64 read() { return len(self.text); }
-    String const& borrow() { return &self.text; }
-    void close() { self.text = self.text + "#"; }
-    void drop() {
+    fn read() -> int64 { return len(self.text); }
+    fn borrow() -> String &const { return &self.text; }
+    fn close() { self.text = self.text + "#"; }
+    fn drop() {
         assert((self.text[len(self.text) - 1]) == ('#'));
         lifeTrace = lifeTrace * 10 + self.id;
         lifeDrops = lifeDrops + 1;
     }
 };
-LifeValue makeLife() {
+fn makeLife() -> LifeValue {
     LifeValue result;
     result.id = 1;
     result.text = "seed";
     return result;
 }
-int64 returnChain() { return makeLife().next().read(); }
-int64 doubleLifeNumber(int64 value) { return value * 2; }
-List<int64> mappedLife(List<int64> values) {
+fn returnChain() -> int64 { return makeLife().next().read(); }
+fn doubleLifeNumber(int64 value) -> int64 { return value * 2; }
+fn mappedLife(List<int64> values) -> List<int64> {
     return mapValue(values, doubleLifeNumber);
 }
 struct LifeBox { List<int64> values; };
-void main() {
+fn main() {
     for (int64 i = 0; i < 5; i = i + 1) {
 
         lifeTrace = 0;
@@ -76,7 +75,7 @@ void main() {
     assert((lifeTrace) == (21));
     lifeTrace = 0;
     {
-        String const& borrowed = makeLife().borrow();
+        String &const borrowed = makeLife().borrow();
         assert((lifeTrace) == (0));
         assert((borrowed) == ("seed"));
     }

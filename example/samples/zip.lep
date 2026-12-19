@@ -2,7 +2,7 @@ import std::algorithms;
 
 struct Item { int64 value; };
 
-void main() {
+fn main() {
     List<int64> left;
     left.push(2);
     left.push(4);

@@ -59,7 +59,7 @@ def main():
     args=parser.parse_args();compiler=args.lepus.resolve()
     with tempfile.TemporaryDirectory(prefix='library-package-') as folder:
         work=Path(folder);assets=work/'assets = 中文 &';assets.mkdir()
-        interface=assets/'public.lep';interface.write_text('module example::math;\n@Native("C","@link","add") int64 add(int64 a,int64 b);\n',encoding='utf-8')
+        interface=assets/'public.lep';interface.write_text('module example::math;\n@Native("C","@link","add") fn add(int64 a,int64 b) -> int64 ;\n',encoding='utf-8')
         license_file=assets/'LICENSE.txt';license_file.write_text('Example library license\n',encoding='utf-8')
         targets={};archives={}
         for target in ['windows-x64','linux-x64','linux-arm64']:
@@ -153,7 +153,7 @@ def main():
         assert not list(work.glob('*.lepus-*.tmp'))
         # 格式往返后的真实原生负载仍可供独立链接器执行。
         provider=work/'provider.a';provider.write_bytes(next(entry['data'] for entry in entries if entry['kind']==4))
-        source=work/'main.c';source.write_text('/**\n * @brief 验证从库包恢复的原生归档。\n * @param a 左值。\n * @param b 右值。\n * @return 两数之和。\n */\nextern long long add(long long a,long long b);\n/**\n * @brief 运行真实 C ABI 调用。\n * @return 结果正确时为零。\n */\nint main(void){return add(20,22)==42?0:1;}\n',encoding='utf-8')
+        source=work/'main.c';source.write_text('/**\n * @brief 验证从库包恢复的原生归档。\n * @param a 左值。\n * @param b 右值。\n * @return 两数之和。\n */\nextern long fn add(long long a,long long b) -> long ;\n/**\n * @brief 运行真实 C ABI 调用。\n * @return 结果正确时为零。\n */\nfn main(void) -> int {return add(20,22)==42?0:1;}\n',encoding='utf-8')
         obj=work/'main.o';invoke(['gcc','-c',source,'-o',obj],work)
         executable=work/('main.exe' if os.name=='nt' else 'main')
         invoke([compiler,'link',obj,provider,'--out',executable],work);invoke([executable],work)
@@ -163,7 +163,7 @@ def main():
         placed = modules / 'math.lepuslib'
         placed.write_bytes(original)
         consumer = work / 'consumer.lep'
-        consumer.write_text('import example::math; void main(){assert(example::math::add(20,22)==42);}', encoding='utf-8')
+        consumer.write_text('import example::math; fn main() {assert(example::math::add(20,22)==42);}', encoding='utf-8')
         missing = invoke([compiler, 'check', consumer], work, False)
         assert 'example::math' in missing.stderr, missing.stderr
         retired_output = work / 'retired'
@@ -177,7 +177,7 @@ def main():
             rejected = invoke([compiler, *args], work, False)
             assert rejected.returncode == 2 and not list(work.glob('retired*')), rejected
         assert placed.read_bytes() == original
-        (modules / 'math.lep').write_text('module example::math; int64 add(int64 a,int64 b){return a+b;}', encoding='utf-8')
+        (modules / 'math.lep').write_text('module example::math; fn add(int64 a,int64 b) -> int64 {return a+b;}', encoding='utf-8')
         invoke([compiler, 'run', consumer], work)
     print('library container: deterministic wire format, SHA-256, budgets, native targets, optional entries, rejection and transaction checks passed')
 

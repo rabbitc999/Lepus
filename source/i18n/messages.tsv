@@ -281,7 +281,7 @@ lepus: 无法生成标准库二进制预编译资产\n|lepus: cannot generate th
   --quiet                不输出编译完成提示（不隐藏错误或程序输出）\n|  --quiet                Suppress compilation completion notices; keep errors and program output\n
   --out 前缀             生成产物的文件名前缀（缺省与源码同级）\n|  --out PREFIX           Output file prefix (default: beside the source)\n
   --keep-artifacts       保留源码旁隐藏 .lepus 下的中间产物（缺省自动清理）\n|  --keep-artifacts       Retain intermediates in the source-adjacent hidden .lepus workspace\n
-多线程已关闭；run／build 构建时去掉 --no-threads|Multithreading is disabled; remove --no-threads when building with run/build
+多线程已关闭；run／aot 构建时去掉 --no-threads|Multithreading is disabled; remove --no-threads when building with run/aot
   build          发布构建，默认 unchecked（--target、--emit-llvm、--emit-obj、--emit-asm、--shared、--export）\n|  build          Release build, unchecked by default (--target, --emit-llvm, --emit-obj, --emit-asm, --shared, --export)\n
   -B 名称                定义布尔构建标志，可重复；用 $!名称 查询\n|  -B NAME                Define a boolean build flag, queried as $!NAME\n
 lepus: -B 只接受非空布尔标志名称，不支持赋值。\n|lepus: -B requires a nonempty boolean flag name without a value.\n

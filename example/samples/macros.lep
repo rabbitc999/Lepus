@@ -44,9 +44,9 @@ $macro APPLY_JOIN(left, right, value) -> {
 
 /* `$concat` 拼出来的是**普通标识符**：这里拼出一个真实函数名去调用（宏调用必须带 `$`）。
  * 所以函数 `SQUARE` 与宏 `$SQUARE` 可以同名共存，各走各的。 */
-int64 SQUARE(int64 x) { return x * x; }
+fn SQUARE(int64 x) -> int64 { return x * x; }
 
-void main() {
+fn main() {
     int64 n = 4;
     $DECLARE(localCount, 11);
     $PRINT("square={}", $SQUARE(n + 1));

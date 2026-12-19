@@ -18,135 +18,40 @@ import std::algorithms;
 
 ## 参考代码
 
-完整程序：[example/samples/std_algorithms_extra.lep](../../example/samples/std_algorithms_extra.lep)。
-
-```powershell
-lepus run example/samples/std_algorithms_extra.lep
-```
-
-<details>
-<summary>展开完整参考代码</summary>
-
-```lepus
-/* std_algorithms_extra.lep —— `algorithms` 的 map / filter / reduce / sum / count。
- *
- * 这一批和 `fold` / `all` / `any` 是同一套"回调式内建"：源码里写
- * `mapValue(表, 回调)`，元素和回调类型由实参推导，
- * 类型检查与派发由 `LowerAlgorithmCall` 完成，遍历、回调与清理由 Lepus 自举实现。
- *
- * 回调有两种写法，效果相同：
- *   ① 顶层函数名：`mapValue(values, doubled)`，按 `R fn(T)` 的函数值语义传入，
- *      写在 `module X;` 的文件里同样可用；
- *   ② 闭包：`mapValue(values, fn(int64 v) { v * 2 })`，可以捕获外层局部变量，
- *      生命周期与借用按函数值规则检查。
- */
-
-import std::algorithms;
-
-import std::text;
-
-int64 doubled(int64 value) { return value * 2; }
-float64 halved(int64 value) { return (float64)value / 2.0; }
-String stars(int64 value) { return Text::repeat("*", value); }
-int64 lengthOf(String text) { return len(text); }
-bool odd(int64 value) { return value % 2 != 0; }
-int64 addInt(int64 total, int64 value) { return total + value; }
-float64 addReal(float64 total, float64 value) { return total + value; }
-
-void main() {
-    List<int64> values;
-    values.push(3);
-    values.push(1);
-    values.push(4);
-    values.push(1);
-    values.push(5);
-
-    /* map：结果表的元素类型由**回调的返回类型**定，`map<int64>` 只给一个类型实参。 */
-    List<int64> tripled = mapValue(values, doubled);
-    List<float64> halves = mapValue(values, halved);
-    List<String> marks = mapValue(values, stars);
-    List<int64> lengths = mapValue(marks, lengthOf);
-
-    /* filter：留下判定为真的元素，元素类型不变。 */
-    List<int64> odds = filterValue(values, odd);
-
-    println("map    {} {} {}", tripled.len(), tripled[0], tripled[4]);
-    println("map    {} {} {}", halves[0], marks[2], lengths[4]);
-    println("filter {} {} {}", odds.len(), odds[0], odds[3]);
-
-    /* reduce 两种写法：两参拿第一个元素当初值，三参等同 fold。 */
-    println("reduce {} {}", reduceValue(values, addInt),
-    reduceValue(values, 100, addInt));
-    /* sum / count：count 的第二参是回调（函数值）就按判定数，是值就按相等数统计。 */
-    println("sum    {} {}", sumValue(values),
-    sumValue(halves));
-    println("count  {} {}", countValue(values, 1),
-    countValue(values, odd));
-
-    /* 回调也可以是闭包：捕获外层局部变量，借用与生命周期按函数值规则检查。 */
-    int64 offset = 10;
-    List<int64> shifted = mapValue(values, fn(int64 value) { value + offset });
-    println("closure {} {}", shifted[0], shifted[4]);
-
-    List<float64> reals;
-    reals.push(1.5);
-    reals.push(2.25);
-    println("float64    {}", reduceValue(reals, addReal));
-}
-```
-
-</details>
-
-<details>
-<summary>示例输出</summary>
-
-```text
-map    5 6 10
-map    1.50000000 **** 5
-filter 4 3 5
-reduce 14 114
-sum    14 7.00000000
-count  2 4
-closure 13 15
-float64    3.75000000
-```
-
-</details>
-
 聚合入口的具体操作参见对应子模块；本页类型/方法的调用形式列在下方。
 
 ## 函数索引
 
 | 名称 | 声明 |
 | --- | --- |
-| [choiceValue](#api-0) | `T choiceValue<T>(std::core::List<T> items, uint64 seed)` |
-| [shuffleValue](#api-1) | `std::core::List<T> shuffleValue<T>(std::core::List<T> items, uint64 seed)` |
-| [shuffleReference](#api-2) | `void shuffleReference<T>(T mut& data, int64 count, uint64 seed)` |
-| [zipValue](#api-3) | `std::core::List<(T, U)> zipValue<T, U>(std::core::List<T> left, std::core::List<U> right)` |
-| [sortReference](#api-4) | `void sortReference<T>(T mut& data, int64 count)` |
-| [reverseReference](#api-5) | `void reverseReference<T>(T mut& data, int64 count)` |
-| [findReference](#api-6) | `int64 findReference<T>(T const& data, int64 count, T value)` |
-| [binarySearchReference](#api-7) | `int64 binarySearchReference<T>(T const& data, int64 count, T value)` |
-| [minReference](#api-8) | `Option<T mut&> minReference<T>(T mut& data, int64 count)` |
-| [maxReference](#api-9) | `Option<T mut&> maxReference<T>(T mut& data, int64 count)` |
-| [countReference](#api-10) | `int64 countReference<T>(T const& data, int64 count, T value)` |
-| [sumReference](#api-11) | `T sumReference<T>(T mut& data, int64 count)` |
-| [sortValue](#api-12) | `List<T> sortValue<T>(List<T> items)` |
-| [findValue](#api-13) | `int64 findValue<T>(List<T> items,T value)` |
-| [binarySearchValue](#api-14) | `int64 binarySearchValue<T>(List<T> items,T value)` |
-| [minValue](#api-15) | `T minValue<T>(T first,T rest...)` |
-| [maxValue](#api-16) | `T maxValue<T>(T first,T rest...)` |
-| [clampValue](#api-17) | `T clampValue<T>(T value,T low,T high)` |
-| [allValue](#api-18) | `bool allValue<T>(List<T> items,bool fn(T) predicate)` |
-| [anyValue](#api-19) | `bool anyValue<T>(List<T> items,bool fn(T) predicate)` |
-| [foldValue](#api-20) | `T foldValue<T>(List<T> items,T initial,T fn(T,T) folder)` |
-| [mapValue](#api-21) | `List<R> mapValue<T>(List<T> items,R fn(T) mapper)` |
-| [filterValue](#api-22) | `List<T> filterValue<T>(List<T> items,bool fn(T) predicate)` |
-| [reduceValue](#api-23) | `T reduceValue<T>(List<T> items,T fn(T,T) folder)` |
-| [reduceValue](#api-24) | `T reduceValue<T>(List<T> items,T initial,T fn(T,T) folder)` |
-| [sumValue](#api-25) | `T sumValue<T>(List<T> items)` |
-| [countValue](#api-26) | `int64 countValue<T>(List<T> items,T value)` |
-| [countValue](#api-27) | `int64 countValue<T>(List<T> items,bool fn(T) predicate)` |
+| [choiceValue](#api-0) | `fn choiceValue<T>(std::core::List<T> items, uint64 seed) -> T` |
+| [shuffleValue](#api-1) | `fn shuffleValue<T>(std::core::List<T> items, uint64 seed) -> std::core::List<T>` |
+| [shuffleReference](#api-2) | `fn shuffleReference<T>(T &mut data, int64 count, uint64 seed)` |
+| [zipValue](#api-3) | `fn zipValue<T, U>(std::core::List<T> left, std::core::List<U> right) -> std::core::List<(T, U)>` |
+| [sortReference](#api-4) | `fn sortReference<T>(T &mut data, int64 count)` |
+| [reverseReference](#api-5) | `fn reverseReference<T>(T &mut data, int64 count)` |
+| [findReference](#api-6) | `fn findReference<T>(T &const data, int64 count, T value) -> int64` |
+| [binarySearchReference](#api-7) | `fn binarySearchReference<T>(T &const data, int64 count, T value) -> int64` |
+| [minReference](#api-8) | `fn minReference<T>(T &mut data, int64 count) -> Option<T &mut>` |
+| [maxReference](#api-9) | `fn maxReference<T>(T &mut data, int64 count) -> Option<T &mut>` |
+| [countReference](#api-10) | `fn countReference<T>(T &const data, int64 count, T value) -> int64` |
+| [sumReference](#api-11) | `fn sumReference<T>(T &mut data, int64 count) -> T` |
+| [sortValue](#api-12) | `fn sortValue<T>(List<T> items) -> List<T>` |
+| [findValue](#api-13) | `fn findValue<T>(List<T> items,T value) -> int64` |
+| [binarySearchValue](#api-14) | `fn binarySearchValue<T>(List<T> items,T value) -> int64` |
+| [minValue](#api-15) | `fn minValue<T>(T first,T rest...) -> T` |
+| [maxValue](#api-16) | `fn maxValue<T>(T first,T rest...) -> T` |
+| [clampValue](#api-17) | `fn clampValue<T>(T value,T low,T high) -> T` |
+| [allValue](#api-18) | `fn allValue<T>(List<T> items,bool fn(T) predicate) -> bool` |
+| [anyValue](#api-19) | `fn anyValue<T>(List<T> items,bool fn(T) predicate) -> bool` |
+| [foldValue](#api-20) | `fn foldValue<T>(List<T> items,T initial,T fn(T,T) folder) -> T` |
+| [mapValue](#api-21) | `fn mapValue<T>(List<T> items,R fn(T) mapper) -> List<R>` |
+| [filterValue](#api-22) | `fn filterValue<T>(List<T> items,bool fn(T) predicate) -> List<T>` |
+| [reduceValue](#api-23) | `fn reduceValue<T>(List<T> items,T fn(T,T) folder) -> T` |
+| [reduceValue](#api-24) | `fn reduceValue<T>(List<T> items,T initial,T fn(T,T) folder) -> T` |
+| [sumValue](#api-25) | `fn sumValue<T>(List<T> items) -> T` |
+| [countValue](#api-26) | `fn countValue<T>(List<T> items,T value) -> int64` |
+| [countValue](#api-27) | `fn countValue<T>(List<T> items,bool fn(T) predicate) -> int64` |
 
 <a id="api-0"></a>
 
@@ -155,7 +60,7 @@ float64    3.75000000
 **声明**
 
 ```lepus
-T choiceValue<T>(std::core::List<T> items, uint64 seed);
+fn choiceValue<T>(std::core::List<T> items, uint64 seed) -> T;
 ```
 
 **行为**
@@ -184,9 +89,7 @@ T choiceValue<T>(std::core::List<T> items, uint64 seed);
 choiceValue(items, seed);
 ```
 
-**源码**：[source/lepus_generic.cpp:2343](../../source/lepus_generic.cpp#L2343)。
-
-**完整示例**：[example/samples/std_algorithms_extra.lep](../../example/samples/std_algorithms_extra.lep)。
+**源码**：[source/lepus_generic.cpp:2942](../../source/lepus_generic.cpp#L2942)。
 
 <a id="api-1"></a>
 
@@ -195,7 +98,7 @@ choiceValue(items, seed);
 **声明**
 
 ```lepus
-std::core::List<T> shuffleValue<T>(std::core::List<T> items, uint64 seed);
+fn shuffleValue<T>(std::core::List<T> items, uint64 seed) -> std::core::List<T>;
 ```
 
 **行为**
@@ -223,9 +126,7 @@ Fisher-Yates 洗牌，返回**打乱后的副本**（原表不动）。 从后�
 shuffleValue(items, seed);
 ```
 
-**源码**：[source/lepus_generic.cpp:2352](../../source/lepus_generic.cpp#L2352)。
-
-**完整示例**：[example/samples/std_algorithms_extra.lep](../../example/samples/std_algorithms_extra.lep)。
+**源码**：[source/lepus_generic.cpp:2951](../../source/lepus_generic.cpp#L2951)。
 
 <a id="api-2"></a>
 
@@ -234,7 +135,7 @@ shuffleValue(items, seed);
 **声明**
 
 ```lepus
-void shuffleReference<T>(T mut& data, int64 count, uint64 seed);
+fn shuffleReference<T>(T &mut data, int64 count, uint64 seed);
 ```
 
 **行为**
@@ -245,7 +146,7 @@ Fisher-Yates 洗牌的**引用形式**：直接在 `data` 里 `count` 个元素�
 
 | 参数 | 类型／声明 | 含义 | 默认值 |
 | --- | --- | --- | --- |
-| `data` | `T mut& data` | 连续存储的首元素引用，调用者保证范围有效 | 无 |
+| `data` | `T &mut data` | 连续存储的首元素引用，调用者保证范围有效 | 无 |
 | `count` | `int64 count` | 元素或字节数量，具体单位见行为说明 | 无 |
 | `seed` | `uint64 seed` | 随机种子 | 无 |
 
@@ -263,9 +164,7 @@ Fisher-Yates 洗牌的**引用形式**：直接在 `data` 里 `count` 个元素�
 shuffleReference<T>(data, count, seed);
 ```
 
-**源码**：[source/lepus_generic.cpp:2372](../../source/lepus_generic.cpp#L2372)。
-
-**完整示例**：[example/samples/std_algorithms_extra.lep](../../example/samples/std_algorithms_extra.lep)。
+**源码**：[source/lepus_generic.cpp:2971](../../source/lepus_generic.cpp#L2971)。
 
 <a id="api-3"></a>
 
@@ -274,7 +173,7 @@ shuffleReference<T>(data, count, seed);
 **声明**
 
 ```lepus
-std::core::List<(T, U)> zipValue<T, U>(std::core::List<T> left, std::core::List<U> right);
+fn zipValue<T, U>(std::core::List<T> left, std::core::List<U> right) -> std::core::List<(T, U)>;
 ```
 
 **行为**
@@ -304,9 +203,7 @@ Pair corresponding elements; excess elements in the longer list are ignored.
 zipValue(left, right);
 ```
 
-**源码**：[source/lepus_generic.cpp:2386](../../source/lepus_generic.cpp#L2386)。
-
-**完整示例**：[example/samples/std_algorithms_extra.lep](../../example/samples/std_algorithms_extra.lep)。
+**源码**：[source/lepus_generic.cpp:2985](../../source/lepus_generic.cpp#L2985)。
 
 <a id="api-4"></a>
 
@@ -315,7 +212,7 @@ zipValue(left, right);
 **声明**
 
 ```lepus
-void sortReference<T>(T mut& data, int64 count);
+fn sortReference<T>(T &mut data, int64 count);
 ```
 
 **行为**
@@ -326,7 +223,7 @@ void sortReference<T>(T mut& data, int64 count);
 
 | 参数 | 类型／声明 | 含义 | 默认值 |
 | --- | --- | --- | --- |
-| `data` | `T mut& data` | 连续存储的首元素引用，调用者保证范围有效 | 无 |
+| `data` | `T &mut data` | 连续存储的首元素引用，调用者保证范围有效 | 无 |
 | `count` | `int64 count` | 元素或字节数量，具体单位见行为说明 | 无 |
 
 **返回值**
@@ -343,9 +240,7 @@ void sortReference<T>(T mut& data, int64 count);
 sortReference<T>(data, count);
 ```
 
-**源码**：[source/lepus_generic.cpp:2416](../../source/lepus_generic.cpp#L2416)。
-
-**完整示例**：[example/samples/std_algorithms_extra.lep](../../example/samples/std_algorithms_extra.lep)。
+**源码**：[source/lepus_generic.cpp:3015](../../source/lepus_generic.cpp#L3015)。
 
 <a id="api-5"></a>
 
@@ -354,7 +249,7 @@ sortReference<T>(data, count);
 **声明**
 
 ```lepus
-void reverseReference<T>(T mut& data, int64 count);
+fn reverseReference<T>(T &mut data, int64 count);
 ```
 
 **行为**
@@ -365,7 +260,7 @@ void reverseReference<T>(T mut& data, int64 count);
 
 | 参数 | 类型／声明 | 含义 | 默认值 |
 | --- | --- | --- | --- |
-| `data` | `T mut& data` | 连续存储的首元素引用，调用者保证范围有效 | 无 |
+| `data` | `T &mut data` | 连续存储的首元素引用，调用者保证范围有效 | 无 |
 | `count` | `int64 count` | 元素或字节数量，具体单位见行为说明 | 无 |
 
 **返回值**
@@ -382,9 +277,7 @@ void reverseReference<T>(T mut& data, int64 count);
 reverseReference<T>(data, count);
 ```
 
-**源码**：[source/lepus_generic.cpp:2421](../../source/lepus_generic.cpp#L2421)。
-
-**完整示例**：[example/samples/std_algorithms_extra.lep](../../example/samples/std_algorithms_extra.lep)。
+**源码**：[source/lepus_generic.cpp:3020](../../source/lepus_generic.cpp#L3020)。
 
 <a id="api-6"></a>
 
@@ -393,7 +286,7 @@ reverseReference<T>(data, count);
 **声明**
 
 ```lepus
-int64 findReference<T>(T const& data, int64 count, T value);
+fn findReference<T>(T &const data, int64 count, T value) -> int64;
 ```
 
 **行为**
@@ -404,7 +297,7 @@ int64 findReference<T>(T const& data, int64 count, T value);
 
 | 参数 | 类型／声明 | 含义 | 默认值 |
 | --- | --- | --- | --- |
-| `data` | `T const& data` | 连续存储的首元素引用，调用者保证范围有效 | 无 |
+| `data` | `T &const data` | 连续存储的首元素引用，调用者保证范围有效 | 无 |
 | `count` | `int64 count` | 元素或字节数量，具体单位见行为说明 | 无 |
 | `value` | `T value` | 输入值或写入的新值 | 无 |
 
@@ -422,9 +315,7 @@ int64 findReference<T>(T const& data, int64 count, T value);
 findReference<T>(data, count, value);
 ```
 
-**源码**：[source/lepus_generic.cpp:2434](../../source/lepus_generic.cpp#L2434)。
-
-**完整示例**：[example/samples/std_algorithms_extra.lep](../../example/samples/std_algorithms_extra.lep)。
+**源码**：[source/lepus_generic.cpp:3033](../../source/lepus_generic.cpp#L3033)。
 
 <a id="api-7"></a>
 
@@ -433,7 +324,7 @@ findReference<T>(data, count, value);
 **声明**
 
 ```lepus
-int64 binarySearchReference<T>(T const& data, int64 count, T value);
+fn binarySearchReference<T>(T &const data, int64 count, T value) -> int64;
 ```
 
 **行为**
@@ -444,7 +335,7 @@ int64 binarySearchReference<T>(T const& data, int64 count, T value);
 
 | 参数 | 类型／声明 | 含义 | 默认值 |
 | --- | --- | --- | --- |
-| `data` | `T const& data` | 连续存储的首元素引用，调用者保证范围有效 | 无 |
+| `data` | `T &const data` | 连续存储的首元素引用，调用者保证范围有效 | 无 |
 | `count` | `int64 count` | 元素或字节数量，具体单位见行为说明 | 无 |
 | `value` | `T value` | 输入值或写入的新值 | 无 |
 
@@ -462,9 +353,7 @@ int64 binarySearchReference<T>(T const& data, int64 count, T value);
 binarySearchReference<T>(data, count, value);
 ```
 
-**源码**：[source/lepus_generic.cpp:2444](../../source/lepus_generic.cpp#L2444)。
-
-**完整示例**：[example/samples/std_algorithms_extra.lep](../../example/samples/std_algorithms_extra.lep)。
+**源码**：[source/lepus_generic.cpp:3043](../../source/lepus_generic.cpp#L3043)。
 
 <a id="api-8"></a>
 
@@ -473,7 +362,7 @@ binarySearchReference<T>(data, count, value);
 **声明**
 
 ```lepus
-Option<T mut&> minReference<T>(T mut& data, int64 count);
+fn minReference<T>(T &mut data, int64 count) -> Option<T &mut>;
 ```
 
 **行为**
@@ -484,12 +373,12 @@ Option<T mut&> minReference<T>(T mut& data, int64 count);
 
 | 参数 | 类型／声明 | 含义 | 默认值 |
 | --- | --- | --- | --- |
-| `data` | `T mut& data` | 连续存储的首元素引用，调用者保证范围有效 | 无 |
+| `data` | `T &mut data` | 连续存储的首元素引用，调用者保证范围有效 | 无 |
 | `count` | `int64 count` | 元素或字节数量，具体单位见行为说明 | 无 |
 
 **返回值**
 
-`Option<T mut&>`。最小元素的地址；空区间返回 `None`。拿着它可以直接改元素。
+`Option<T &mut>`。最小元素的地址；空区间返回 `None`。拿着它可以直接改元素。
 
 **错误与边界**
 
@@ -501,9 +390,7 @@ Option<T mut&> minReference<T>(T mut& data, int64 count);
 minReference<T>(data, count);
 ```
 
-**源码**：[source/lepus_generic.cpp:2456](../../source/lepus_generic.cpp#L2456)。
-
-**完整示例**：[example/samples/std_algorithms_extra.lep](../../example/samples/std_algorithms_extra.lep)。
+**源码**：[source/lepus_generic.cpp:3055](../../source/lepus_generic.cpp#L3055)。
 
 <a id="api-9"></a>
 
@@ -512,7 +399,7 @@ minReference<T>(data, count);
 **声明**
 
 ```lepus
-Option<T mut&> maxReference<T>(T mut& data, int64 count);
+fn maxReference<T>(T &mut data, int64 count) -> Option<T &mut>;
 ```
 
 **行为**
@@ -523,12 +410,12 @@ Option<T mut&> maxReference<T>(T mut& data, int64 count);
 
 | 参数 | 类型／声明 | 含义 | 默认值 |
 | --- | --- | --- | --- |
-| `data` | `T mut& data` | 连续存储的首元素引用，调用者保证范围有效 | 无 |
+| `data` | `T &mut data` | 连续存储的首元素引用，调用者保证范围有效 | 无 |
 | `count` | `int64 count` | 元素或字节数量，具体单位见行为说明 | 无 |
 
 **返回值**
 
-`Option<T mut&>`。最大元素的地址；空区间返回 `None`。
+`Option<T &mut>`。最大元素的地址；空区间返回 `None`。
 
 **错误与边界**
 
@@ -540,9 +427,7 @@ Option<T mut&> maxReference<T>(T mut& data, int64 count);
 maxReference<T>(data, count);
 ```
 
-**源码**：[source/lepus_generic.cpp:2468](../../source/lepus_generic.cpp#L2468)。
-
-**完整示例**：[example/samples/std_algorithms_extra.lep](../../example/samples/std_algorithms_extra.lep)。
+**源码**：[source/lepus_generic.cpp:3067](../../source/lepus_generic.cpp#L3067)。
 
 <a id="api-10"></a>
 
@@ -551,7 +436,7 @@ maxReference<T>(data, count);
 **声明**
 
 ```lepus
-int64 countReference<T>(T const& data, int64 count, T value);
+fn countReference<T>(T &const data, int64 count, T value) -> int64;
 ```
 
 **行为**
@@ -562,7 +447,7 @@ int64 countReference<T>(T const& data, int64 count, T value);
 
 | 参数 | 类型／声明 | 含义 | 默认值 |
 | --- | --- | --- | --- |
-| `data` | `T const& data` | 连续存储的首元素引用，调用者保证范围有效 | 无 |
+| `data` | `T &const data` | 连续存储的首元素引用，调用者保证范围有效 | 无 |
 | `count` | `int64 count` | 元素或字节数量，具体单位见行为说明 | 无 |
 | `value` | `T value` | 输入值或写入的新值 | 无 |
 
@@ -580,9 +465,7 @@ int64 countReference<T>(T const& data, int64 count, T value);
 countReference<T>(data, count, value);
 ```
 
-**源码**：[source/lepus_generic.cpp:2480](../../source/lepus_generic.cpp#L2480)。
-
-**完整示例**：[example/samples/std_algorithms_extra.lep](../../example/samples/std_algorithms_extra.lep)。
+**源码**：[source/lepus_generic.cpp:3079](../../source/lepus_generic.cpp#L3079)。
 
 <a id="api-11"></a>
 
@@ -591,7 +474,7 @@ countReference<T>(data, count, value);
 **声明**
 
 ```lepus
-T sumReference<T>(T mut& data, int64 count);
+fn sumReference<T>(T &mut data, int64 count) -> T;
 ```
 
 **行为**
@@ -602,7 +485,7 @@ T sumReference<T>(T mut& data, int64 count);
 
 | 参数 | 类型／声明 | 含义 | 默认值 |
 | --- | --- | --- | --- |
-| `data` | `T mut& data` | 连续存储的首元素引用，调用者保证范围有效 | 无 |
+| `data` | `T &mut data` | 连续存储的首元素引用，调用者保证范围有效 | 无 |
 | `count` | `int64 count` | 元素或字节数量，具体单位见行为说明 | 无 |
 
 **返回值**
@@ -620,9 +503,7 @@ T sumReference<T>(T mut& data, int64 count);
 sumReference<T>(data, count);
 ```
 
-**源码**：[source/lepus_generic.cpp:2491](../../source/lepus_generic.cpp#L2491)。
-
-**完整示例**：[example/samples/std_algorithms_extra.lep](../../example/samples/std_algorithms_extra.lep)。
+**源码**：[source/lepus_generic.cpp:3090](../../source/lepus_generic.cpp#L3090)。
 
 <a id="api-12"></a>
 
@@ -631,7 +512,7 @@ sumReference<T>(data, count);
 **声明**
 
 ```lepus
-List<T> sortValue<T>(List<T> items);
+fn sortValue<T>(List<T> items) -> List<T>;
 ```
 
 **行为**
@@ -660,8 +541,6 @@ sortValue(items);
 
 **源码**：[source/semantics/boxing.cpp:447](../../source/semantics/boxing.cpp#L447)（编译器内建，签名为等价调用形式）。
 
-**完整示例**：[example/samples/std_algorithms_extra.lep](../../example/samples/std_algorithms_extra.lep)。
-
 <a id="api-13"></a>
 
 ### findValue（14）
@@ -669,7 +548,7 @@ sortValue(items);
 **声明**
 
 ```lepus
-int64 findValue<T>(List<T> items,T value);
+fn findValue<T>(List<T> items,T value) -> int64;
 ```
 
 **行为**
@@ -699,8 +578,6 @@ findValue(items, value);
 
 **源码**：[source/semantics/boxing.cpp:475](../../source/semantics/boxing.cpp#L475)（编译器内建，签名为等价调用形式）。
 
-**完整示例**：[example/samples/std_algorithms_extra.lep](../../example/samples/std_algorithms_extra.lep)。
-
 <a id="api-14"></a>
 
 ### binarySearchValue（15）
@@ -708,7 +585,7 @@ findValue(items, value);
 **声明**
 
 ```lepus
-int64 binarySearchValue<T>(List<T> items,T value);
+fn binarySearchValue<T>(List<T> items,T value) -> int64;
 ```
 
 **行为**
@@ -738,8 +615,6 @@ binarySearchValue(items, value);
 
 **源码**：[source/semantics/boxing.cpp:475](../../source/semantics/boxing.cpp#L475)（编译器内建，签名为等价调用形式）。
 
-**完整示例**：[example/samples/std_algorithms_extra.lep](../../example/samples/std_algorithms_extra.lep)。
-
 <a id="api-15"></a>
 
 ### minValue（16）
@@ -747,7 +622,7 @@ binarySearchValue(items, value);
 **声明**
 
 ```lepus
-T minValue<T>(T first,T rest...);
+fn minValue<T>(T first,T rest...) -> T;
 ```
 
 **行为**
@@ -777,8 +652,6 @@ minValue(first, rest);
 
 **源码**：[source/semantics/boxing.cpp:339](../../source/semantics/boxing.cpp#L339)（编译器内建，签名为等价调用形式）。
 
-**完整示例**：[example/samples/std_algorithms_extra.lep](../../example/samples/std_algorithms_extra.lep)。
-
 <a id="api-16"></a>
 
 ### maxValue（17）
@@ -786,7 +659,7 @@ minValue(first, rest);
 **声明**
 
 ```lepus
-T maxValue<T>(T first,T rest...);
+fn maxValue<T>(T first,T rest...) -> T;
 ```
 
 **行为**
@@ -816,8 +689,6 @@ maxValue(first, rest);
 
 **源码**：[source/semantics/boxing.cpp:339](../../source/semantics/boxing.cpp#L339)（编译器内建，签名为等价调用形式）。
 
-**完整示例**：[example/samples/std_algorithms_extra.lep](../../example/samples/std_algorithms_extra.lep)。
-
 <a id="api-17"></a>
 
 ### clampValue（18）
@@ -825,7 +696,7 @@ maxValue(first, rest);
 **声明**
 
 ```lepus
-T clampValue<T>(T value,T low,T high);
+fn clampValue<T>(T value,T low,T high) -> T;
 ```
 
 **行为**
@@ -856,8 +727,6 @@ clampValue(value, low, high);
 
 **源码**：[source/semantics/boxing.cpp:447](../../source/semantics/boxing.cpp#L447)（编译器内建，签名为等价调用形式）。
 
-**完整示例**：[example/samples/std_algorithms_extra.lep](../../example/samples/std_algorithms_extra.lep)。
-
 <a id="api-18"></a>
 
 ### allValue（19）
@@ -865,7 +734,7 @@ clampValue(value, low, high);
 **声明**
 
 ```lepus
-bool allValue<T>(List<T> items,bool fn(T) predicate);
+fn allValue<T>(List<T> items,bool fn(T) predicate) -> bool;
 ```
 
 **行为**
@@ -895,8 +764,6 @@ allValue(items, predicate);
 
 **源码**：[source/semantics/boxing.cpp:486](../../source/semantics/boxing.cpp#L486)（编译器内建，签名为等价调用形式）。
 
-**完整示例**：[example/samples/std_algorithms_extra.lep](../../example/samples/std_algorithms_extra.lep)。
-
 <a id="api-19"></a>
 
 ### anyValue（20）
@@ -904,7 +771,7 @@ allValue(items, predicate);
 **声明**
 
 ```lepus
-bool anyValue<T>(List<T> items,bool fn(T) predicate);
+fn anyValue<T>(List<T> items,bool fn(T) predicate) -> bool;
 ```
 
 **行为**
@@ -934,8 +801,6 @@ anyValue(items, predicate);
 
 **源码**：[source/semantics/boxing.cpp:486](../../source/semantics/boxing.cpp#L486)（编译器内建，签名为等价调用形式）。
 
-**完整示例**：[example/samples/std_algorithms_extra.lep](../../example/samples/std_algorithms_extra.lep)。
-
 <a id="api-20"></a>
 
 ### foldValue（21）
@@ -943,7 +808,7 @@ anyValue(items, predicate);
 **声明**
 
 ```lepus
-T foldValue<T>(List<T> items,T initial,T fn(T,T) folder);
+fn foldValue<T>(List<T> items,T initial,T fn(T,T) folder) -> T;
 ```
 
 **行为**
@@ -974,8 +839,6 @@ foldValue(items, initial, folder);
 
 **源码**：[source/semantics/boxing.cpp:447](../../source/semantics/boxing.cpp#L447)（编译器内建，签名为等价调用形式）。
 
-**完整示例**：[example/samples/std_algorithms_extra.lep](../../example/samples/std_algorithms_extra.lep)。
-
 <a id="api-21"></a>
 
 ### mapValue（22）
@@ -983,7 +846,7 @@ foldValue(items, initial, folder);
 **声明**
 
 ```lepus
-List<R> mapValue<T>(List<T> items,R fn(T) mapper);
+fn mapValue<T>(List<T> items,R fn(T) mapper) -> List<R>;
 ```
 
 **行为**
@@ -1013,8 +876,6 @@ mapValue(items, mapper);
 
 **源码**：[source/semantics/boxing.cpp:374](../../source/semantics/boxing.cpp#L374)（编译器内建，签名为等价调用形式）。
 
-**完整示例**：[example/samples/std_algorithms_extra.lep](../../example/samples/std_algorithms_extra.lep)。
-
 <a id="api-22"></a>
 
 ### filterValue（23）
@@ -1022,7 +883,7 @@ mapValue(items, mapper);
 **声明**
 
 ```lepus
-List<T> filterValue<T>(List<T> items,bool fn(T) predicate);
+fn filterValue<T>(List<T> items,bool fn(T) predicate) -> List<T>;
 ```
 
 **行为**
@@ -1052,8 +913,6 @@ filterValue(items, predicate);
 
 **源码**：[source/semantics/boxing.cpp:394](../../source/semantics/boxing.cpp#L394)（编译器内建，签名为等价调用形式）。
 
-**完整示例**：[example/samples/std_algorithms_extra.lep](../../example/samples/std_algorithms_extra.lep)。
-
 <a id="api-23"></a>
 
 ### reduceValue（24）
@@ -1061,7 +920,7 @@ filterValue(items, predicate);
 **声明**
 
 ```lepus
-T reduceValue<T>(List<T> items,T fn(T,T) folder);
+fn reduceValue<T>(List<T> items,T fn(T,T) folder) -> T;
 ```
 
 **行为**
@@ -1091,8 +950,6 @@ reduceValue(items, folder);
 
 **源码**：[source/semantics/boxing.cpp:427](../../source/semantics/boxing.cpp#L427)（编译器内建，签名为等价调用形式）。
 
-**完整示例**：[example/samples/std_algorithms_extra.lep](../../example/samples/std_algorithms_extra.lep)。
-
 <a id="api-24"></a>
 
 ### reduceValue（25）
@@ -1100,7 +957,7 @@ reduceValue(items, folder);
 **声明**
 
 ```lepus
-T reduceValue<T>(List<T> items,T initial,T fn(T,T) folder);
+fn reduceValue<T>(List<T> items,T initial,T fn(T,T) folder) -> T;
 ```
 
 **行为**
@@ -1131,8 +988,6 @@ reduceValue(items, initial, folder);
 
 **源码**：[source/semantics/boxing.cpp:427](../../source/semantics/boxing.cpp#L427)（编译器内建，签名为等价调用形式）。
 
-**完整示例**：[example/samples/std_algorithms_extra.lep](../../example/samples/std_algorithms_extra.lep)。
-
 <a id="api-25"></a>
 
 ### sumValue（26）
@@ -1140,7 +995,7 @@ reduceValue(items, initial, folder);
 **声明**
 
 ```lepus
-T sumValue<T>(List<T> items);
+fn sumValue<T>(List<T> items) -> T;
 ```
 
 **行为**
@@ -1169,8 +1024,6 @@ sumValue(items);
 
 **源码**：[source/semantics/boxing.cpp:361](../../source/semantics/boxing.cpp#L361)（编译器内建，签名为等价调用形式）。
 
-**完整示例**：[example/samples/std_algorithms_extra.lep](../../example/samples/std_algorithms_extra.lep)。
-
 <a id="api-26"></a>
 
 ### countValue（27）
@@ -1178,7 +1031,7 @@ sumValue(items);
 **声明**
 
 ```lepus
-int64 countValue<T>(List<T> items,T value);
+fn countValue<T>(List<T> items,T value) -> int64;
 ```
 
 **行为**
@@ -1208,8 +1061,6 @@ countValue(items, value);
 
 **源码**：[source/semantics/boxing.cpp:405](../../source/semantics/boxing.cpp#L405)（编译器内建，签名为等价调用形式）。
 
-**完整示例**：[example/samples/std_algorithms_extra.lep](../../example/samples/std_algorithms_extra.lep)。
-
 <a id="api-27"></a>
 
 ### countValue（28）
@@ -1217,7 +1068,7 @@ countValue(items, value);
 **声明**
 
 ```lepus
-int64 countValue<T>(List<T> items,bool fn(T) predicate);
+fn countValue<T>(List<T> items,bool fn(T) predicate) -> int64;
 ```
 
 **行为**
@@ -1246,5 +1097,3 @@ countValue(items, predicate);
 ```
 
 **源码**：[source/semantics/boxing.cpp:405](../../source/semantics/boxing.cpp#L405)（编译器内建，签名为等价调用形式）。
-
-**完整示例**：[example/samples/std_algorithms_extra.lep](../../example/samples/std_algorithms_extra.lep)。

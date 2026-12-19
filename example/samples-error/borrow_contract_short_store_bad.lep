@@ -1,2 +1,2 @@
 @Borrow(out,b)
-void f(int64 mut& a,int64 mut& b){int64 mut& out=a;}void main(){}
+fn f(int64 &mut a,int64 &mut b) {let mut out : int64 &mut=a;}fn main() {}

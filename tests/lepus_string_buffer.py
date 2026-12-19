@@ -50,7 +50,7 @@ def main():
         ('integer-limit', 'String value;value.reserve(9223372036854775807);', '容量超出上限'),
     ):
         source = work / (name + '.lep')
-        source.write_text('void main(){' + body + '}\n', encoding='utf-8')
+        source.write_text('fn main() {' + body + '}\n', encoding='utf-8')
         prefix = work / name
         built = execute([compiler, 'build', source, '--out', prefix], name + '-build', environment)
         assert built.returncode == 0, (name, built.stdout, built.stderr, work)
@@ -58,8 +58,8 @@ def main():
         assert ran.returncode != 0 and diagnostic in ran.stdout + ran.stderr, (name, ran, work)
     for allocator in ('malloc', 'pool'):
         source = work / ('stale-' + allocator + '.lep')
-        source.write_text('void main(){String value="abcdefghijklmnopqrstuvwxyz0123456789";unsafe{'
-                          'int64 mut& slot=(int64 mut&)(int64)std::core::address(&value);'
+        source.write_text('fn main() {String value="abcdefghijklmnopqrstuvwxyz0123456789";unsafe{'
+                          'int64 &mut slot=(int64 &mut)(int64)std::core::address(&value);'
                           'int64 old=std::core::__bootStringOwnedData(*slot);value.reserve(100);'
                           'int64 byte=std::core::__bootStringByte(old,0);println("{}",byte);}}\n', encoding='utf-8')
         prefix = work / ('stale-' + allocator)
@@ -68,12 +68,12 @@ def main():
         ran = execute([prefix.with_suffix('.exe' if os.name == 'nt' else '')], allocator + '-stale', environment)
         assert ran.returncode != 0 and any(message in ran.stdout + ran.stderr for message in ('未分配或已释放', 'unallocated memory')), (ran, work)
     for name, source, diagnostic in (
-        ('const', 'void main(){const String value="abc";value.append("!");}', '不可变变量'),
-        ('readonly', 'void bad(String const& value){value.clear();}void main(){String value="abc";bad(&value);}', '只读'),
-        ('literal', 'void main(){"abc".reserve(100);}', '字面量只读'),
-        ('const-owner', 'struct Box{String text;void reset(){self.text.clear();}};void main(){Box original;const Box box=original;box.reset();}', '只读接收者'),
-        ('active-byte', 'void main(){String value="abc";char const& byte=&value[0];value.reserve(100);println("{}",*byte);}', '借用'),
-        ('global-byte', 'String value="abc";char const& byte=&value[0];void main(){value.clear();println("{}",*byte);}', '借用'),
+        ('const', 'fn main() {const String value="abc";value.append("!");}', '不可变变量'),
+        ('readonly', 'fn bad(String &const value) {value.clear();}fn main() {String value="abc";bad(&value);}', '只读'),
+        ('literal', 'fn main() {"abc".reserve(100);}', '字面量只读'),
+        ('const-owner', 'struct Box{String text; }; impl Box {fn reset() {self.text.clear();}};fn main() {Box original;const Box box=original;box.reset();}', '只读接收者'),
+        ('active-byte', 'fn main() {String value="abc";char &const byte=&value[0];value.reserve(100);println("{}",*byte);}', '借用'),
+        ('global-byte', 'String value="abc";char &const byte=&value[0];fn main() {value.clear();println("{}",*byte);}', '借用'),
     ):
         path = work / (name + '.lep')
         path.write_text(source + '\n', encoding='utf-8')

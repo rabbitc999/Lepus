@@ -1,7 +1,7 @@
 
 struct Payload { String text; int64 serial; };
 
-void main() {
+fn main() {
     RawStorage<Payload> slots = RawStorage<Payload>::allocate(4);
     assert(slots.capacity() == 4 && !slots.isInitialized(0));
     Payload source;
@@ -12,7 +12,7 @@ void main() {
     unsafe { copied = readAt<Payload>(slots.pointer(0)); }
     copied.text = "copy";
     unsafe {
-        Payload mut& original = borrowAt<Payload>(slots.pointer(0));
+        Payload &mut original = borrowAt<Payload>(slots.pointer(0));
         assert(original.text == "owned" && original.serial == 42);
         relocateNonOverlapping<Payload>(slots.pointer(2), slots.pointer(0), 1);
     }

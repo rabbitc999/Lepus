@@ -4,7 +4,7 @@ $let text = f"\{{big}\}, {-1}, {false}, {1.23456789}, 100%"
 text
 }
 
-void main() {
+fn main() {
     uint64 big = 18446744073709551615u;
     String runtime = f"\{{big}\}, {-1}, {false}, {1.23456789}, 100%";
     assert($FOLDED_TEXT() == runtime);

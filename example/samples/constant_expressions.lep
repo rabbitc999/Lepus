@@ -1,6 +1,6 @@
 const int64 BASE = 3;
 const int64 WIDTH = BASE * 2 + 1;
-void main() {
+fn main() {
     int64 data[WIDTH]; data[6] = 42;
     const int64 size = BASE + 1;
     { const int64 BASE = 20; int64 local[size]; local[3] = 7; assert(local[3] == 7); }

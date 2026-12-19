@@ -16,20 +16,20 @@ fn identity<T>(T value) -> T {
  * 后置的 `-> fn(T) -> T` 与 `-> (fn(T) -> T)` 只写在返回类型位置；
  * `fn` 后直接跟 `(` 是 lambda 的前缀。后置写法的形参名只作注解，会被擦掉。 */
 fn makeAdder<T>(T base) -> (T fn(T)) {
-    return T fn copy (T value) { return base + value; };
+    return fn copy (T value) -> T { return base + value; };
 }
 
 fn makeAdder2<T>(T base) -> fn(T) -> T {
-    return T fn copy (T value) { return base + value; };
+    return fn copy (T value) -> T { return base + value; };
 }
 
 fn makeAdder3<T>(T base) -> (fn(T v) -> T) {
-    return T fn copy (T value) { return base + value; };
+    return fn copy (T value) -> T { return base + value; };
 }
 
 /* 后置加括号时形参名只作注解（`v` 会被擦掉，不进入类型身份）。 */
-(T fn(T)) makeAdder4<T>(T base) {
-    return T fn copy (T value) { return base + value; };
+fn makeAdder4<T>(T base) -> (T fn(T)) {
+    return fn copy (T value) -> T { return base + value; };
 }
 
 fn main() {

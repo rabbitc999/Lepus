@@ -1,10 +1,10 @@
-struct ReentrantSetKey : Equal<bool, ReentrantSetKey> {
-    int64 value;
-    bool leftEqual(ReentrantSetKey other) { return entries.len() == 0; }
+struct ReentrantSetKey {
+    int64 value; } impl Equal<bool, ReentrantSetKey> for ReentrantSetKey {}; impl ReentrantSetKey {
+    fn leftEqual(ReentrantSetKey other) -> bool { return entries.len() == 0; }
 };
-Set<ReentrantSetKey> entries;
-void main() {
-    ReentrantSetKey first; first.value = 1;
-    ReentrantSetKey second; second.value = 2;
+let mut entries : Set<ReentrantSetKey>;
+fn main() {
+    let mut first : ReentrantSetKey; first.value = 1;
+    let mut second : ReentrantSetKey; second.value = 2;
     entries.add(first); entries.add(second);
 }

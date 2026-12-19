@@ -14,7 +14,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix='lsp-pipeline-') as directory:
         root = Path(directory)
         server = Transport(compiler, root)
-        text = 'void main(){\n' + '\n'.join(f'int64 value{i}={i};' for i in range(3000)) + '\nassert(value2999==2999);}\n'
+        text = 'fn main() {\n' + '\n'.join(f'int64 value{i}={i};' for i in range(3000)) + '\nassert(value2999==2999);}\n'
         paths = [root / f'heavy{i}.lep' for i in range(3)]
         try:
             server.query('initialize', dict(rootUri=root.as_uri()))
@@ -38,7 +38,7 @@ def main():
             server.send(dict(method='textDocument/didChange', params=dict(textDocument=dict(uri=uri, version=2), contentChanges=[dict(text=text+'\n')])) )
             for serial in range(200, 220):
                 server.send(dict(id=serial, method='textDocument/inlayHint', params=dict(textDocument=dict(uri=uri), range=span)))
-            latest = 'void main(){let answer=1;assert(answer==1);}\n'
+            latest = 'fn main() {let answer=1;assert(answer==1);}\n'
             server.send(dict(method='textDocument/didChange', params=dict(textDocument=dict(uri=uri, version=3), contentChanges=[dict(text=latest)])))
             cancelled = 0
             for serial in range(200, 220):
@@ -50,7 +50,7 @@ def main():
             server.query('textDocument/inlayHint', dict(textDocument=dict(uri=uri), range=dict(start=position(latest, 0), end=position(latest, len(latest)))), timeout=90)
             server.diagnostic(uri, 3, lambda values: not values)
             # 超过驻留入口数量后仍能正确分析，且只保留 64 项／32 MiB。
-            small = 'void main(){let answer=1;assert(answer==1);}\n'
+            small = 'fn main() {let answer=1;assert(answer==1);}\n'
             for index in range(66):
                 target = (root / f'quota{index}.lep').as_uri()
                 server.send(dict(method='textDocument/didOpen', params=dict(textDocument=dict(uri=target, text=small, version=1))))

@@ -1,2 +1,2 @@
 @StaticSource(a)
-void f(int64 const& a){}void main(){let callback=f;int64 local=1;callback(&local);}
+fn f(int64 &const a) {}fn main() {let callback=f;let mut local : int64=1;callback(&local);}

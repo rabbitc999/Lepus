@@ -6,22 +6,22 @@
  *   * 按值传参同样要求显式 `move`，或把形参写成引用；
  *   * 返回值返回局部拥有值时不需要额外写 `move`。
  */
-struct Handle : Closeable {
-    int64 id;
-    void close() { println("close {}", self.id); }
+struct Handle {
+    int64 id; } impl Closeable for Handle {}; impl Handle {
+    fn close() { println("close {}", self.id); }
 };
 
-void consume(Handle h) {
+fn consume(Handle h) {
     println("consume {}", h.id);
 }
 
-Handle makeHandle(int64 id) {
+fn makeHandle(int64 id) -> Handle {
     Handle h;
     h.id = id;
     return h;
 }
 
-void main() {
+fn main() {
     Handle first;
     first.id = 1;
     consume(move first);

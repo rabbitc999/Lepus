@@ -10,7 +10,7 @@ std::core::println("{}", item);
 }
 }
 
-void main() {
-    int64 total = $ADD(1, 2);
+fn main() {
+    let mut total : int64 = $ADD(1, 2);
     $DESCRIBE(total);
 }

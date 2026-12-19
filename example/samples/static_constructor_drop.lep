@@ -1,23 +1,23 @@
-struct Resource : Drop {
+struct Resource {
     static int64 alive;
-    int64 value;
+    int64 value; } impl Drop for Resource {}; impl Resource {
 
-    Resource(int64 value) {
+    fn Resource(int64 value) {
         self.value = value;
         Resource::alive = Resource::alive + 1;
     }
 
-    void drop() {
+    fn drop() {
         println("drop {}", self.value);
         Resource::alive = Resource::alive - 1;
     }
 
-    static int64 count() {
+    static fn count() -> int64 {
         return Resource::alive;
     }
 };
 
-void main() {
+fn main() {
     int64 scalar = 3;
     {
         Resource value = new Resource(7);

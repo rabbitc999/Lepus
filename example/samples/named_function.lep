@@ -1,21 +1,21 @@
-int64 fn() makeCounter() {
+fn makeCounter() -> int64 fn() {
     int64 value = 7;
-    int64 next() move { value++; return value; }
+    fn next() move -> int64 { value++; return value; }
     return next;
 }
-void main() {
+fn main() {
     int64 value = 2;
-    int64 read(int64 amount) { return value + amount; }
+    fn read(int64 amount) -> int64 { return value + amount; }
     assert(read(3) == 5); value = 4; assert(read(3) == 7);
-    int64 change(int64 amount) mut { value += amount; return value; }
+    fn change(int64 amount) mut -> int64 { value += amount; return value; }
     assert(change(2) == 6 && value == 6);
-    int64 independent() copy { value++; return value; }
+    fn independent() copy -> int64 { value++; return value; }
     value = 100; assert(independent() == 7 && independent() == 8 && value == 100);
-    int64 forward(int64 number);
-    forward = int64 fn(int64 number) { return number * 2; };
+    fn forward(int64 number) -> int64 ;
+    forward = fn (int64 number) -> int64 { return number * 2; };
     assert(forward(9) == 18);
     String text = "owned"; int64 identity = 0; unsafe { memcpy(&identity, &text, 8); }
-    int64 take() move { int64 actual = 0; unsafe { memcpy(&actual, &text, 8); } return actual; }
+    fn take() move -> int64 { int64 actual = 0; unsafe { memcpy(&actual, &text, 8); } return actual; }
     String text = "reset"; assert(take() == identity && text == "reset");
     let counter = makeCounter(); assert(counter() == 8 && counter() == 9);
     println("named functions OK");

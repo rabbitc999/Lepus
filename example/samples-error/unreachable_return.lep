@@ -1,4 +1,4 @@
-int64 choose(bool take) {
+fn choose(bool take) -> int64 {
     if (take) {
         /* 缺 return：这一条路径走不到尽头 */
     } else {
@@ -6,6 +6,6 @@ int64 choose(bool take) {
     }
 }
 
-void main() {
+fn main() {
     return choose(true);
 }

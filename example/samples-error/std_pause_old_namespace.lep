@@ -1,1 +1,1 @@
-void main() { std::pause(); }
+fn main() { std::pause(); }

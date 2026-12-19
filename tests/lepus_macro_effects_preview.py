@@ -35,7 +35,7 @@ $macro WRAP(body:block) -> stmt {
 int64 round=0;
 while(round<1){round+=1;body;}
 }
-void main(){
+fn main() {
 let label=$LABEL<Cell>();
 int64 value=1;
 $CHANGE(value);

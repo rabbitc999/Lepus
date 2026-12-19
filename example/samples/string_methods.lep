@@ -1,5 +1,4 @@
-void main()
-{
+fn main() {
     String text = "  Hello, Lepus!\r\n";
     assert(text.length() == 17 && text.size() == 17 && text.byteLength() == 17);
     assert(!text.isEmpty() && "".isEmpty());

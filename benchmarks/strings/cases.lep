@@ -5,7 +5,7 @@ String secondChunk;
 int64 unitWidth;
 
 #export("feature_setup")
-void setup() {
+fn setup() {
     String unit = "Lepus-字符串-🙂-0123456789|";
     String letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
     firstChunk = unit + "a";
@@ -21,8 +21,8 @@ void setup() {
 }
 
 #export("string_read")
-int64 readWork(int64 seed) {
-    String const& source = &text;
+fn readWork(int64 seed) -> int64 {
+    String &const source = &text;
     int64 length = source.byteLength();
     int64 acc = seed; int64 index = 0;
     while (index < 131072) {
@@ -34,7 +34,7 @@ int64 readWork(int64 seed) {
 }
 
 #export("string_concat")
-int64 concatWork(int64 seed) {
+fn concatWork(int64 seed) -> int64 {
     String result = "";
     int64 index = 0;
     while (index < 2048) {
@@ -51,8 +51,8 @@ int64 concatWork(int64 seed) {
 }
 
 #export("string_slice")
-int64 sliceWork(int64 seed) {
-    String const& source = &text;
+fn sliceWork(int64 seed) -> int64 {
+    String &const source = &text;
     int64 acc = seed; int64 index = 0;
     while (index < 1024) {
         int64 block = (index * 13 + (acc & 127)) & 127;
@@ -71,8 +71,8 @@ int64 sliceWork(int64 seed) {
 }
 
 #export("string_find")
-int64 findWork(int64 seed) {
-    String const& source = &text;
+fn findWork(int64 seed) -> int64 {
+    String &const source = &text;
     int64 acc = seed; int64 index = 0;
     while (index < 256) {
         int64 start = (((acc >> 7) + index) & 255) * unitWidth;

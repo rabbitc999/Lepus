@@ -1,6 +1,6 @@
-struct Series : IIterator<int64> {
-    Option<int64> iterator(int64 index) { return Option<int64>::None; }
+struct Series { } impl IIterator for Series {}; impl Series {
+    fn iterator(int64 index) -> Option<int64> { return Option<int64>::None; }
 };
 
-void main() {
+fn main() {
 }

@@ -23,10 +23,9 @@
 
 <!-- fail -->
 ```lepus
-void main()
-{
-    int64 a = 1;
-    int64 b = 0;
+fn main() {
+    let mut a : int64 = 1;
+    let mut b : int64 = 0;
     println("{}", a / b);
 }
 ```
@@ -51,10 +50,9 @@ a、b 都合法初始化为整数，错误不在声明，而在把 b=0 用作除
 
 <!-- fail -->
 ```lepus
-void main()
-{
-    int64 big = 70000;
-    int32 small = big;
+fn main() {
+    let mut big : int64 = 70000;
+    let mut small : int32 = big;
     // 缩窄：位宽变小
     println("{}", small);
 }
@@ -77,9 +75,8 @@ big 的类型是 int64，small 要求 int32，赋值处没有写显式转换，�
 
 <!-- fail -->
 ```lepus
-void main()
-{
-    uint8 b = 256;
+fn main() {
+    let mut b : uint8 = 256;
     // uint8 只到 255
 }
 ```
@@ -101,20 +98,19 @@ uint8 的合法范围是 0 到 255，字面量 256 无法满足目标类型。�
 
 <!-- fail -->
 ```lepus
-void main()
-{
-    int64 mut& r = 5;
+fn main() {
+    let mut r : int64 &mut = 5;
     // 引用要从对象身上取地址，不能绑字面量
 }
 ```
 
 ```text
-lepus: hello.lep 第 3 行第 5 列：不能隐式转换：int64 -> int64 mut&（请显式强转）
+lepus: hello.lep 第 3 行第 5 列：不能隐式转换：int64 -> int64 &mut（请显式强转）
 ```
 
 ### 代码详解
 
-mut& 需要绑定一个允许借用且可写的实际对象，右侧 5 只是整数值，并未提供这种来源。变量名 r 和引用类型写对，也不能让字面量自动成为可长期修改的对象。
+&mut 需要绑定一个允许借用且可写的实际对象，右侧 5 只是整数值，并未提供这种来源。变量名 r 和引用类型写对，也不能让字面量自动成为可长期修改的对象。
 
 应先声明一个拥有整数的变量，再按规则借用它，并保证来源在引用使用期间存活。不能用数值强制转换或伪造地址替代引用关系检查；本例在初始化 r 时即被拒绝。
 
@@ -125,20 +121,19 @@ mut& 需要绑定一个允许借用且可写的实际对象，右侧 5 只是整
 
 <!-- fail -->
 ```lepus
-void main()
-{
-    int64 mut& r;
+fn main() {
+    let mut r : int64 &mut;
     println("{}", r);
 }
 ```
 
 ```text
-lepus: hello.lep 第 3 行第 5 列：引用声明必须初始化，缺省值请使用 Option<T mut&>
+lepus: hello.lep 第 3 行第 5 列：引用声明必须初始化，缺省值请使用 Option<T &mut>
 ```
 
 ### 代码详解
 
-普通引用声明必须提供合法来源，`int64 mut& r;` 没有初始化，因而不能构成一个暂时为空、以后再绑定的引用。错误首先出现在声明，不必等到 println 才检查。
+普通引用声明必须提供合法来源，`let mut r : int64 &mut;` 没有初始化，因而不能构成一个暂时为空、以后再绑定的引用。错误首先出现在声明，不必等到 println 才检查。
 
 应在声明时绑定存活对象；如果业务确实允许缺失，应使用能表达缺失的类型或相应宿主接口，不能把未初始化引用当成 None。后续输出语句不会使这个声明自动补全。
 
@@ -149,9 +144,8 @@ lepus: hello.lep 第 3 行第 5 列：引用声明必须初始化，缺省值请
 
 <!-- fail -->
 ```lepus
-void main()
-{
-    Option<int64> none = None;
+fn main() {
+    let mut none : Option<int64> = None;
     println("{}", none.unwrap());
 }
 ```
@@ -173,8 +167,7 @@ none 的 Option<int64> 类型说明“可能有整数”，但当前分支明确
 
 <!-- fail -->
 ```lepus
-void main()
-{
+fn main() {
     std::gui::drawText();
 }
 ```
@@ -192,9 +185,8 @@ void main()
 ```lepus
 import std::gui;
 
-void main()
-{
-    Point position;
+fn main() {
+    let mut position : Point;
     drawText("Hello", position, 20.0, (uint32)0xffffffff);
 }
 ```

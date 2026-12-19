@@ -14,7 +14,7 @@ from project_temp import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = '''struct Pair { int64 first; int64 second; };
-int64 total(int64 n) {
+fn total(int64 n) -> int64 {
     List<int64> values;
     int64 index=0;
     while(index<n){values.push(index);index+=1;}
@@ -23,7 +23,7 @@ int64 total(int64 n) {
     Pair pair;pair.first=sum;pair.second=3;
     return pair.first+pair.second;
 }
-void main(){println("assembly {}",total(10));}
+fn main() {println("assembly {}",total(10));}
 '''
 
 
@@ -123,7 +123,7 @@ def main():
             result = command([compiler,'build',source,left,right,'--out',work/'invalid'],work,expected=2)
             assert '只能选择一种' in result.stderr
         abi_source = work / 'abi.lep'
-        abi_source.write_text('struct Packet{int64 value;};\n@Native("C","missing_native.dll","transform") Packet transform(Packet value);\nvoid main(){Packet p;p.value=7;let result=transform(p);println("{}",result.value);}',encoding='utf-8')
+        abi_source.write_text('struct Packet{int64 value;};\n@Native("C","missing_native.dll","transform") fn transform(Packet value) -> Packet ;\nfn main() {Packet p;p.value=7;let result=transform(p);println("{}",result.value);}',encoding='utf-8')
         command([compiler,'build',abi_source,'--emit-asm','--out',work/'abi',*backend],work,
                 environment={'LEPUS_ABI_CXX':str(work/'missing-cxx'), 'LEPUS_ABI_NO_CACHE':'1'})
         assert (work/'abi.s').is_file() and (work/'abi.abi.cpp').stat().st_size > 0

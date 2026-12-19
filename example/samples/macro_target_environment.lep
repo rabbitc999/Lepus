@@ -14,7 +14,7 @@ true
 false
 }
 }
-void main() {
+fn main() {
     assert($system == "win" || $system == "linux" || $system == "mac");
     assert($cpu == "amd64" || $cpu == "arm64" || $cpu == "arm32");
     assert($PLATFORM() == $system);

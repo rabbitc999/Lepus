@@ -10,8 +10,7 @@ $macro example(...A)(...B) -> {
     yield (listA, listB);
 }
 
-void main()
-{
+fn main() {
     let li = $example(1, "2", 3, 4, 1, 1)(3, 2, 4, 1);
     let listA = li[0];
     let listB = li[1];

@@ -1,4 +1,4 @@
 module defaults_helper;
 int64 moduleSeed=21;
-int64 moduleValue(){return moduleSeed;}
-int64 fromModule(int64 x=moduleValue()){return x;}
+fn moduleValue() -> int64 {return moduleSeed;}
+fn fromModule(int64 x=moduleValue()) -> int64 {return x;}

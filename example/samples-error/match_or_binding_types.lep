@@ -1,2 +1,2 @@
 enum E { A(int64 value), B(String value) };
-void main() { E event = E::A(1); match (event) { E::A(x) | E::B(x) => { } } }
+fn main() { let mut event : E = E::A(1); match (event) { E::A(x) | E::B(x) => { } } }

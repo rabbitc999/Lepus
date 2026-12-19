@@ -1,14 +1,14 @@
 $if ($!A) {
     $if ($!B) {
-        int64 featureLevel() { return 3; }
+        fn featureLevel() -> int64 { return 3; }
     } $else {
-        int64 featureLevel() { return 2; }
+        fn featureLevel() -> int64 { return 2; }
     }
 } $else {
     $if ($!B) {
-        int64 featureLevel() { return 1; }
+        fn featureLevel() -> int64 { return 1; }
     } $else {
-        int64 featureLevel() { return 0; }
+        fn featureLevel() -> int64 { return 0; }
     }
 }
 $if (false) {
@@ -17,7 +17,7 @@ $if (false) {
     }
 }
 
-void main() {
+fn main() {
     const bool original = true;
     const bool saved = original;
     const bool flag = $!A;

@@ -1,5 +1,5 @@
 
-void main() {
+fn main() {
     RawStorage<int64> source = RawStorage<int64>::allocate(3);
     RawStorage<uint8> destination = RawStorage<uint8>::allocate(24);
     unsafe {
@@ -15,17 +15,17 @@ void main() {
         memcpy<uint8,int64>(bytes, p, 24);
         int64 i = 0;
         while (i < 24) {
-            uint8 mut& value = dereference<uint8>(bytes + i);
+            uint8 &mut value = dereference<uint8>(bytes + i);
             assert(*value == (uint8)42);
             i = i + 1;
         }
         BarePtr<int64> reinterpreted = bytes.castTo<int64>();
         assert(reinterpreted.castTo<uint8>() - bytes == 0);
         memset<int64>(reinterpreted, (uint8)0, 8);
-        int64 mut& zero = dereference<int64>(reinterpreted);
+        int64 &mut zero = dereference<int64>(reinterpreted);
         assert(*zero == 0);
         *zero = 123;
-        int64 mut& again = dereference<int64>(reinterpreted);
+        int64 &mut again = dereference<int64>(reinterpreted);
         assert(*again == 123);
         BarePtr<uint8> nullPointer;
         memcpy<uint8,uint8>(nullPointer, nullPointer, 0);

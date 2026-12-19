@@ -1,4 +1,3 @@
-void main()
-{
+fn main() {
     std::math::sqrt(4.0);
 }

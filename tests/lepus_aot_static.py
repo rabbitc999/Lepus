@@ -7,8 +7,7 @@ import re
 import shutil
 import subprocess
 from project_temp import tempfile
-SOURCE = '''int64 sum(int64 n)
-{
+SOURCE = '''fn sum(int64 n) -> int64 {
     List<int64> values;
     int64 index = 0;
     while (index < n) { values.push(index); index += 1; }
@@ -16,7 +15,7 @@ SOURCE = '''int64 sum(int64 n)
     for (int64 value in values) { total += value; }
     return total;
 }
-void main() { println("static LLVM {}", sum(10)); }
+fn main() { println("static LLVM {}", sum(10)); }
 '''
 
 
@@ -40,7 +39,7 @@ def main():
                    PATH=str(Path(os.environ['SystemRoot']) / 'System32'),
                    LEPUS_LLVM_CLANG=str(root / 'clang-does-not-exist.exe'))
         compact_source = root / 'compact.lep'
-        compact_source.write_text('void main() { println("Hello World"); }\n', encoding='utf-8')
+        compact_source.write_text('fn main() { println("Hello World"); }\n', encoding='utf-8')
         for mode in ('off', 'full', 'thin'):
             compact = root / ('compact-' + mode + '.exe')
             result = subprocess.run([str(compiler), 'build', str(compact_source),

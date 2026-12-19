@@ -32,7 +32,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix='windows-subsystem-') as directory:
         work = Path(directory)
         source = work / 'app.lep'
-        source.write_text('void main() {}\n', encoding='utf-8')
+        source.write_text('fn main() {}\n', encoding='utf-8')
 
         def lepus(*arguments, error=None):
             """Invoke the selected compiler and verify success or a diagnostic."""

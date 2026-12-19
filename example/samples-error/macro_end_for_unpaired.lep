@@ -4,4 +4,4 @@ $for (value in values) {
 $end_for;
 }
 }
-void main() { $BROKEN(1); }
+fn main() { $BROKEN(1); }

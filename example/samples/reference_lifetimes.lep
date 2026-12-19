@@ -1,54 +1,54 @@
-int64 global = 10;
-int64 mut& identity(int64 mut& value) { return value; }
-int64 const& globalReference() { return &global; }
-Option<int64 mut&> optional(int64 mut& value) {
-    Option<int64 mut&> result = Option<int64 mut&>::Value(value);
+let mut global = 10;
+fn identity(int64 &mut value) -> int64 &mut { return value; }
+fn globalReference() -> int64 &const { return &global; }
+fn optional(int64 &mut value) -> Option<int64 &mut> {
+    Option<int64 &mut> result = Option<int64 &mut>::Value(value);
     return result;
 }
-int64 mut& unwrapBorrow(Option<int64 mut&> value) { return value.unwrap(); }
-List<int64 mut&> globalList() {
-    List<int64 mut&> values;
+fn unwrapBorrow(Option<int64 &mut> value) -> int64 &mut { return value.unwrap(); }
+fn globalList() -> List<int64 &mut> {
+    List<int64 &mut> values;
     values.push(&global);
     return values;
 }
-int64 mut& allocated() {
-    int64 mut& value = new int64;
+fn allocated() -> int64 &mut {
+    let mut value : int64 &mut = new int64;
     value = 42;
     return value;
 }
 struct Counter {
-    int64 value;
-    int64 mut& reference() { return &self.value; }
+    int64 value; }; impl Counter {
+    fn reference() -> int64 &mut { return &self.value; }
 };
-struct ReferenceBox { int64 mut& value; };
-int64 mut& globalViaAlias() {
-    ReferenceBox box;
+struct ReferenceBox { int64 &mut value; };
+fn globalViaAlias() -> int64 &mut {
+    let mut box : ReferenceBox;
     box.value = &global;
-    ReferenceBox mut& alias = &box;
+    ReferenceBox &mut alias = &box;
     return alias.value;
 }
-void main() {
-    int64 value = 7;
-    int64 mut& first = identity(&value);
+fn main() {
+    let mut value : int64 = 7;
+    int64 &mut first = identity(&value);
     first = 8;
-    Option<int64 mut&> result = optional(&value);
-    int64 mut& second = result.unwrap();
+    Option<int64 &mut> result = optional(&value);
+    int64 &mut second = result.unwrap();
     second = 9;
-    int64 mut& third = unwrapBorrow(result);
+    int64 &mut third = unwrapBorrow(result);
     third = 11;
     Counter counter;
     counter.value = 20;
-    int64 mut& field = counter.reference();
+    int64 &mut field = counter.reference();
     field = 21;
     assert(value == 11 && counter.value == 21 && globalReference() == 10);
     assert(globalViaAlias() == 10);
-    List<int64 mut&> references = globalList();
+    List<int64 &mut> references = globalList();
     assert(references[0] == 10);
-    int64 mut& allocatedValue = allocated();
+    int64 &mut allocatedValue = allocated();
     assert(allocatedValue == 42);
     allocatedValue.drop();
-    Option<int64 mut&> saved;
-    { saved = Option<int64 mut&>::Value(&global); }
+    Option<int64 &mut> saved;
+    { saved = Option<int64 &mut>::Value(&global); }
     assert(saved.unwrap() == 10);
     println("reference lifetimes OK");
 }

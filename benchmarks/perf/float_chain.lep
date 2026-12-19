@@ -5,7 +5,7 @@ import std::clock;
 const int64 N = 1000000;
 const int64 REPS = 5;
 
-float64 work(int64 seed) {
+fn work(int64 seed) -> float64 {
     float64 x = (float64)seed;
     int64 i = 0;
     while (i < N) {
@@ -15,7 +15,7 @@ float64 work(int64 seed) {
     return x;
 }
 
-void main() {
+fn main() {
     float64 sink = work(0);
     int64 t[REPS];
     int64 r = 0;

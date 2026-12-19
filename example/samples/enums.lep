@@ -11,7 +11,7 @@ struct Point {
     int32 y;
 };
 
-void print_message(Message message) {
+fn print_message(Message message) {
     match (message) {
         Message::Quit => { println("quit"); }
         Message::Move(x, y) => { println("move {} {}", x, y); }
@@ -19,7 +19,7 @@ void print_message(Message message) {
     }
 }
 
-void main() {
+fn main() {
     Message first = Message::Quit;
     Message second = Message::Move(3, 7);
     Message third = Message::Text("hello");

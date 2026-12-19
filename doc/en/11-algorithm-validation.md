@@ -38,7 +38,7 @@ Calling Rust a “life-history checker” can suggest its additional inference o
 ## Data structures
 
 [`borrow_algorithms.lep`](../../tests/fixtures/borrow_algorithms.lep) uses allocated nodes
-and `Option<Node mut&>` links. It builds, reverses, verifies and frees a linked list; inserts
+and `Option<Node &mut>` links. It builds, reverses, verifies and frees a linked list; inserts
 into a binary search tree, verifies sorted traversal and frees nodes in postorder; and compares
 DFS reachability with BFS distances from every vertex in a graph with loops and parallel edges.
 Destructor counts must match allocations, with no leak messages. An independent Python BFS

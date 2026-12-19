@@ -24,7 +24,7 @@
 
 `defer` 登记回调时检查捕获，随后在实际执行清理的正常退出、return、break 与 continue 路径上再次检查借用来源。来源在登记后被消费，不能在延迟回调中继续读取；未执行的登记及已经结束的内层清理不会把借用延长到外层。原生语言函数正常返回时恢复调用方的源码位置，嵌套 `close()` 不会把之后的运行时错误归到已经返回的清理函数。
 
-`defer` 延迟执行后面的语句，正文默认借用所用变量。`defer f();` 会在退出时调用 `f`；`defer f;` 只延迟求值该表达式，不会立即复制并登记一个函数值。若退出前移动或销毁被借用的 `f`，必须拒绝。需要独立函数快照时，可先建立 `let saved = void fn copy[f](){f();};`，再写 `defer saved();`；快照所包含的外部引用仍必须有效。
+`defer` 延迟执行后面的语句，正文默认借用所用变量。`defer f();` 会在退出时调用 `f`；`defer f;` 只延迟求值该表达式，不会立即复制并登记一个函数值。若退出前移动或销毁被借用的 `f`，必须拒绝。需要独立函数快照时，可先建立 `let saved = fn copy[f] () -> void {f();};`，再写 `defer saved();`；快照所包含的外部引用仍必须有效。
 
 ## 完整表达式临时所有权
 
@@ -36,7 +36,7 @@
 
 ## fn 闭包借用规则的参考与实现
 
-参考 Rust 编译器 [upvar.rs](https://github.com/rust-lang/rust/blob/main/compiler/rustc_hir_typeck/src/upvar.rs) 的捕获分析流程，以及 [constraint_conversion.rs](https://github.com/rust-lang/rust/blob/main/compiler/rustc_borrowck/src/type_check/constraint_conversion.rs) 的寿命约束转换。Lepus 使用自己的作用域来源事实与控制流检查器，不引入 Rust 的类型系统。0.15.0 默认捕获为 `const&`，显式 `mut` 使用可写借用；`copy` 和 `move` 持有内部状态。复制引用捕获的闭包不延长来源寿命。
+参考 Rust 编译器 [upvar.rs](https://github.com/rust-lang/rust/blob/main/compiler/rustc_hir_typeck/src/upvar.rs) 的捕获分析流程，以及 [constraint_conversion.rs](https://github.com/rust-lang/rust/blob/main/compiler/rustc_borrowck/src/type_check/constraint_conversion.rs) 的寿命约束转换。Lepus 使用自己的作用域来源事实与控制流检查器，不引入 Rust 的类型系统。0.15.0 默认捕获为 `&const`，显式 `mut` 使用可写借用；`copy` 和 `move` 持有内部状态。复制引用捕获的闭包不延长来源寿命。
 
 捕获发现位于 `source/semantics/generic_inference.cpp::CheckLambdaCaptures`；地址存储在 `source/semantics/artifacts.cpp` 预登记，经 `source/semantics/boxing.cpp` 建立和恢复闭包环境；来源寿命经 `source/semantics/borrow_facts.cpp` 传播到赋值、返回与聚合字段。`LowerAssign` 必须先完成右值推导、发现 lambda 捕获，再记录保存约束。
 
@@ -63,7 +63,7 @@
 
 该处理参考 Rust 的 [borrow_set.rs](https://github.com/rust-lang/rust/blob/main/compiler/rustc_borrowck/src/borrow_set.rs) 对借用的显式登记、[upvar.rs](https://github.com/rust-lang/rust/blob/main/compiler/rustc_hir_typeck/src/upvar.rs) 对捕获方式的区分，以及 [places_conflict.rs](https://github.com/rust-lang/rust/blob/main/compiler/rustc_borrowck/src/places_conflict.rs) 的存储路径重叠分析。实现沿用 Lepus 的字段路径和控制流检查器，不移植 Rust 源码。
 
-检查覆盖可见的来源失效与传播，并用具体函数摘要传播可解析的引用移动。不透明宿主代码、原始内存写入及被擦除的跨函数副作用仍需要对应接口的生命周期契约。此分析不等于消除了所有未定义行为。
+检查覆盖可见的来源失效与传播，并用具体函数摘要传播可解析的引用移动。不透明宿主代码、原始内存写入及被擦除的跨函数副作用仍需要对应 trait 的生命周期契约。此分析不等于消除了所有未定义行为。
 
 ## 显式生命周期契约 `@Borrow` / `@StaticSource`
 
@@ -71,8 +71,8 @@
 
 | Lepus | Rust |
 | --- | --- |
-| `@Borrow(ret, [a])` 的 `int64 mut& first(int64 mut& a, int64 mut& b)` | `fn first<'a, 'b>(a: &'a mut i64, b: &'b mut i64) -> &'a mut i64` |
-| `@StaticSource(slot)` 的 `int64 mut& install(int64 mut& slot)` | `fn install(slot: &'static mut i64) -> &'static mut i64` |
+| `@Borrow(ret, [a])` 的 `int64 &mut first(int64 &mut a, int64 &mut b)` | `fn first<'a, 'b>(a: &'a mut i64, b: &'b mut i64) -> &'a mut i64` |
+| `@StaticSource(slot)` 的 `int64 &mut install(int64 &mut slot)` | `fn install(slot: &'static mut i64) -> &'static mut i64` |
 
 三种写法，都写在函数声明之前，可连写多条：
 
@@ -92,9 +92,9 @@
 
 控制流分析保守合并各可达来源，不证明任意数值条件互补。需要所有分支切换到同一来源时，优先写明确的 `if/else`；单独的循环和后续条件可能仍保留初始来源。
 
-泛型同样支持契约，包括自动推断类型参数的直接调用。例如 `@Borrow(ret,a)` 后声明 `T mut& pick<T>(T mut& a,T mut& b){return a;}`，调用 `pick(&x,&y)` 时无需显式写出 `<int64>`。具体函数体在实例化时核对来源；将返回值改为未声明的 `b` 必须被拒绝。尚未实例化的泛型声明不等于所有可能类型组合都已通过检查。
+泛型同样支持契约，包括自动推断类型参数的直接调用。例如 `@Borrow(ret,a)` 后声明 `fn pick<T>(T &mut a,T &mut b) -> T &mut {return a;}`，调用 `pick(&x,&y)` 时无需显式写出 `<int64>`。具体函数体在实例化时核对来源；将返回值改为未声明的 `b` 必须被拒绝。尚未实例化的泛型声明不等于所有可能类型组合都已通过检查。
 
-契约随函数声明跨模块生效，普通调用与泛型实例均按实际选中的声明检查。同名函数在不同模块声明不同来源时，限定调用分别保留各自契约，不合并为同一条规则；类型参数、接口约束和指令中的形参名也按声明模块解析。见[跨模块契约样例](../example/samples/borrow_contract_modules.lep)，以及错误样例中的 `borrow_contract_module_*`。
+契约随函数声明跨模块生效，普通调用与泛型实例均按实际选中的声明检查。同名函数在不同模块声明不同来源时，限定调用分别保留各自契约，不合并为同一条规则；类型参数、trait 约束和指令中的形参名也按声明模块解析。见[跨模块契约样例](../example/samples/borrow_contract_modules.lep)，以及错误样例中的 `borrow_contract_module_*`。
 
 当前函数值类型不携带生命周期契约。因此，带 `@Borrow`／`@StaticSource` 的函数必须直接调用，不能先取成函数值再绕过调用点要求；需要回调时可在闭包内直接调用，并接受普通捕获和实参检查。外部宿主函数的契约是受信任的边界，编译器无法验证宿主实现；`unsafe` 原始地址转换也不因此获得完整的静态别名证明。checked／unchecked 原生路径仍保留各自既有的存活、移动和资源协议检查，契约不等同于对任意宿主代码的内存安全保证。
 

@@ -1,6 +1,6 @@
 /* 有类型的变长参数：函数体内按 List<T> 使用。 */
 
-int64 sum(int64... values) {
+fn sum(int64... values) -> int64 {
     int64 total = 0;
     for (int64 value in values) {
         total = total + value;
@@ -8,14 +8,14 @@ int64 sum(int64... values) {
     return total;
 }
 
-int64 addFrom(int64 base, int64... values) {
+fn addFrom(int64 base, int64... values) -> int64 {
     return base + sum(values[0], values[1]);
 }
 
 struct Counter {
-    int64 base;
+    int64 base; }; impl Counter {
 
-    int64 add(int64... values) {
+    fn add(int64... values) -> int64 {
         int64 total = self.base;
         for (int64 value in values) {
             total = total + value;
@@ -24,7 +24,7 @@ struct Counter {
     }
 };
 
-void main() {
+fn main() {
     int64 empty = sum();
     int64 many = sum(1, 2, 3, 4);
     int64 prefixed = addFrom(10, 2, 3);

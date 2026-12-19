@@ -7,7 +7,6 @@
  */
 
 import std::algorithms;
-import std::iter;
 
 /* opcodes */
 int64 OP_PUSH  = 0;
@@ -44,16 +43,16 @@ enum Stmt {
     StPrint(List<Expr> kids);
 };
 
-interface Describable {
-    String describe();
+trait Describable {
+    fn describe() -> String ;
 };
 
-struct Instr : Describable {
+struct Instr {
     int64 op;
     float64 num;
-    String text;
+    String text; } impl Describable for Instr {}; impl Instr {
 
-    String describe() {
+    fn describe() -> String {
         if (self.op == OP_PUSH)  { return format("PUSH {}", self.num); }
         if (self.op == OP_LOAD)  { return format("LOAD {}", self.text); }
         if (self.op == OP_STORE) { return format("STORE {}", self.text); }
@@ -67,7 +66,7 @@ struct Instr : Describable {
     }
 };
 
-Instr makeInstr(int64 op, float64 num, String text) {
+fn makeInstr(int64 op, float64 num, String text) -> Instr {
     Instr x;
     x.op = op;
     x.num = num;
@@ -75,7 +74,7 @@ Instr makeInstr(int64 op, float64 num, String text) {
     return x;
 }
 
-String renderAll<T: Describable>(List<T> items) {
+fn renderAll<T: Describable>(List<T> items) -> String {
     String out = "";
     for (int64 i = 0; i < items.len(); i = i + 1) {
 
@@ -87,14 +86,14 @@ String renderAll<T: Describable>(List<T> items) {
 }
 
 /* ---------------- lexer ---------------- */
-bool isDigitChar(char c) { return c >= '0' && c <= '9'; }
-bool isAlphaChar(char c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_'; }
-bool isSpaceChar(char c) { return c == ' ' || c == '\t' || c == '\n' || c == '\r'; }
-bool isOpChar(char c) {
+fn isDigitChar(char c) -> bool { return c >= '0' && c <= '9'; }
+fn isAlphaChar(char c) -> bool { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_'; }
+fn isSpaceChar(char c) -> bool { return c == ' ' || c == '\t' || c == '\n' || c == '\r'; }
+fn isOpChar(char c) -> bool {
     return c == '+' || c == '-' || c == '*' || c == '/' || c == '=' || c == ',';
 }
 
-Result<float64, String> parseNumberLexeme(String s) {
+fn parseNumberLexeme(String s) -> Result<float64, String> {
     bool seenDot = false;
     float64 intPart = 0.0;
     float64 frac = 0.0;
@@ -124,9 +123,9 @@ Result<float64, String> parseNumberLexeme(String s) {
 struct Lexer {
     String src;
     int64 pos;
-    int64 n;
+    int64 n; }; impl Lexer {
 
-    Result<List<Token>, String> lex() {
+    fn lex() -> Result<List<Token>, String> {
         List<Token> out;
         while (self.pos < self.n) {
             char c = self.src[self.pos];
@@ -171,81 +170,81 @@ struct Lexer {
 /* ---------------- parser ---------------- */
 struct Parser {
     List<Token> toks;
-    int64 pos;
+    int64 pos; }; impl Parser {
 
-    bool isEnd(int64 k) {
+    fn isEnd(int64 k) -> bool {
         if (k >= self.toks.len()) { return true; }
         match (self.toks[k]) {
             Token::TkEnd => { return true; }
             _ => { return false; }
         }
     }
-    bool isLParen(int64 k) {
+    fn isLParen(int64 k) -> bool {
         if (k >= self.toks.len()) { return false; }
         match (self.toks[k]) {
             Token::TkLParen => { return true; }
             _ => { return false; }
         }
     }
-    bool isRParen(int64 k) {
+    fn isRParen(int64 k) -> bool {
         if (k >= self.toks.len()) { return false; }
         match (self.toks[k]) {
             Token::TkRParen => { return true; }
             _ => { return false; }
         }
     }
-    bool isNum(int64 k) {
+    fn isNum(int64 k) -> bool {
         if (k >= self.toks.len()) { return false; }
         match (self.toks[k]) {
             Token::TkNum(v) => { return true; }
             _ => { return false; }
         }
     }
-    bool isIdent(int64 k) {
+    fn isIdent(int64 k) -> bool {
         if (k >= self.toks.len()) { return false; }
         match (self.toks[k]) {
             Token::TkIdent(nm) => { return true; }
             _ => { return false; }
         }
     }
-    bool isOp(int64 k, String op) {
+    fn isOp(int64 k, String op) -> bool {
         if (k >= self.toks.len()) { return false; }
         match (self.toks[k]) {
             Token::TkOp(o) => { return o == op; }
             _ => { return false; }
         }
     }
-    float64 numAt(int64 k) {
+    fn numAt(int64 k) -> float64 {
         match (self.toks[k]) {
             Token::TkNum(v) => { return v; }
             _ => { return 0.0; }
         }
     }
-    String identAt(int64 k) {
+    fn identAt(int64 k) -> String {
         match (self.toks[k]) {
             Token::TkIdent(nm) => { return nm; }
             _ => { return ""; }
         }
     }
-    String opAt(int64 k) {
+    fn opAt(int64 k) -> String {
         match (self.toks[k]) {
             Token::TkOp(o) => { return o; }
             _ => { return ""; }
         }
     }
-    List<Expr> pair(Expr a, Expr b) {
+    fn pair(Expr a, Expr b) -> List<Expr> {
         List<Expr> kids;
         kids.push(a);
         kids.push(b);
         return kids;
     }
-    List<Expr> single(Expr a) {
+    fn single(Expr a) -> List<Expr> {
         List<Expr> kids;
         kids.push(a);
         return kids;
     }
 
-    Result<Expr, String> parseExpr() {
+    fn parseExpr() -> Result<Expr, String> {
         Expr left = self.parseTerm()?;
         while (self.isOp(self.pos, "+") || self.isOp(self.pos, "-")) {
             String op = self.opAt(self.pos);
@@ -255,7 +254,7 @@ struct Parser {
         }
         return Ok(left);
     }
-    Result<Expr, String> parseTerm() {
+    fn parseTerm() -> Result<Expr, String> {
         Expr left = self.parseFactor()?;
         while (self.isOp(self.pos, "*") || self.isOp(self.pos, "/")) {
             String op = self.opAt(self.pos);
@@ -265,7 +264,7 @@ struct Parser {
         }
         return Ok(left);
     }
-    Result<Expr, String> parseFactor() {
+    fn parseFactor() -> Result<Expr, String> {
         if (self.isOp(self.pos, "-")) {
             self.pos = self.pos + 1;
             Expr inner = self.parseFactor()?;
@@ -273,7 +272,7 @@ struct Parser {
         }
         return self.parsePrimary();
     }
-    Result<Expr, String> parsePrimary() {
+    fn parsePrimary() -> Result<Expr, String> {
         if (self.isNum(self.pos)) {
             float64 v = self.numAt(self.pos);
             self.pos = self.pos + 1;
@@ -316,7 +315,7 @@ struct Parser {
         return Fail("unexpected token in expression");
     }
 
-    Result<Stmt, String> parseLine() {
+    fn parseLine() -> Result<Stmt, String> {
         if (self.isIdent(self.pos) && self.isOp(self.pos + 1, "=")) {
             String name = self.identAt(self.pos);
             self.pos = self.pos + 2;
@@ -334,7 +333,7 @@ struct Parser {
     }
 };
 
-String stmtName(Stmt s) {
+fn stmtName(Stmt s) -> String {
     match (s) {
         Stmt::StLet(name, kids) => { return name; }
         Stmt::StPrint(kids) => { return ""; }
@@ -343,14 +342,14 @@ String stmtName(Stmt s) {
 }
 
 /* ---------------- compiler ---------------- */
-int64 arithOpcode(String op) {
+fn arithOpcode(String op) -> int64 {
     if (op == "+") { return OP_ADD; }
     if (op == "-") { return OP_SUB; }
     if (op == "*") { return OP_MUL; }
     return OP_DIV;
 }
 
-void compileExpr(List<Instr> mut& code, Expr e) {
+fn compileExpr(List<Instr> &mut code, Expr e) {
     match (e) {
         Expr::ENum(v) => {
             code.push(makeInstr(OP_PUSH, v, ""));
@@ -378,7 +377,7 @@ void compileExpr(List<Instr> mut& code, Expr e) {
     }
 }
 
-List<Instr> compileLine(Stmt s) {
+fn compileLine(Stmt s) -> List<Instr> {
     List<Instr> code;
     match (s) {
         Stmt::StLet(name, kids) => {
@@ -397,15 +396,15 @@ List<Instr> compileLine(Stmt s) {
 struct VM {
     List<Instr> code;
     List<float64> stack;
-    Map<String, float64> vars;
+    Map<String, float64> vars; }; impl VM {
 
-    float64 pop() {
+    fn pop() -> float64 {
         float64 v = self.stack[self.stack.len() - 1];
         self.stack.pop();
         return v;
     }
 
-    Result<float64, String> callBuiltin(String name, int64 argc) {
+    fn callBuiltin(String name, int64 argc) -> Result<float64, String> {
         if (name == "sqrt") {
             if (argc != 1) { return Fail("sqrt expects 1 argument"); }
             float64 a = self.pop();
@@ -459,7 +458,7 @@ struct VM {
         return Fail(format("unknown function '{}'", name));
     }
 
-    Result<float64, String> run() {
+    fn run() -> Result<float64, String> {
         int64 pc = 0;
         while (pc < self.code.len()) {
             Instr ins = self.code[pc];
@@ -528,7 +527,7 @@ struct LineReport {
     String disasm;
 };
 
-Result<LineReport, String> analyze(String src, Map<String, float64> mut& vars) {
+fn analyze(String src, Map<String, float64> &mut vars) -> Result<LineReport, String> {
     LineReport rep;
     rep.source = src;
     rep.tokens = 0;
@@ -566,9 +565,9 @@ Result<LineReport, String> analyze(String src, Map<String, float64> mut& vars) {
     return Ok(rep);
 }
 
-int64 addInts(int64 a, int64 b) { return a + b; }
+fn addInts(int64 a, int64 b) -> int64 { return a + b; }
 
-String renderInts(List<int64> xs) {
+fn renderInts(List<int64> xs) -> String {
     String out = "";
     for (int64 i = 0; i < xs.len(); i = i + 1) {
 
@@ -579,7 +578,7 @@ String renderInts(List<int64> xs) {
     return out;
 }
 
-void main(List<String> args) {
+fn main(List<String> args) {
     List<String> program;
     if (args.len() > 0) {
         for (int64 i = 0; i < args.len(); i = i + 1) {

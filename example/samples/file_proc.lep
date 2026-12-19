@@ -1,5 +1,4 @@
-void main()
-{
+fn main() {
     File out = fopen("tmp/lepus_file_proc.txt", "w");
     fwrite(out, "alpha\nbeta\n");
     fclose(out);

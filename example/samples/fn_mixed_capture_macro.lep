@@ -2,8 +2,7 @@ $macro Snapshot(source) -> {
     fn<T> [copy source](T value) { source }
 }
 
-void main()
-{
+fn main() {
     int64 captured = 42;
     let snapshot = $Snapshot(captured);
     captured = 100;

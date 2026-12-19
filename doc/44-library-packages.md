@@ -13,7 +13,7 @@
 ```lepus
 module example::math;
 @Native("C", "@link", "add")
-int64 add(int64 a, int64 b);
+fn add(int64 a, int64 b) -> int64 ;
 ```
 
 下面以 Windows x64 为例，`build` 目录须已存在：

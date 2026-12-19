@@ -1,6 +1,6 @@
 import std::reflect;
 
-uint64 demo_counter_to_uint(uint64 handle);
+fn demo_counter_to_uint(uint64 handle) -> uint64 ;
 
 @Reflect
 opcode Counter
@@ -9,21 +9,18 @@ opcode Counter
     drop = __std_bint_drop;
     copy = __std_bint_copy;
     int64 count;
-    String label;
+    String label; }; impl Counter {
 
-    int64 read()
-    {
+    fn read() -> int64 {
         assert(demo_counter_to_uint((uint64)self.opcode) != 0);
         return self.count;
     }
 
-    void increment()
-    {
+    fn increment() {
         self.count += 1;
     }
 
-    static int64 answer()
-    {
+    static fn answer() -> int64 {
         return 42;
     }
 };
@@ -41,10 +38,9 @@ opcode UniqueCounter
     new = __std_bint_from_int;
     drop = __std_bint_drop;
     int64 count;
-    String label;
+    String label; }; impl UniqueCounter {
 
-    int64 read()
-    {
+    fn read() -> int64 {
         assert(demo_counter_to_uint((uint64)self.opcode) != 0);
         return self.count;
     }
@@ -56,8 +52,7 @@ struct Resources
     UniqueCounter second;
 };
 
-void main()
-{
+fn main() {
     Counter::new(1);
     Counter first = Counter::new(17);
     first.count = 19;

@@ -23,7 +23,7 @@ def main():
         caller = work / 'caller'
         caller.mkdir()
         source = source_directory / 'example.lep'
-        valid = 'void main(){println("default output OK");}\n'
+        valid = 'fn main() {println("default output OK");}\n'
         source.write_text(valid, encoding='utf-8')
         executable = source.with_suffix('.exe' if os.name == 'nt' else '')
         workspace = source_directory / '.lepus'
@@ -59,7 +59,7 @@ def main():
             assert source.with_suffix(suffix).stat().st_size > 0
             cleaned()
         saved = executable.read_bytes()
-        source.write_text('void main(){missingName();}\n', encoding='utf-8')
+        source.write_text('fn main() {missingName();}\n', encoding='utf-8')
         invoke([compiler, 'build', source, *backend], False)
         assert executable.read_bytes() == saved
         cleaned()
@@ -67,7 +67,7 @@ def main():
         invoke([compiler, 'build', source, '--llvm', work / 'missing-clang'], False)
         assert executable.read_bytes() == saved
         cleaned()
-        source.write_text('void main(){assert(false);}\n', encoding='utf-8')
+        source.write_text('fn main() {assert(false);}\n', encoding='utf-8')
         invoke([compiler, 'run', source, *backend], False)
         cleaned()
         source.write_text(valid, encoding='utf-8')
@@ -84,7 +84,7 @@ def main():
         assert workspace.read_text(encoding='utf-8') == 'not a directory'
         workspace.unlink()
         api = source_directory / 'api.lep'
-        api.write_text('export int64 add(int64 value){return value+1;}\n', encoding='utf-8')
+        api.write_text('export fn add(int64 value) -> int64 {return value+1;}\n', encoding='utf-8')
         invoke([compiler, 'build', api, '--shared', '--emit-llvm', *backend])
         assert 'f_add(' in api.with_suffix('.h').read_text(encoding='utf-8')
         cleaned()

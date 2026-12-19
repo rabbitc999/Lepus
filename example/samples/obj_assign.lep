@@ -1,6 +1,6 @@
 Any global_box = 11;
 
-void main() {
+fn main() {
     int64 a = 0;
     Any b = a;
     a = 5;

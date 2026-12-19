@@ -1,29 +1,28 @@
 int64 builds = 0;
 
-struct Series : Index<int64, int64>, Iterator<int64>,
-ImplicitConvert<int64>, ExplicitConvert<float64> {
+struct Series {
     int64 first;
     int64 second;
-    int64 third;
+    int64 third; } impl Index<int64, int64> for Series {} impl Iterator<int64> for Series {} impl ImplicitConvert<int64> for Series {} impl ExplicitConvert<float64> for Series {}; impl Series {
 
-    int64 index(int64 key) {
+    fn index(int64 key) -> int64 {
         if (key == 0) { return first; }
         if (key == 1) { return second; }
         return third;
     }
 
-    Option<int64> iterator(int64 position) {
+    fn iterator(int64 position) -> Option<int64> {
         if (position < 3) {
             return Option<int64>::Value(self.index(position));
         }
         return Option<int64>::None;
     }
 
-    int64 implicitConvert() { return first + second + third; }
-    float64 explicitConvert() { return (float64)(first + second + third) / 3.0; }
+    fn implicitConvert() -> int64 { return first + second + third; }
+    fn explicitConvert() -> float64 { return (float64)(first + second + third) / 3.0; }
 };
 
-Series make_series() {
+fn make_series() -> Series {
     builds = builds + 1;
     Series value;
     value.first = 3;
@@ -32,7 +31,7 @@ Series make_series() {
     return value;
 }
 
-void main() {
+fn main() {
     Series values = make_series();
     int64 total = values;
     float64 average = (float64)values;

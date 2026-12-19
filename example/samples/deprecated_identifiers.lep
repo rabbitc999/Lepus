@@ -4,8 +4,8 @@ value
 $macro match_if(value) -> {
 value
 }
-int64 bfloat_precision(int64 value) { return value + 1; }
-void main() {
+fn bfloat_precision(int64 value) -> int64 { return value + 1; }
+fn main() {
     int64 extern = 3;
     int64 using = 4;
     int64 typedef = 5;

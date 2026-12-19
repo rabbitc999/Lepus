@@ -329,7 +329,7 @@ Memory::String Describe(const std::shared_ptr<MType> &type)
     case MType::Obj: return type->name.empty() ? Memory::String("std::core::Any") : type->name;
     case MType::Ptr:
     {
-        const Memory::String star = type->readOnly ? " const&" : " mut&";
+        const Memory::String star = type->readOnly ? " &const" : (type->cell ? " &cell" : " &mut");
         return Describe(type->elem) + star;
     }
     case MType::Func:
@@ -386,7 +386,7 @@ bool SameType(const std::shared_ptr<MType> &left, const std::shared_ptr<MType> &
         if (IsContainer(left) != IsContainer(right)) return false;
         if (!IsContainer(left)) return true;
         return SameType(left->elem, right->elem) && (!left->elem2 ? !right->elem2 : SameType(left->elem2, right->elem2));
-    case MType::Ptr: return left->readOnly == right->readOnly && SameType(left->elem, right->elem);
+    case MType::Ptr: return left->readOnly == right->readOnly && left->cell == right->cell && SameType(left->elem, right->elem);
     case MType::Func:
         if (left->name != right->name) return false;
         {
@@ -433,7 +433,7 @@ Memory::String TypeTag(const std::shared_ptr<MType> &type)
     case MType::Opcode: return type->name;
     case MType::Obj: return IsInterfaceType(type) ? type->name : Memory::String("Any");
     case MType::Struct: return type->name;
-    case MType::Ptr: return TypeTag(type->elem) + (type->readOnly ? "_const_ptr" : "_ptr");
+    case MType::Ptr: return TypeTag(type->elem) + (type->readOnly ? "_const_ptr" : (type->cell ? "_cell_ptr" : "_ptr"));
     case MType::Func:
     {
         if (!type->name.empty()) return type->name;
@@ -492,7 +492,7 @@ Memory::String DescribeTypes(const Memory::Vector<std::shared_ptr<MType>> &types
  */
 bool CanBindInterfaceReference(const std::shared_ptr<MType> &target, const std::shared_ptr<MType> &source)
 {
-    return IsInterfacePointer(target) && source && source->kind == MType::Ptr && !IsInterfacePointer(source) && source->elem && source->elem->kind == MType::Struct && (target->readOnly || !source->readOnly) && ImplementsInterface(source->elem->name, target->elem->name);
+    return IsInterfacePointer(target) && source && source->kind == MType::Ptr && !IsInterfacePointer(source) && source->elem && source->elem->kind == MType::Struct && (target->readOnly || (!source->readOnly && !source->cell)) && ImplementsInterface(source->elem->name, target->elem->name);
 }
 
 /**
@@ -600,6 +600,9 @@ bool Acceptable(const std::shared_ptr<MType> &param, const std::shared_ptr<MType
         return true;
     /* 只允许隐式增加单层引用的只读限定；嵌套引用仍要求目标类型完全一致。 */
     if (param->kind == MType::Ptr && argument->kind == MType::Ptr && param->readOnly && !argument->readOnly && SameType(param->elem, argument->elem))
+        return true;
+    /* `&mut` 可退化为 `&cell`（独占可写视为共享可写）；反向不允许，避免凭空制造独占别名。 */
+    if (param->kind == MType::Ptr && argument->kind == MType::Ptr && param->cell && !argument->cell && !argument->readOnly && SameType(param->elem, argument->elem))
         return true;
     /* 数值加宽：整型按位宽升序，整型 → float32 → float64。
      * 整数之间一律按「目标值域装得下源值域」放行：

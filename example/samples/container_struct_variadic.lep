@@ -1,12 +1,12 @@
 struct Metric { int64 amount; };
 
-int64 sumMetrics(Metric... items) {
+fn sumMetrics(Metric... items) -> int64 {
     int64 total = 0;
     for (Metric item in items) { total = total + item.amount; }
     return total;
 }
 
-void main() {
+fn main() {
     Metric left;
     left.amount = 3;
     Metric right;

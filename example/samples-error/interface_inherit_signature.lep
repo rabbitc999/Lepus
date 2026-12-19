@@ -1,8 +1,8 @@
 /* 派生接口里同名方法签名不同：接口不接受重载，直接报错 */
-interface A {
-    int64 m(int64 x);
+trait A {
+    fn m(int64 x) -> int64 ;
 };
-interface B : A {
-    int64 m(String x);
+trait B : A {
+    fn m(String x) -> int64 ;
 };
-void main() { }
+fn main() { }

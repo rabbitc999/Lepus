@@ -19,7 +19,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix='completion-notice-') as directory:
         work = Path(directory)
         source = work / 'notice 中文.lep'
-        valid = 'void main(){println("PROGRAM OUTPUT");}\n'
+        valid = 'fn main() {println("PROGRAM OUTPUT");}\n'
         source.write_text(valid, encoding='utf-8')
         product = source.with_suffix('.exe' if os.name == 'nt' else '')
 
@@ -51,13 +51,13 @@ def main():
         assert invoke('run', quiet='0').stderr.startswith('编译完成：')
         result = invoke('run', ['--quiet', '--stats'])
         assert result.stdout == 'PROGRAM OUTPUT\n' and result.stderr and '编译完成' not in result.stderr, result
-        source.write_text('void main(){assert(false);}\n', encoding='utf-8')
+        source.write_text('fn main() {assert(false);}\n', encoding='utf-8')
         result = invoke('run', success=False)
         assert result.stderr.startswith('编译完成：' + str(product) + '\n'), result
         result = invoke('run', ['--quiet'], success=False)
         assert result.stderr and '编译完成' not in result.stderr, result
         previous = product.read_bytes()
-        source.write_text('void main(){missingName();}\n', encoding='utf-8')
+        source.write_text('fn main() {missingName();}\n', encoding='utf-8')
         for command in ('run', 'build'):
             result = invoke(command, success=False)
             assert '编译完成' not in result.stderr and 'missingName' in result.stderr, result

@@ -19,8 +19,7 @@ result + "}"
 }
 
 struct Data { String title; int64 count; bool enabled; }
-void main()
-{
+fn main() {
     Data value;
     value.title = "Lepus";
     value.count = 42;

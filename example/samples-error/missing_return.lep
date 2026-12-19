@@ -1,9 +1,9 @@
-int64 choose(bool take) {
+fn choose(bool take) -> int64 {
     if (take) {
         return 7;
     }
 }
 
-void main() {
+fn main() {
     return choose(false);
 }

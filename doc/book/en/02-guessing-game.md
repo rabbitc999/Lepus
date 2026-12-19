@@ -11,8 +11,8 @@ Let us write a program that answers a guess. It holds the number 42 and responds
 Place these statements in main:
 
 ```lepus
-int64 answer = 42;
-int64 guess = 30;
+let mut answer : int64 = 42;
+let mut guess : int64 = 30;
 println("{}", guess < answer);
 ```
 
@@ -41,12 +41,11 @@ Save the complete program as guess.lep. Enter 30, 60, and 42 on separate lines. 
 
 <!-- verify-book-input: "30\n60\n42\n" -->
 ```lepus
-void main()
-{
-    int64 answer = 42;
+fn main() {
+    let mut answer : int64 = 42;
     loop
     {
-        int64 guess = inputInt();
+        let mut guess : int64 = inputInt();
         if (guess < answer)
         {
             println("small");
@@ -88,9 +87,9 @@ Fix the target and guess to check the comparison.
 
 <!-- verify-book -->
 ```lepus
-void main() {
-    int64 target = 7;
-    int64 guess = 5;
+fn main() {
+    let mut target : int64 = 7;
+    let mut guess : int64 = 5;
     if (guess < target) {
         println("too low");
     }

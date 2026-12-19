@@ -1,1 +1,1 @@
-void main() { std::core::Set<int64> value = {"text"}; }
+fn main() { let mut value : std::core::Set<int64> = {"text"}; }

@@ -23,13 +23,13 @@ def main():
             result = subprocess.run([str(compiler), backend, str(source), '--no-reflection', '--out', str(output)], cwd=ROOT, env=dict(os.environ, LEPUS_LANG='zh'), capture_output=True, encoding='utf-8', timeout=300)
             assert result.returncode == 0, (backend, result.stdout, result.stderr)
             assert (result.returncode, result.stdout, result.stderr) == (0, expected, ''), (backend, result)
-        negative = {'invalid_signature': ('struct Bad { int64 toString(){return 1;} }; void main(){}', 'toString()'), 'static_method': ('struct Bad { static String toString(){return "bad";} }; void main(){}', 'toString()'), 'interface_shadow': ('interface ToString { int64 required(); }; String text<T:ToString>(T value){return "bad";} void main(){text(42);}', 'ToString')}
+        negative = {'invalid_signature': ('struct Bad { }; impl Bad { fn toString() -> int64 {return 1;} }; fn main() {}', 'toString()'), 'static_method': ('struct Bad { }; impl Bad { static fn toString() -> String {return "bad";} }; fn main() {}', 'toString()'), 'interface_shadow': ('trait ToString { fn required() -> int64 ; }; fn text<T:ToString>(T value) -> String {return "bad";} fn main() {text(42);}', 'ToString')}
         for name, (code, diagnostic) in negative.items():
             file = work / (name + '.lep')
             file.write_text(code, encoding='utf-8')
             result = subprocess.run([str(compiler), 'check', str(file)], cwd=ROOT, env=dict(os.environ, LEPUS_LANG='zh'), capture_output=True, encoding='utf-8', timeout=60)
             assert result.returncode != 0 and diagnostic in result.stdout + result.stderr, (name, result)
-        for name, code, diagnostic in (('mutable_nested', 'struct Mutable { int64 value; String toString(){self.value=self.value+1;return "bad";} };\nvoid main(){Mutable value;List<Mutable> values=[value];println("{}",values.toString());return;}', 'toString 必须只读'), ('callback_failure', 'struct Failing { String toString(){panic("value-text-callback");return "bad";} };\nvoid main(){Failing value;List<Failing> values=[value];println("{}",values.toString());return;}', 'value-text-callback')):
+        for name, code, diagnostic in (('mutable_nested', 'struct Mutable { int64 value; }; impl Mutable { fn toString() -> String {self.value=self.value+1;return "bad";} };\nfn main() {Mutable value;List<Mutable> values=[value];println("{}",values.toString());return;}', 'toString 必须只读'), ('callback_failure', 'struct Failing { }; impl Failing { fn toString() -> String {panic("value-text-callback");return "bad";} };\nfn main() {Failing value;List<Failing> values=[value];println("{}",values.toString());return;}', 'value-text-callback')):
             file = work / (name + '.lep')
             file.write_text(code, encoding='utf-8')
             result = subprocess.run([str(compiler), 'run', str(file), '--no-reflection', '--out', str(work / name)], cwd=ROOT, env=dict(os.environ, LEPUS_LANG='zh'), capture_output=True, encoding='utf-8', timeout=60)
@@ -37,7 +37,7 @@ def main():
         server = Transport(compiler, work)
         try:
             server.query('initialize', dict(rootUri=work.as_uri()))
-            text = 'void main(){int64 value=42;let text=value.toString();value.;}'
+            text = 'fn main() {int64 value=42;let text=value.toString();value.;}'
             uri = (work / 'editor.lep').as_uri()
             server.send(dict(method='textDocument/didOpen', params=dict(textDocument=dict(uri=uri, text=text, version=1))))
             hover = server.query('textDocument/hover', dict(textDocument=dict(uri=uri), position=position(text, text.index('text='))))

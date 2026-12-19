@@ -1,5 +1,5 @@
 /** 默认 String 自举实现：值语义、字节语义、UTF-8 与标准库入口。 */
-void main() {
+fn main() {
     String empty;
     assert(empty.length()==0);
     String source="abcabc";

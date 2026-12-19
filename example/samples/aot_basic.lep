@@ -7,18 +7,18 @@
  * 解释执行（`lepus run`）与 BUILD 产物（`lepus build` 编出的 exe）的 stdout 必须逐行一致。
  */
 
-int64 fib(int64 n) {
+fn fib(int64 n) -> int64 {
     if (n < 2) {
         return n;
     }
     return fib(n - 1) + fib(n - 2);
 }
 
-int64 mix(int64 x) { return x * 17 + 3; }
+fn mix(int64 x) -> int64 { return x * 17 + 3; }
 
-float64 half(float64 x) { return x / 2.0; }
+fn half(float64 x) -> float64 { return x / 2.0; }
 
-void main() {
+fn main() {
     int64 acc = 0;
     int64 i = 0;
     while (i < 6) {

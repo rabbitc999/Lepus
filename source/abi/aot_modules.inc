@@ -3,8 +3,6 @@
 LEPUS_BUILD_MODULE(print, abi_print_records)
 LEPUS_BUILD_MODULE(collection, abi_collection_records)
 LEPUS_BUILD_MODULE(string, abi_string_records)
-LEPUS_BUILD_MODULE(big_number, abi_big_number_records)
-LEPUS_BUILD_MODULE(cas, abi_cas_records)
 LEPUS_BUILD_MODULE(file, abi_file_records)
 #ifndef GLUE_NO_STD_FILESYSTEM
 LEPUS_BUILD_MODULE(filesystem, abi_filesystem_records)

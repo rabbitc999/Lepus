@@ -1,12 +1,12 @@
 int64 errors=0;
-String errorText(int64 code){errors=errors+1;return "error";}
-String missing(){errors=errors+1;return "missing";}
-Result<int64,String> run(bool good){
+fn errorText(int64 code) -> String {errors=errors+1;return "error";}
+fn missing() -> String {errors=errors+1;return "missing";}
+fn run(bool good) -> Result<int64,String> {
     let x=if(good){Result<int64,int64>::Ok(4)}else{Result<int64,int64>::Fail(2)};
     let value=x.mapErr<String>(errorText)?;
     return Result<int64,String>::Ok(value+1);
 }
-void main(){assert(run(true).unwrap()==5);assert(errors==0);assert(run(false).error()=="error");assert(errors==1);
+fn main() {assert(run(true).unwrap()==5);assert(errors==0);assert(run(false).error()=="error");assert(errors==1);
     Option<int64> present=Option<int64>::Value(7);Option<int64> absent=Option<int64>::None;
     assert(present.okOr<String>("no").unwrap()==7);
     assert(present.okOrElse<String>(missing).unwrap()==7);assert(errors==1);

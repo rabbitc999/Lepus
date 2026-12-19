@@ -1,10 +1,10 @@
 // 运算符返回的只读容器引用不能通过自动解引用获得写权限。
-struct Reader : Negate<List<int64> const&,Reader>, Multiply<List<int64> const&,int64> {
-    List<int64> items;
-    List<int64> const& negate(Reader value){return &self.items;}
-    List<int64> const& leftMul(int64 value){return &self.items;}
+struct Reader {
+    List<int64> items; } impl Negate<List<int64> &const,Reader> for Reader {} impl Multiply<List<int64> &const,int64> for Reader {}; impl Reader {
+    fn negate(Reader value) -> List<int64> &const {return &self.items;}
+    fn leftMul(int64 value) -> List<int64> &const {return &self.items;}
 };
-void main(){
-    Reader value;
+fn main() {
+    let mut value : Reader;
     (-value).push(1);
 }

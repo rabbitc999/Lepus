@@ -26,7 +26,7 @@ def main():
         project = root / 'project'
         project.mkdir()
         source = project / 'main.lep'
-        text = 'import std::parse;\nvoid main(){\n int64 ignored=1;\n assert(std::parse::Parse::parseInt64("3").unwrap()==3);\n}\n'
+        text = 'import std::parse;\nfn main() {\n int64 ignored=1;\n assert(std::parse::Parse::parseInt64("3").unwrap()==3);\n}\n'
         source.write_text(text, encoding='utf-8')
         config = project / 'lepus.toml'
         original = '[package]\nname="editor"\ndescription="""\n[build]\ntarget="literal, not a setting"\n"""\n# preserve this comment\n[build] # table comment\ntarget="windows-x64" # target comment\noutput="object"\n[warnings]\nunused-local="warn"\n'
@@ -92,7 +92,7 @@ def main():
             other = root / 'other'
             other.mkdir()
             other_source = other / 'main.lep'
-            other_source.write_text('void main(){}\n', encoding='utf-8')
+            other_source.write_text('fn main() {}\n', encoding='utf-8')
             info = server.query('lepus/projectInfo', dict(uri=other_source.as_uri()))
             assert not info['exists'], info
             creation = server.query('lepus/projectEdit', dict(uri=other_source.as_uri(), text='', version=None, key='output', value='assembly'))

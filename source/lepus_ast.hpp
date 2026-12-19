@@ -32,7 +32,7 @@ class NativeRegistry;
 
 /**
  * 类型：void / int64 / float64 / string / struct / array / ptr
- * （ptr 表示两种非空引用：`T const&` 只读，`T mut&` 可写；
+ * （ptr 表示两种非空引用：`T &const` 只读，`T &mut` 可写；
  *   string / struct / array 都是数据区句柄）
  */
 struct MType
@@ -85,13 +85,18 @@ struct MType
     Memory::Vector<int> dims;
     /**
      * 引用是否只读：
-     *   `T*` / `T const&` → true（≡ C 的 `T const&`，只能读、不能做引用算术）；
-     *   `T mut&`          → false（**可写引用**：能写、能做引用算术、`new` 出来的归它，
+     *   `T*` / `T &const` → true（≡ C 的 `T &const`，只能读、不能做引用算术）；
+     *   `T &mut`          → false（**可写引用**：能写、能做引用算术、`new` 出来的归它，
      *                       用完自己 `drop`）。
      * 强转时"可写性"跟着被转的表达式走（与 C 去掉 const 同理），所以 `(int64*)` 数组
-     * 出来的仍然只读，`(int64 mut&)` 转出来的可写。
+     * 出来的仍然只读，`(int64 &mut)` 转出来的可写。
      */
     bool readOnly = false;
+    /**
+     * `&cell` 引用：单线程共享可写（&mut 为独占可写）。仅对 `kind == Ptr` 有意义；
+     * 可写性仍由 readOnly=false 表示，cell 只区分资源共享方式。
+     */
+    bool cell = false;
     /**
      * 函数指针最后一个 paramTypes 项是否为 `T...` 打包后的 std::core::List<T>。
      */
@@ -207,6 +212,7 @@ struct MNode
         EnumVariant,
         EnumCtor,
         HostImplDecl,
+        ImplDecl,  ///< `impl Type { 方法… }` 成员块（挂在具名类型上）。
         Try,
         ModuleDecl,
         ImportDecl,
@@ -360,11 +366,11 @@ int M_TupleTypeItem(int type);
  */
 int M_TypeTupleSyntax(int items);
 /**
- * `T*` / `T const&`：只读引用（读得到、写不了）。
+ * `T*` / `T &const`：只读引用（读得到、写不了）。
  */
 int M_TypePtr(int baseId);
 /**
- * @brief 旧的裸星号写法（`int64* p` / `(int64*)x`）：记一条"改用 T const& / T mut&"的错。
+ * @brief 旧的裸星号写法（`int64* p` / `(int64*)x`）：记一条"改用 T &const / T &mut"的错。
  *
  * 解析期记下来、编译开始时统一报（`ResetState` 会清 g_error，解析期不能直接 Fail）。
  * 返回的还是"只读引用"类型，让解析能继续走完、把后面的错一起找出来。
@@ -372,9 +378,18 @@ int M_TypePtr(int baseId);
  * @return 只读引用类型。
  */
 /**
- * `T mut&`：可写引用（能写、能算术、有所有权）。
+ * `T &mut`：可写引用（能写、能算术、有所有权）。
  */
 int M_TypePtrMut(int baseId);
+int M_TypePtrCell(int baseId);
+/** 构造 `T &arc`（`std::core::Arc<T>`）。 */
+int M_TypeArc(int baseId);
+/** 构造 `T &weak`（`std::core::Weak<T>`）。 */
+int M_TypeWeak(int baseId);
+/** 构造 `T &atom`（`std::core::Atomic<T>`）。 */
+int M_TypeAtom(int baseId);
+/** 构造 `T &rwlock`（`std::core::RwLock<T>`）。 */
+int M_TypeRwLock(int baseId);
 /**
  * @brief `T[]`：**运行时长度数组**（`T[] a = new T[N];`）。
  *
@@ -794,7 +809,7 @@ int M_Decl2(int nameId, int dims, int init);
  * @brief `new`（count = -1）或 `new [count]`。
  *
  * **元素类型不写在 new 后面**：降级时从"被赋值的变量 / 字段的类型"取
- * （`T mut& p = new;` / `T a[] = new [n];`），所以 `new` 只能出现在声明或赋值里。
+ * （`T &mut p = new;` / `T a[] = new [n];`），所以 `new` 只能出现在声明或赋值里。
  *
  * 0.20.7 起 `new(实参)` 已删除：需要初值就写 `T v = T::create(实参);`（`static T create(...)` 工厂）。
  * @param count 元素个数表达式；-1 表示单个对象。
@@ -962,6 +977,9 @@ int M_AbiFunc(int resultType, int nameId, int params, int symbolId);
  */
 int M_AbiOwned(int function, int release);
 int M_AbiBufferFunc(int resultType, int nameId, int params, int symbolId, int lengthId);
+int M_AbiSpec(int resultType);
+int M_AbiBracket(int list, int kind, int first, int second);
+int M_AbiBuild(int spec, int nameId, int params, int brackets);
 int M_AbiBlock(int libraryId, int functionsId);
 /**
  * `type Name = ABI类型;`：声明宿主类型的 运行时 表示。
@@ -987,6 +1005,27 @@ int M_OpcodeMethod(int operation, int symbol);
  * @return 标记后的节点编号。
  */
 int M_NonCopyableOpcode(int declaration);
+/**
+ * @brief 标记 struct / enum 声明禁止普通值复制（`@MoveOnly` 注解）。
+ * @param declaration 待标记的声明节点。
+ * @return 原声明节点编号。
+ */
+int M_MoveOnlyDecl(int declaration);
+/**
+ * @brief 构造接口实现块 `impl [ ! ] Interface for Target { }`。
+ * @param ifaceNameId 接口名称的编号。
+ * @param targetNameId 目标类型名称的编号。
+ * @param members 实现成员列表节点。
+ * @param negative 否定实现（`impl !Send for X`）为 1，否则为 0。
+ * @return 生成的语法节点编号。
+ */
+int M_ImplFor(int ifaceNameId, int targetNameId, int members, int negative);
+/**
+ * @brief 将限定引用节点（`module::Name`）折叠为名称池中的限定名。
+ * @param refId 限定引用节点编号。
+ * @return 名称池中的限定名编号。
+ */
+int M_QualifiedRefName(int refId);
 /**
  * @brief 记录一条编译期注解（`@OperatorDerive(接口)` 或 `@OperatorRight(接口)`）。
  * @param interface 接口名的名字池编号。
@@ -1017,6 +1056,13 @@ int M_HostImpl(int ownerTypeId, int interfaceNameId, int functionNameId);
  */
 int M_Struct(int nameId, int members, int interfacesId);
 int M_PackedStruct(int nameId, int qualifierId, int members, int interfacesId);
+/**
+ * @brief `impl Type { … };`：把成员方法/关联类型挂到目标类型上。
+ * @param nameId 目标类型名在名称池中的编号。
+ * @param members 成员表节点编号。
+ * @retval 生成的语法节点在节点池中的编号。
+ */
+int M_Impl(int nameId, int members);
 /**
  * `enum E { A, B(int x) };`：variants 是 EnumVariant 节点列表。
  */
@@ -1139,6 +1185,22 @@ int M_GlobalDecl(int typeId, int declarators, int constFlag);
  * 局部声明：与全局同一套 declarator，但发成 `(decl, T, local, x)`（按调用帧开槽）。
  */
 int M_LocalDecl(int typeId, int declarators, int constFlag);
+/**
+ * @brief 由后置类型声明 `let name : T = init;` 构造局部声明节点。
+ * @param nameId 声明名编号。
+ * @param typeId element_type 给出的显式类型编号。
+ * @param init 初始化表达式编号，负一表示无初值。
+ * @return 与 `T name = init;` 等价的局部声明节点编号。
+ */
+int M_LocalDeclTyped(int nameId, int typeId, int init, int kind);
+/**
+ * @brief 由后置类型声明 `let name : T = init;` 构造全局声明节点。
+ * @param nameId 声明名编号。
+ * @param typeId element_type 给出的显式类型编号。
+ * @param init 初始化表达式编号，负一表示无初值。
+ * @return 与 `T name = init;` 等价的全局声明节点编号。
+ */
+int M_GlobalDeclTyped(int nameId, int typeId, int init, int kind);
 void M_SetPending(int typeId);
 int M_PendingType();
 /**

@@ -1,13 +1,13 @@
 /* generics.lep —— 泛型结构体、泛型函数、接口约束与 显式 Any 类型参数。 */
 
-interface Valued {
-    int64 value();
+trait Valued {
+    fn value() -> int64 ;
 };
 
-struct Number : Valued, Add<Number, Number> {
-    int64 n;
-    int64 value() { return n; }
-    Number leftAdd(Number right) {
+struct Number {
+    int64 n; } impl Valued for Number {} impl Add<Number, Number> for Number {}; impl Number {
+    fn value() -> int64 { return n; }
+    fn leftAdd(Number right) -> Number {
         Number result;
         result.n = n + right.n;
         return result;
@@ -25,19 +25,19 @@ struct Duo<T, U> {
     U second;
 };
 
-int64 read_value<T: Valued>(T item) {
+fn read_value<T: Valued>(T item) -> int64 {
     return item.value();
 }
 
-T identity<T>(T value) {
+fn identity<T>(T value) -> T {
     return value;
 }
 
-T add<T>(T left, T right) {
+fn add<T>(T left, T right) -> T {
     return left + right;
 }
 
-void main() {
+fn main() {
     Number number;
     number.n = 42;
 

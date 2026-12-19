@@ -1,1 +1,1 @@
-struct Key { int64 id; }; void main() { std::core::Map<Key, int64> value; }
+struct Key { int64 id; }; fn main() { let mut value : std::core::Map<Key, int64>; }

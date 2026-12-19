@@ -33,7 +33,7 @@ def main():
             (args.cc, 'c11', 'c', ['abi/lepus_abi.h', 'abi/lepus_standard.h']),
             (args.cxx, 'c++17', 'cpp', ['abi/lepus_abi_registry.hpp', 'abi/lepus_abi_runtime.hpp'])):
             source = work / ('headers.' + extension)
-            source.write_text(''.join('#include "' + name + '"\n' for name in headers) + 'int main(void){return 0;}\n', encoding='utf-8')
+            source.write_text(''.join('#include "' + name + '"\n' for name in headers) + 'fn main(void) -> int {return 0;}\n', encoding='utf-8')
             run(compiler, '-std=' + standard, '-fsyntax-only', '-I' + str(project), '-I' + str(project / 'runtime'), source)
         assert not (project / 'glue').exists()
         assert not (project / 'abi/std_parse.cpp').exists()

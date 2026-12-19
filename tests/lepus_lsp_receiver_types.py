@@ -11,11 +11,11 @@ from lepus_native_lsp_parity import NativeServer
 
 def main():
     """在未保存文档中查询实例补全，覆盖初始化来源及词法作用域。"""
-    prelude = '''struct Leaf { Leaf(){} int64 value; int64 read(){return value;} };
-struct Other { bool flag; bool check(){return flag;} };
-struct Wrapper { Leaf leaf; Leaf get(){Leaf result; return result;} };
-struct Box<T> { T item; T get(){T result; return result;} };
-Leaf makeLeaf(){Leaf result; return result;}
+    prelude = '''struct Leaf { Leaf(){} int64 value; fn read() -> int64 {return value;} };
+struct Other { bool flag; }; impl Other { fn check() -> bool {return flag;} };
+struct Wrapper { Leaf leaf; }; impl Wrapper { fn get() -> Leaf {Leaf result; return result;} };
+struct Box<T> { T item; }; impl Box<T> { fn get() -> T {T result; return result;} };
+fn makeLeaf() -> Leaf {Leaf result; return result;}
 '''
     server = NativeServer(compiler_path())
     try:
@@ -34,26 +34,26 @@ Leaf makeLeaf(){Leaf result; return result;}
                 return result
 
             cases = [
-                ('void use(Leaf const& item){item.', 'item.'),
-                ('void main(){Leaf item;item.', 'item.'),
-                ('void main(){let item=Leaf();item.', 'item.'),
-                ('void main(){let item=makeLeaf();item.', 'item.'),
-                ('void main(){Leaf original;let item=original;item.', 'item.'),
-                ('void main(){Wrapper holder;let item=holder.leaf;item.', 'item.'),
-                ('void main(){Wrapper holder;holder.leaf.', 'holder.leaf.'),
-                ('void main(){Wrapper holder;holder.get().', 'holder.get().'),
-                ('void main(){makeLeaf().', 'makeLeaf().'),
-                ('void main(){Box<Leaf> holder;holder.item.', 'holder.item.'),
-                ('void main(){Box<Leaf> holder;let item=holder.get();item.', 'item.'),
-                ('void main(){Leaf item;{Other item;item.check();}item.', 'item.'),
+                ('fn use(Leaf &const item) {item.', 'item.'),
+                ('fn main() {Leaf item;item.', 'item.'),
+                ('fn main() {let item=Leaf();item.', 'item.'),
+                ('fn main() {let item=makeLeaf();item.', 'item.'),
+                ('fn main() {Leaf original;let item=original;item.', 'item.'),
+                ('fn main() {Wrapper holder;let item=holder.leaf;item.', 'item.'),
+                ('fn main() {Wrapper holder;holder.leaf.', 'holder.leaf.'),
+                ('fn main() {Wrapper holder;holder.get().', 'holder.get().'),
+                ('fn main() {makeLeaf().', 'makeLeaf().'),
+                ('fn main() {Box<Leaf> holder;holder.item.', 'holder.item.'),
+                ('fn main() {Box<Leaf> holder;let item=holder.get();item.', 'item.'),
+                ('fn main() {Leaf item;{Other item;item.check();}item.', 'item.'),
             ]
             for body,marker in cases:
                 result = query(body,marker)
                 labels = {r['label'] for r in result}
                 assert labels == {'read','value','toString'}, (body,result)
-            result = query('void main(){Leaf item;{Other item;item.', 'item.')
+            result = query('fn main() {Leaf item;{Other item;item.', 'item.')
             assert {r['label'] for r in result}=={'check','flag','toString'}, result
-            assert query('void main(){let item=missing();item.', 'item.')==[]
+            assert query('fn main() {let item=missing();item.', 'item.')==[]
             for initializer, expected in [('makeLeaf()','Leaf'), ('42','int64'), ('1.25','float64'), ('true','bool'), ('"hello"','String')]:
                 body=f'void main(){{let item={initializer};item;}}'
                 hover=query(body,'item','hover')
@@ -71,7 +71,7 @@ Leaf makeLeaf(){Leaf result; return result;}
             for module,method in [('a','onlyA'),('b','onlyB')]:
                 result=query(f'void main(){{{module}::Same item;item.', 'item.',head=head)
                 assert {r['label'] for r in result}=={method,'toString'},result
-            result=query('void main(){Same item;item.', 'item.',head=head)
+            result=query('fn main() {Same item;item.', 'item.',head=head)
             # 同名类型未确定时仅提供两者共有的通用 toString，不泄漏具体模块成员。
             assert {item['label'] for item in result}=={'toString'},result
             for declaration, methods in [
@@ -81,15 +81,15 @@ Leaf makeLeaf(){Leaf result; return result;}
                 ('String items = "";', {'chars'}),
             ]:
                 body = f'void main(){{{declaration} items.'
-                result = query(body, 'items.', head='import std::iter;\n')
+                result = query(body, 'items.', head='\n')
                 entries = {item['label']: item for item in result}
                 assert methods <= entries.keys(), (declaration, result)
                 for method in methods:
                     assert entries[method]['detail'].endswith(f' {method}()'), entries[method]
                 result = query(body, 'items.', head='')
                 assert methods.isdisjoint(item['label'] for item in result), (declaration, result)
-            result = query('void main(){List<int64> items;items.iter().', 'items.iter().',
-                           head='import std::iter;\n')
+            result = query('fn main() {List<int64> items;items.iter().', 'items.iter().',
+                           head='\n')
             entries = {item['label']: item for item in result}
             assert {'next', 'map', 'collect'} <= entries.keys(), result
             assert entries['collect']['detail'] == 'List<T> collect()', entries['collect']

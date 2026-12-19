@@ -24,7 +24,7 @@ def main():
         isolated = project / compiler.name
         shutil.copy2(compiler, isolated)
         source = project / 'main.lep'
-        source.write_text('import std::parse;\nvoid main(){assert(std::parse::Parse::parseInt64("42").unwrap()==42);println("readonly project");}\n', encoding='utf-8')
+        source.write_text('import std::parse;\nfn main() {assert(std::parse::Parse::parseInt64("42").unwrap()==42);println("readonly project");}\n', encoding='utf-8')
         original = source.read_bytes()
         backup = work / 'permissions.json'
         script = ROOT / 'tests/fixtures/stdlib_readonly.ps1'

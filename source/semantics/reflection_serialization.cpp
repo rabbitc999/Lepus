@@ -69,8 +69,8 @@ struct MReflectionSerialization
         const auto name = "__reflect_serde" + Memory::toString(serial++);
         names[key] = name;
         const auto text = InferenceTypeText(type);
-        const auto encodeSignature = "String " + name + "Encode(" + text + " const& value,String mut& error,int64 depth)";
-        const auto decodeSignature = "bool " + name + "Decode(std::json::JsonValue const& node," + text + " mut& value,String mut& error,int64 depth)";
+        const auto encodeSignature = "String " + name + "Encode(" + text + " &const value,String &mut error,int64 depth)";
+        const auto decodeSignature = "bool " + name + "Decode(std::json::JsonValue &const node," + text + " &mut value,String &mut error,int64 depth)";
         Memory::String encode, decode;
         if (IsStandardOpcode(type, "String"))
         {

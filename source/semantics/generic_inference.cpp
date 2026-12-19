@@ -138,6 +138,7 @@ struct MGenericSignature
     Memory::Vector<MGenericConstructor> constructors;
 };
 Memory::Map<Memory::String, MGenericSignature> g_genericSignatures;
+Memory::Map<Memory::String, MGenericSignature> g_methodTemplateSignatures;
 Memory::Map<Memory::String, lepus_generic::Expansion> g_genericPatterns;
 Memory::Set<int> g_inferringExpressions;
 Memory::Vector<std::shared_ptr<MType>> g_genericPatternTypes;
@@ -178,7 +179,7 @@ Memory::String InferenceTypeText(const std::shared_ptr<MType> &type)
     {
         auto text = InferenceTypeText(type->elem);
         if (type->elem && type->elem->kind == MType::Func) text = "(" + text + ")";
-        return text + (type->readOnly ? " const&" : " mut&");
+        return text + (type->readOnly ? " &const" : (type->cell ? " &cell" : " &mut"));
     }
     if (type->kind == MType::Array) return InferenceTypeText(type->elem) + "[]";
     if (IsContainer(type))
@@ -321,6 +322,7 @@ bool PrepareGenericSignatures()
     g_inferenceSymbolicTypes.clear();
     g_inferenceSymbolicCount = 0;
     g_genericSignatures.clear();
+    g_methodTemplateSignatures.clear();
     g_genericClosureCaptureNames.clear();
     g_genericPatterns.clear();
     g_genericPatternTypes.clear();
@@ -330,10 +332,11 @@ bool PrepareGenericSignatures()
     for (const auto &entry : lepus_generic::session.generics)
     {
         const auto &generic = entry.second;
+        if (generic.methodTemplate) continue;
         const auto head = lepus_generic::trim(generic.declaration);
         const bool enumeration = lepus_generic::wordAt(head, 0, "enum");
         const bool structure = lepus_generic::wordAt(head, 0, "struct");
-        if (lepus_generic::wordAt(head, 0, "interface") || lepus_generic::wordAt(head, 0, "type")) continue;
+        if (lepus_generic::wordAt(head, 0, "trait") || lepus_generic::wordAt(head, 0, "type")) continue;
         if (structure && head.find("create") == Memory::String::npos) continue;
         lepus_generic::Generic probe = generic;
         const auto closureBody = lepus_lambda::genericClosureBodies.find(generic.name);
@@ -376,6 +379,7 @@ bool PrepareGenericSignatures()
         }
         const auto savedCaptureSpecifications = lepus_lambda::captureSpecifications;
         const auto savedLifetimeDirectives = lepus_lifetime::g_directiveNodes;
+        if (!lepus_generic::stripGenericMethods(source, error)) return Fail(error);
         lepus::Engine parser;
         int value = 0;
         g_parseModule = generic.module;
@@ -385,7 +389,8 @@ bool PrepareGenericSignatures()
         for (int top : g_top)
         {
             const auto &node = N(top);
-            if (node.s != "McInferenceProbe") continue;
+            const bool probeImpl = node.kind == MNode::ImplDecl && node.s2.empty() && (node.s == generic.name || BareTypeName(node.s) == generic.name || node.s.compare(0, generic.name.size(), generic.name) == 0);
+            if (node.s != "McInferenceProbe" && !probeImpl) continue;
             if (node.kind == MNode::FuncDef)
             {
                 if (closureBody != lepus_lambda::genericClosureBodies.end())
@@ -402,7 +407,7 @@ bool PrepareGenericSignatures()
                     signature.variadic = N(param).i != 0;
                 }
             }
-            else if (node.kind == MNode::StructDecl)
+            else if (node.kind == MNode::StructDecl || (node.kind == MNode::ImplDecl && node.s2.empty()))
             {
                 for (const int memberId : N(node.kids[0]).kids)
                 {
@@ -463,7 +468,7 @@ std::shared_ptr<MType> InferenceArgumentType(const Memory::String &text,
     const auto key = CanonicalInferenceName(text);
     const auto found = index.find(key);
     if (found != index.end()) return found->second;
-    for (const Memory::String suffix : { Memory::String(" const&"), Memory::String(" mut&") })
+    for (const Memory::String suffix : { Memory::String(" &const"), Memory::String(" &mut"), Memory::String(" &cell") })
         if (key.size() > suffix.size() && key.compare(key.size() - suffix.size(), suffix.size(), suffix) == 0)
         {
             const auto element = InferenceArgumentType(key.substr(0, key.size() - suffix.size()), index, symbolic);
@@ -471,7 +476,8 @@ std::shared_ptr<MType> InferenceArgumentType(const Memory::String &text,
             auto result = Memory::makeShared<MType>();
             result->kind = MType::Ptr;
             result->elem = element;
-            result->readOnly = suffix == " const&";
+            result->readOnly = suffix == " &const";
+            result->cell = suffix == " &cell";
             index[key] = result;
             return result;
         }
@@ -515,12 +521,16 @@ bool UnifyGenericType(const std::shared_ptr<MType> &pattern, const std::shared_p
     if (pattern->unresolvedName && pattern->kind == MType::Struct
         && !g_genericPatterns.count(CanonicalInferenceName(pattern->name))
         && !ResolveImportedTypeNames(false, pattern)) return false;
+    /* 引用形参可以绑定按值实参（自动借用/临时物化），推导时解一层引用再匹配。 */
+    if (pattern->kind == MType::Ptr && actual->kind != MType::Ptr)
+        return UnifyGenericType(pattern->elem, actual, bindings);
     if (pattern->kind != actual->kind) return false;
     if (pattern->kind == MType::Func && pattern->name != actual->name) return false;
     if (pattern->kind == MType::Ptr || pattern->kind == MType::Array || IsContainer(pattern) || pattern->kind == MType::Func)
     {
         if (IsContainer(pattern) && pattern->name != actual->name) return false;
         if (pattern->kind == MType::Ptr && !pattern->readOnly && actual->readOnly) return false;
+        if (pattern->kind == MType::Ptr && !pattern->cell && !pattern->readOnly && actual->cell) return false;
         if (!UnifyGenericType(pattern->elem, actual->elem, bindings)) return false;
         if (pattern->elem2 && !UnifyGenericType(pattern->elem2, actual->elem2, bindings)) return false;
         if (pattern->paramTypes.size() != actual->paramTypes.size()) return false;
@@ -1122,7 +1132,7 @@ void InferKnownCallArguments(const MNode &callee, const Memory::Vector<int> &arg
 }
 
 /**
- * @brief 将标准迭代器适配器点调用归一为 std::iter 的泛型函数。
+ * @brief 将标准迭代器适配器点调用归一为 core 中的泛型函数。
  * @param id 调用节点。
  * @return 已重写返回 true；普通用户方法保持原状。
  */
@@ -1137,7 +1147,7 @@ bool RewriteIteratorCall(int id)
     Memory::String function;
     bool address = false;
     const auto made = lepus_generic::session.made.find(type->name);
-    if (made != lepus_generic::session.made.end() && made->second.generic->module == "std::iter" && made->second.generic->name == "Iter")
+    if (made != lepus_generic::session.made.end() && made->second.generic->module == "std::core" && made->second.generic->name == "Iter")
     {
         static const Memory::Set<Memory::String> adapters{
             "map", "filter", "filterMap", "mapWhile", "takeWhile", "skipWhile", "findMap",
@@ -1171,15 +1181,15 @@ bool RewriteIteratorCall(int id)
         const Memory::Vector<Memory::String> arguments{ GenericArgumentText(iterator->element), GenericArgumentText(type) };
         const auto specialized = lepus_generic::mangle("fromIterator", arguments);
         if (!lepus_generic::session.generics.count("fromIterator"))
-            return Fail("迭代器方法需要先 import std::iter：" + callee.s);
+            return Fail("迭代器方法需要先 import std::core：" + callee.s);
         if (!lepus_generic::session.made.count(specialized)) throw MInstantiationRequest{ "fromIterator", arguments };
         function = specialized;
     }
     if (function.empty()) return false;
     const auto generic = lepus_generic::session.generics.find(function);
-    if (!lepus_generic::session.made.count(function) && (generic == lepus_generic::session.generics.end() || generic->second.module != "std::iter") && FindFunctionOverloads("std::iter", function) == nullptr)
+    if (!lepus_generic::session.made.count(function) && (generic == lepus_generic::session.generics.end() || generic->second.module != "std::core") && FindFunctionOverloads("std::core", function) == nullptr)
     {
-        Fail("迭代器方法需要先 import std::iter：" + callee.s);
+        Fail("迭代器方法需要先 import std::core：" + callee.s);
         return false;
     }
     int source = receiver;
@@ -1191,7 +1201,7 @@ bool RewriteIteratorCall(int id)
     const int args = M_New(MNode::List);
     g_nodes[args].kids = N(node.kids[1]).kids;
     g_nodes[args].kids.insert(g_nodes[args].kids.begin(), source);
-    const int target = M_New(MNode::EnumCtor, "std::iter");
+    const int target = M_New(MNode::EnumCtor, "std::core");
     g_nodes[target].s2 = function;
     g_nodes[target].type2 = 0;
     g_nodes[id].kids = { target, args };
@@ -1414,6 +1424,186 @@ bool RewriteRangeCall(int id, bool pattern = false)
  * @param id 构造表达式节点编号。
  * @return 已识别并完成改写或报告歧义时返回 true，其他表达式返回 false。
  */
+/**
+ * @brief 计算方法级泛型模板的符号签名（形参模式与返回模式）。
+ * @param baseName 方法模板名（`Owner__method`）。
+ * @return 签名缓存节点；失败时登记诊断并返回空指针。
+ */
+const MGenericSignature *InferMethodTemplateSignature(const Memory::String &baseName)
+{
+    const auto found = lepus_generic::session.generics.find(baseName);
+    if (found == lepus_generic::session.generics.end() || !found->second.methodTemplate)
+        return Fail("找不到泛型方法模板：" + baseName), nullptr;
+    const auto cached = g_methodTemplateSignatures.find(baseName);
+    if (cached != g_methodTemplateSignatures.end()) return &cached->second;
+    lepus_generic::Generic probe = found->second;
+    Memory::Vector<Memory::String> arguments;
+    for (std::size_t i = 0; i < probe.params.size(); ++i)
+        arguments.push_back("McInferenceParameter" + Memory::toString(i));
+    lepus_generic::Expansion expansion{&probe, arguments, "McInferenceProbe"};
+    Memory::String source = lepus_generic::substitute(expansion);
+    Memory::Map<Memory::String, lepus_generic::Expansion> patterns;
+    Memory::Vector<Memory::String> pending;
+    Memory::Map<Memory::String, Memory::Set<Memory::String>> unchecked;
+    auto templates = lepus_generic::session.generics;
+    for (auto &item : templates)
+        for (auto &param : item.second.params)
+        {
+            param.constraint.clear();
+            param.constant = false;
+        }
+    Memory::String error;
+    if (!lepus_generic::rewrite(source, templates, unchecked, patterns, pending, error, 0u, found->second.module))
+        return Fail(error), nullptr;
+    const auto savedTop = g_top;
+    const auto savedModule = g_parseModule;
+    const auto nodeCount = g_nodes.size(), typeCount = g_types.size(), nameCount = g_names.size();
+    const auto savedCaptureSpecifications = lepus_lambda::captureSpecifications;
+    const auto savedLifetimeDirectives = lepus_lifetime::g_directiveNodes;
+    lepus::Engine parser;
+    int value = 0;
+    g_parseModule = found->second.module;
+    if (parser.runText(source, &value) != lepus::Status::Ok)
+    {
+        g_top = savedTop;
+        g_parseModule = savedModule;
+        g_nodes.resize(nodeCount);
+        g_types.resize(typeCount);
+        g_names.resize(nameCount);
+        lepus_lambda::captureSpecifications = savedCaptureSpecifications;
+        lepus_lifetime::g_directiveNodes = savedLifetimeDirectives;
+        return Fail("泛型方法的签名无法解析：" + baseName), nullptr;
+    }
+    MGenericSignature signature;
+    bool foundMethod = false;
+    for (int top : g_top)
+    {
+        const auto &node = N(top);
+        if (node.kind != MNode::ImplDecl || node.s2.size() != 0u || node.kids.empty()) continue;
+        for (const int memberId : N(node.kids[0]).kids)
+        {
+            const auto &member = N(memberId);
+            if (member.kind != MNode::MethodDef) continue;
+            signature.result = member.type >= 0 ? T(member.type) : nullptr;
+            for (int param : N(member.kids[0]).kids)
+            {
+                signature.params.push_back(T(N(param).type));
+                if (N(param).kids.empty() && N(param).i == 0) ++signature.required;
+                signature.variadic = signature.variadic || N(param).i != 0;
+            }
+            foundMethod = true;
+            break;
+        }
+        if (foundMethod) break;
+    }
+    g_top = savedTop;
+    g_parseModule = savedModule;
+    g_nodes.resize(nodeCount);
+    g_types.resize(typeCount);
+    g_names.resize(nameCount);
+    lepus_lambda::captureSpecifications = savedCaptureSpecifications;
+    lepus_lifetime::g_directiveNodes = savedLifetimeDirectives;
+    if (!foundMethod)
+    {
+        Fail("泛型方法模板缺少方法声明：" + baseName);
+        return nullptr;
+    }
+    const auto stored = g_methodTemplateSignatures.emplace(baseName, std::move(signature));
+    return &stored.first->second;
+}
+
+/**
+ * @brief 根据方法模板签名与实参推导方法级泛型实参。
+ * @param generic 方法模板定义。
+ * @param sig 符号签名。
+ * @param arguments 实参 AST 节点编号。
+ * @param args 输出完整类型实参文本。
+ * @return 推导成功时返回 true。
+ */
+bool InferGenericMethodArguments(const lepus_generic::Generic &generic, const MGenericSignature &sig,
+                                 const Memory::Vector<int> &arguments,
+                                 Memory::Vector<Memory::String> &args)
+{
+    if ((!sig.variadic && arguments.size() > sig.params.size()) || arguments.size() < sig.required)
+        return Fail("泛型方法 " + generic.methodName + " 的实参数量不匹配"), false;
+    Memory::Map<Memory::String, std::shared_ptr<MType>> bindings;
+    Memory::Vector<std::size_t> order;
+    for (std::size_t i = 0; i < arguments.size(); ++i)
+        if (!InferLambdaCallback(arguments[i], nullptr) && !IsOverloadedCallbackArgument(arguments[i]))
+            order.push_back(i);
+    for (std::size_t i = 0; i < arguments.size(); ++i)
+        if (!InferLambdaCallback(arguments[i], nullptr) && IsOverloadedCallbackArgument(arguments[i]))
+            order.push_back(i);
+    for (std::size_t i = 0; i < arguments.size(); ++i)
+        if (InferLambdaCallback(arguments[i], nullptr)) order.push_back(i);
+    for (const std::size_t i : order)
+    {
+        if (IsUnboundEmptyVariant(arguments[i])) continue;
+        auto pattern = sig.params[std::min(i, sig.params.size() - 1u)];
+        if (sig.variadic && i + 1u >= sig.params.size()) pattern = pattern->elem;
+        if (pattern->kind == MType::Func)
+            InferLambdaCallback(arguments[i], BoundCallbackType(pattern, bindings));
+        const auto actual = pattern->kind == MType::Func && IsOverloadedCallbackArgument(arguments[i]) ?
+                                InferOverloadedCallbackArgument(arguments[i], pattern, bindings) :
+                            pattern->kind == MType::Ptr ? RawExprType(arguments[i]) :
+                                                          ExprType(arguments[i]);
+        if (!actual) return false;
+        if (!UnifyGenericType(pattern, actual, bindings))
+        {
+            Fail("泛型方法 " + generic.methodName + " 的类型实参推导冲突，请显式指定类型实参\nnote: 第 " + Memory::toString(i + 1) + " 个实参实际为 " + Describe(actual) + "，形参模式为 " + Describe(pattern));
+            return false;
+        }
+    }
+    if (!CompleteGenericArguments(generic, bindings, args))
+    {
+        Memory::String missing;
+        for (std::size_t index = 0; index < generic.params.size(); ++index)
+            if (!bindings.count("McInferenceParameter" + Memory::toString(index)))
+            {
+                if (!missing.empty()) missing += ", ";
+                missing += generic.params[index].name;
+            }
+        Fail("无法推导泛型方法 " + generic.methodName + " 的全部类型实参，请显式指定\nnote: 未绑定类型参数：" + missing);
+        return false;
+    }
+    return true;
+}
+
+/**
+ * @brief 解析静态限定调用 `Type::method(...)` 的方法级泛型模板。
+ * @param id 静态调用节点（EnumCtor，type2 == 1）。
+ * @return 需要重放或已完成改写时返回 true；非泛型静态方法返回 false。
+ */
+bool ResolveGenericStaticMethodCall(int id)
+{
+    const MNode node = N(id);
+    if (node.kind != MNode::EnumCtor || node.type2 == 0) return false;
+    Memory::String ownerKey;
+    if (FindStruct(node.s, &ownerKey) == nullptr) return false;
+    const lepus_generic::Generic *methodTemplate = lepus_generic::FindMethodTemplate(ownerKey, node.s2, true);
+    if (!methodTemplate && ownerKey != node.s)
+        methodTemplate = lepus_generic::FindMethodTemplate(node.s, node.s2, true);
+    if (!methodTemplate) return false;
+    const lepus_generic::Generic &generic = *methodTemplate;
+    const auto collectConcrete = [&](const Memory::String &name) {
+        const MStructDef *owner = FindStruct(node.s);
+        if (!owner) return false;
+        for (const MMethod &method : owner->methods)
+            if (!method.superseded && method.isStatic && method.source == name) return true;
+        return false;
+    };
+    if (collectConcrete(node.s2)) return false;
+    const MGenericSignature *signature = InferMethodTemplateSignature(generic.name);
+    if (!signature) return false;
+    Memory::Vector<Memory::String> typeArguments;
+    if (!InferGenericMethodArguments(generic, *signature, node.kids, typeArguments)) return false;
+    const Memory::String specialized = lepus_generic::mangle(generic.name, typeArguments);
+    if (!lepus_generic::session.made.count(specialized))
+        throw MInstantiationRequest{ generic.name, typeArguments };
+    g_nodes[static_cast<std::size_t>(id)].s2 = specialized;
+    return true;
+}
+
 bool InferGenericConstructor(int id)
 {
     const auto node = N(id);

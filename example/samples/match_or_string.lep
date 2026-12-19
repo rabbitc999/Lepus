@@ -1,29 +1,29 @@
 /* 或模式、字符串比较守卫和匹配主体仅求值一次。 */
 int64 calls = 0;
-String subject() { calls = calls + 1; return "a" + "bc"; }
-int64 classify(String text) {
+fn subject() -> String { calls = calls + 1; return "a" + "bc"; }
+fn classify(String text) -> int64 {
     match (text) {
         "none" | "other" => { return 2; }
         _ if (text >= "a" && text < "z") || (text >= "A" && text <= "Z") => { int64 result = 1; return result; }
         _ => { return 0; }
     }
 }
-int64 closed(String text) {
+fn closed(String text) -> int64 {
     match (text) { _ if text >= "a" && text <= "z" => { return 1; } _ => { return 0; } }
 }
-int64 halfOpen(String text) {
+fn halfOpen(String text) -> int64 {
     match (text) { _ if text >= "a" && text < "z" => { return 1; } _ => { return 0; } }
 }
 
 enum Event { A(int64 value), B(int64 value), C, D };
-int64 eventValue(Event event) {
+fn eventValue(Event event) -> int64 {
     match (event) {
         Event::A(value) | Event::B(value) => { return value; }
         Event::C | Event::D => { return 0; }
     }
     return -1;
 }
-void main() {
+fn main() {
     assert(classify("a") == 1 && classify("y") == 1 && classify("z") == 0);
     assert(classify("A") == 1 && classify("Z") == 1 && classify("zz") == 0);
     assert(classify("") == 0 && classify("none") == 2 && classify("other") == 2);

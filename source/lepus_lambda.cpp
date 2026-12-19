@@ -354,7 +354,7 @@ bool run(preprocess::Result &result, Memory::String &error)
          it != end; ++it)
     {
         const Memory::String type = trim((*it)[1].str());
-        if (type == "return" || type == "struct" || type == "interface" || type == "enum" || type == "module" || type == "import" || type == "fn") continue;
+        if (type == "return" || type == "struct" || type == "trait" || type == "interface" || type == "enum" || type == "module" || type == "import" || type == "fn") continue;
         if (type != "let") variables[(*it)[2].str()] = type;
     }
 
@@ -602,7 +602,9 @@ bool run(preprocess::Result &result, Memory::String &error)
             if (entry.first > at) break;
             module = entry.second;
         }
-        generated += "\nmodule " + module + ";\n" + resultType + " " + function + genericParameters + "(" + parameterText + ") { " + loweredBody + " }\n";
+        Memory::String header = "fn " + function + genericParameters + "(" + parameterText + ") ";
+        if (resultType != "void") header += "-> " + (resultType == "let" ? Memory::String("_") : resultType) + " ";
+        generated += "\nmodule " + module + ";\n" + header + "{ " + loweredBody + " }\n";
         const std::size_t line = 1u + static_cast<std::size_t>(std::count(result.text.begin(), result.text.begin() + static_cast<std::ptrdiff_t>(at), '\n'));
         preprocess::LineOrigin origin;
         if (line <= result.lineMap.size()) origin = result.lineMap[line - 1u];

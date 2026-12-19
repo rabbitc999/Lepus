@@ -1,2 +1,2 @@
 import build_option_flags;
-void main() { println("{},{}", targetSystem(), targetCpu()); }
+fn main() { println("{},{}", targetSystem(), targetCpu()); }

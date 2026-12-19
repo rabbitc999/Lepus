@@ -1,2 +1,2 @@
-int64 sum(int64... values) { return len(values); }
-void main() { let __ignored1 = sum(1, "bad"); }
+fn sum(int64... values) -> int64 { return len(values); }
+fn main() { let __ignored1 = sum(1, "bad"); }

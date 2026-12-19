@@ -4,4 +4,4 @@ Number operator+(Number left, Number right) {
     return left;
 }
 
-void main() { }
+fn main() { }

@@ -2,11 +2,11 @@ struct Fixed { int64 marker; }
 struct Pair<A, B> { A first; B second; }
 struct Outer<T> { Pair<Pair<T, Fixed>, String> nested; }
 
-T read<T>(Pair<Pair<T, Fixed>, String> value) {
+fn read<T>(Pair<Pair<T, Fixed>, String> value) -> T {
     return value.first.first;
 }
 
-void main() {
+fn main() {
     Outer<String> text;
     text.nested.first.first = "nested";
     text.nested.second = "tail";

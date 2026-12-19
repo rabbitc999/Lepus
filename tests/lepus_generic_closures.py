@@ -10,14 +10,14 @@ def main():
     parser.add_argument('--lepus', type=Path, default=compiler_path())
     compiler = parser.parse_args().lepus.resolve()
     accepted = {
-        'identity': ('''void main() {
+        'identity': ('''fn main() {
             let f = fn<T>(T x) { x };
             assert(f(3) == 3);
             assert(f("hello") == "hello");
             assert(f<int64>(4) == 4);
 
         }''', ''),
-        'specialization': ('''void main() {
+        'specialization': ('''fn main() {
             let f = fn<T, U>(T x, U y) { 1 };
             f<T, int64> = fn(T x, int64 y) { 2 };
             f<int64, int64> = fn(int64 x, int64 y) { 3 };
@@ -26,8 +26,8 @@ def main():
             assert(f(1, 2) == 3);
 
         }''', ''),
-        'shared_capture': ('''void main() {
-            int64 state = 0;
+        'shared_capture': ('''fn main() {
+            let mut state : int64 = 0;
             let f = fn<T> copy[state](T x) {
                 state += 1;
                 return state;
@@ -49,31 +49,31 @@ def main():
             let f = fn<T>(T x) { x };
             f<int64> = fn(int64 x) { x + 1 };
         };
-        void main() {
-            S s;
+        fn main() {
+            let mut s : S;
             assert(s.f(2) == 3);
             assert(s.f<String>("member") == "member");
-            S other = s;
+            let mut other : S = s;
             assert(other.f(true));
 
         }''', ''),
-        'generic_parameter': ('''int64 apply<F>(F f) { return f(3); }
+        'generic_parameter': ('''fn apply<F>(F f) -> int64 { return f(3); }
         struct Box<F> { F value; };
-        int64 boxed<F>(F f) {
-            Box<F> box;
+        fn boxed<F>(F f) -> int64 {
+            let mut box : Box<F>;
             box.value = f;
             return box.value(5);
         }
-        void main() {
+        fn main() {
             let f = fn<T>(T x) { x + 1 };
             assert(apply(f) == 4);
             assert(boxed(f) == 6);
-            let plain = int64 fn(int64 x) { x * 2 };
+            let plain = fn (int64 x) -> int64 { x * 2 };
             assert(apply(plain) == 6);
 
         }''', ''),
-        'borrow': ('''void main() {
-            int64 state = 1;
+        'borrow': ('''fn main() {
+            let mut state : int64 = 1;
             let f = fn<T> mut[state](T x) {
                 state += 1;
                 return state;
@@ -85,7 +85,7 @@ def main():
         }''', ''),
     }
     accepted.update({
-        'full_resolves_overlap': ('''void main() {
+        'full_resolves_overlap': ('''fn main() {
             let f = fn<T, U>(T x, U y) { 0 };
             f<T, int64> = fn(T x, int64 y) { 1 };
             f<int64, U> = fn(int64 x, U y) { 2 };
@@ -93,34 +93,34 @@ def main():
             assert(f(1, 2) == 3);
 
         }''', ''),
-        'member_capture': ('''int64 initial = 4;
+        'member_capture': ('''let mut initial : int64 = 4;
         struct S {
             let f = fn<T> copy[initial](T x) {
                 initial += 1;
                 return initial;
             };
         };
-        void main() {
-            int64 initial = 99;
-            S first;
-            S second;
+        fn main() {
+            let mut initial : int64 = 99;
+            let mut first : S;
+            let mut second : S;
             assert(first.f(1) == 5);
             assert(first.f(true) == 6);
             assert(second.f(1) == 5);
             assert(initial == 99);
 
         }''', ''),
-        'void': ('''void main() {
-            int64 count = 0;
+        'void': ('''fn main() {
+            let mut count : int64 = 0;
             let f = fn<T> mut[count](T x) { count += 1; };
             f(1);
             f(true);
             assert(count == 2);
 
         }''', ''),
-        'generic_reference': ('''int64 apply<F>(F const& f) { return f(3); }
-        void main() {
-            int64 offset = 2;
+        'generic_reference': ('''fn apply<F>(F &const f) -> int64 { return f(3); }
+        fn main() {
+            let mut offset : int64 = 2;
             let f = fn<T> copy[offset](T x) { x + offset };
             assert(apply(&f) == 5);
 
@@ -130,32 +130,32 @@ def main():
         'outer_struct': ('''struct S<T> {
             let f = fn<U>(T value, U ignored) { value };
         };
-        void main() {
-            S<int64> numbers;
-            S<String> text;
+        fn main() {
+            let mut numbers : S<int64>;
+            let mut text : S<String>;
             assert(numbers.f(7, true) == 7);
             assert(text.f("outer", 1) == "outer");
 
         }''', ''),
-        'outer_function': ('''let make<T>(T value) {
+        'outer_function': ('''fn make<T>(T value) -> _ {
             let callback = fn<U> copy[value](U ignored) { value };
             return callback;
         }
-        void main() {
+        fn main() {
             let number = make(7);
             let text = make("outer");
             assert(number(true) == 7);
             assert(text(1) == "outer");
 
         }''', ''),
-        'generic_explicit_call': ('''int64 apply<F>(F operation) { return operation<int64>(3); }
-        void main() {
+        'generic_explicit_call': ('''fn apply<F>(F operation) -> int64 { return operation<int64>(3); }
+        fn main() {
             let f = fn<T>(T value) { value + 1 };
             assert(apply(f) == 4);
 
         }''', ''),
-        'specialization_parameter_shadow': ('''void main() {
-            int64 state = 5;
+        'specialization_parameter_shadow': ('''fn main() {
+            let mut state : int64 = 5;
             let f = fn<T> copy[state](T value) { state + 1 };
             f<int64> = fn(int64 state) { state + 2 };
             assert(f(true) == 6);
@@ -164,7 +164,7 @@ def main():
         }''', ''),
     })
     accepted.update({
-        'comments': ('''void main() {
+        'comments': ('''fn main() {
             let f = fn</* type */ T>(T x) {
                 x // retain the return expression
             };
@@ -173,66 +173,66 @@ def main():
             assert(g<int64>(4) == 4);
 
         }''', ''),
-        'default_type': ('''void main() {
+        'default_type': ('''fn main() {
             let f = fn<T, U = int64>(T x) { cast<U>(x) };
             assert(f(3) == 3);
 
         }''', ''),
-        'mutable_reference': ('''void main() {
-            let f = fn<T>(T mut& value) {
+        'mutable_reference': ('''fn main() {
+            let f = fn<T>(T &mut value) {
                 value += 1;
                 return value;
             };
-            int64 value = 1;
+            let mut value : int64 = 1;
             assert(f(&value) == 2);
             assert(value == 2);
 
         }''', ''),
     })
     accepted.update({
-        'typed_struct': ('struct A<T> { T fn(T, int32) a; int32 fn(T, int32) b; };\nint32 add(int32 x, int32 c) { return x + c; }\nint32 mul(int32 x, int32 c) { return x * c; }\nvoid main() { A<int32> x; x.a = add; x.b = mul; println("{} {}", x.a(3, 4), x.b(3, 4)); return; }', '7 12'),
-        'typed_local': ('int32 A<T>(int32 c) { T fn(T, int32) a; int32 fn(T, int32) b; a = fn(T x, int32 y) { x + cast<T>(y) }; b = int32 fn(T x, int32 y) { cast<int32>(x) * y }; println("{} {}", a(cast<T>(3), c), b(cast<T>(3), c)); return 0; } void main() { int32 c = 4; let __boom = A<int32>(c); }', '7 12'),
-        'typed_enum_payload': ('enum A<T> { Pair(T fn(T, int32) a, int32 fn(T, int32) b) };\nint32 add(int32 x, int32 c) { return x + c; }\nint32 mul(int32 x, int32 c) { return x * c; }\nvoid main() { A<int32> x = A<int32>::Pair(add, mul); match(x) { Pair(a, b) => { println("{} {}", a(3, 4), b(3, 4)); } } return; }', '7 12'),
-        'typed_opcode': ('opcode A { new=__std_bint_from_int; drop=__std_bint_drop; copy=__std_bint_copy; int32 fn(int32, int32) a; int32 fn(int32, int32) b; };\nint32 add(int32 x, int32 c) { return x + c; }\nint32 mul(int32 x, int32 c) { return x * c; }\nvoid main() { A x; x.a = add; x.b = mul; println("{} {}", x.a(3, 4), x.b(3, 4)); return; }', '7 12'),
-        'typed_struct_capture': ('struct A<T> { T fn(T, int32) a; int32 fn(T, int32) b; };\nvoid main() { int32 state = 10; A<int32> x; x.a = int32 fn copy(int32 v, int32 c) { state += c; return v + state; }; let copied = x; int32 v = 3; int32 four = 4; int32 one = 1; println("{} {} {}", x.a(v, four), copied.a(v, one), x.a(v, one)); return; }', '17 14 18'),
-        'typed_opcode_capture': ('opcode A { new=__std_bint_from_int; drop=__std_bint_drop; copy=__std_bint_copy; int32 fn(int32, int32) a; int32 fn(int32, int32) b; };\nvoid main() { int32 state = 10; A x = A::new(0); x.a = int32 fn copy(int32 v, int32 c) { state += c; return v + state; }; let copied = x; int32 v = 3; int32 four = 4; int32 one = 1; println("{} {} {}", x.a(v, four), copied.a(v, one), x.a(v, one)); return; }', '17 14 18'),
+        'typed_struct': ('struct A<T> { T fn(T, int32) a; int32 fn(T, int32) b; };\nfn add(int32 x, int32 c) -> int32 { return x + c; }\nfn mul(int32 x, int32 c) -> int32 { return x * c; }\nfn main() { let mut x : A<int32>; x.a = add; x.b = mul; println("{} {}", x.a(3, 4), x.b(3, 4)); return; }', '7 12'),
+        'typed_local': ('fn A<T>(int32 c) -> int32 { T fn(T, int32) a; int32 fn(T, int32) b; a = fn(T x, int32 y) { x + cast<T>(y) }; b = fn (T x, int32 y) -> int32 { cast<int32>(x) * y }; println("{} {}", a(cast<T>(3), c), b(cast<T>(3), c)); return 0; } fn main() { let mut c : int32 = 4; let __boom = A<int32>(c); }', '7 12'),
+        'typed_enum_payload': ('enum A<T> { Pair(T fn(T, int32) a, int32 fn(T, int32) b) };\nfn add(int32 x, int32 c) -> int32 { return x + c; }\nfn mul(int32 x, int32 c) -> int32 { return x * c; }\nfn main() { let mut x : A<int32> = A<int32>::Pair(add, mul); match(x) { Pair(a, b) => { println("{} {}", a(3, 4), b(3, 4)); } } return; }', '7 12'),
+        'typed_opcode': ('opcode A { new=std::core::__bootStringNew; drop=std::core::__bootStringDrop; copy=std::core::__bootStringCopy; int32 fn(int32, int32) a; int32 fn(int32, int32) b; };\nfn add(int32 x, int32 c) -> int32 { return x + c; }\nfn mul(int32 x, int32 c) -> int32 { return x * c; }\nfn main() { let mut x : A; x.a = add; x.b = mul; println("{} {}", x.a(3, 4), x.b(3, 4)); return; }', '7 12'),
+        'typed_struct_capture': ('struct A<T> { T fn(T, int32) a; int32 fn(T, int32) b; };\nfn main() { let mut state : int32 = 10; let mut x : A<int32>; x.a = fn copy (int32 v, int32 c) -> int32 { state += c; return v + state; }; let copied = x; let mut v : int32 = 3; let mut four : int32 = 4; let mut one : int32 = 1; println("{} {} {}", x.a(v, four), copied.a(v, one), x.a(v, one)); return; }', '17 14 18'),
+        'typed_opcode_capture': ('opcode A { new=std::core::__bootStringNew; drop=std::core::__bootStringDrop; copy=std::core::__bootStringCopy; int32 fn(int32, int32) a; int32 fn(int32, int32) b; };\nfn main() { let mut state : int32 = 10; let mut x : A = A::new(); x.a = fn copy (int32 v, int32 c) -> int32 { state += c; return v + state; }; let copied = x; let mut v : int32 = 3; let mut four : int32 = 4; let mut one : int32 = 1; println("{} {} {}", x.a(v, four), copied.a(v, one), x.a(v, one)); return; }', '17 14 18'),
     })
     rejected = {
-        'duplicate': '''void main() {
+        'duplicate': '''fn main() {
             let f = fn<T>(T x) { x };
             f<int64> = fn(int64 x) { x };
             f<int64> = fn(int64 x) { x + 1 };
         }''',
-        'ambiguous': '''void main() {
+        'ambiguous': '''fn main() {
             let f = fn<T, U>(T x, U y) { 0 };
             f<T, int64> = fn(T x, int64 y) { 1 };
             f<int64, U> = fn(int64 x, U y) { 2 };
             f(1, 2);
         }''',
-        'conflicting_inference': '''void main() {
+        'conflicting_inference': '''fn main() {
             let f = fn<T>(T x, T y) { x };
             f(1, true);
         }''',
-        'missing_parameter': '''void main() {
+        'missing_parameter': '''fn main() {
             let f = fn<T, U>(T x) { x };
             f(1);
         }''',
-        'moved_source': '''void main() {
-            String text = "captured";
+        'moved_source': '''fn main() {
+            let mut text : String = "captured";
             let f = fn<T>(T x) { text.len() };
-            let owner = String fn move[text]() { text };
+            let owner = fn move[text] () -> String { text };
             f(1);
         }''',
     }
     rejected['explicit_moved_source'] = rejected['moved_source'].replace('f(1);', 'f<int64>(1);')
-    rejected['readonly_capture'] = '''void main() {
-        int64 state = 0;
+    rejected['readonly_capture'] = '''fn main() {
+        let mut state : int64 = 0;
         let f = fn<T>(T value) { state += 1; return state; };
         f(1);
     }'''
     rejected.update({
-        'typed_enum_members': 'enum A<T> { Empty, Some(T item); T fn(T, int32) a; int32 fn(T, int32) b; };\nint32 add(int32 x, int32 c) { return x + c; }\nint32 mul(int32 x, int32 c) { return x * c; }\nvoid main() { A<int32> x = A<int32>::Empty; x.a = add; x.b = mul; println("{} {}", x.a(3, 4), x.b(3, 4)); return; }',
-        'typed_opcode_generic': 'opcode A<T> { new=__std_bint_from_int; drop=__std_bint_drop; copy=__std_bint_copy; T fn(T, int32) a; int32 fn(T, int32) b; };\nint32 add(int32 x, int32 c) { return x + c; }\nint32 mul(int32 x, int32 c) { return x * c; }\nvoid main() { A<int32> x; x.a = add; x.b = mul; println("{} {}", x.a(3, 4), x.b(3, 4)); return; }',
+        'typed_enum_members': 'enum A<T> { Empty, Some(T item); T fn(T, int32) a; int32 fn(T, int32) b; };\nfn add(int32 x, int32 c) -> int32 { return x + c; }\nfn mul(int32 x, int32 c) -> int32 { return x * c; }\nfn main() { let mut x : A<int32> = A<int32>::Empty; x.a = add; x.b = mul; println("{} {}", x.a(3, 4), x.b(3, 4)); return; }',
+        'typed_opcode_generic': 'opcode A<T> { new=std::core::__bootStringNew; drop=std::core::__bootStringDrop; copy=std::core::__bootStringCopy; T fn(T, int32) a; int32 fn(T, int32) b; };\nfn add(int32 x, int32 c) -> int32 { return x + c; }\nfn mul(int32 x, int32 c) -> int32 { return x * c; }\nfn main() { let mut x : A<int32>; x.a = add; x.b = mul; println("{} {}", x.a(3, 4), x.b(3, 4)); return; }',
     })
     with tempfile.TemporaryDirectory(prefix='lepus-generic-closures-') as directory:
         work = Path(directory)

@@ -1,8 +1,8 @@
 $replace ECHO(value) $stringify(value)
 $replace f "prefix"
 int64 counter=0;
-int64 next(){counter=counter+1;return counter;}
-void main(){
+fn next() -> int64 {counter=counter+1;return counter;}
+fn main() {
     int64 f=7;String ordinary="{f}";assert(ordinary=="{f}");
     String text=f"value {f+1} {next()} {next()} \{literal\} {f"inner {3}"}";
     assert(text=="value 8 1 2 {literal} inner 3");assert(counter==2);

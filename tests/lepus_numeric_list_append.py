@@ -16,14 +16,14 @@ ROOT = Path(__file__).resolve().parents[1]
 def fixture():
     """生成完整类型矩阵源码；只验证程序，不参与生产 LLVM 生成。"""
     source = '''@Export("numeric_list_fill")
-int64 numericFill(int64 seed){
+fn numericFill(int64 seed) -> int64 {
     List<int64> values;int64 i=0;
     while(i<257){values.push(seed+i);i=i+1;}
-    unsafe{int64 mut& raw=(int64 mut&)(int64)std::core::address(&values);
+    unsafe{int64 &mut raw=(int64 &mut)(int64)std::core::address(&values);
         assert(std::core::__listStorageCapacity(*raw)==512);}
     int64 result=0;i=0;while(i<values.len()){result=result+values[i];i=i+1;}return result;
 }
-void main(){assert(numericFill(3)==33667);
+fn main() {assert(numericFill(3)==33667);
 '''
     cases = (
         ('int8', '(int8)-128'), ('int8', '(int8)127'), ('uint8', '(uint8)255'),
@@ -62,12 +62,12 @@ int64 integerSource=17;
 List<float32> converted32;converted32.push(integerSource);assert(converted32[0]==17.0);
 List<float64> converted64;converted64.push(integerSource);assert(converted64[0]==17.0);
 List<float64> opaqueSource;opaqueSource.push(1.25);List<int64> opaqueDestination;
-unsafe{int64 mut& from=(int64 mut&)(int64)std::core::address(&opaqueSource);
-int64 mut& to=(int64 mut&)(int64)std::core::address(&opaqueDestination);
+unsafe{int64 &mut from=(int64 &mut)(int64)std::core::address(&opaqueSource);
+int64 &mut to=(int64 &mut)(int64)std::core::address(&opaqueDestination);
 std::core::__bootListPushI(*to,std::core::__listStorageReadI(*from,0,0,0),0,0);
 assert(std::core::__bootListFindI(*to,(int64)std::core::__bootFloat64Bits(1.25),0,0)==0);}
 List<int64> reserved;int64 handle=0;
-unsafe{int64 mut& raw=(int64 mut&)(int64)std::core::address(&reserved);handle=*raw;
+unsafe{int64 &mut raw=(int64 &mut)(int64)std::core::address(&reserved);handle=*raw;
 std::core::__bootListReserve(handle,33);}
 int64 i=0;while(i<33){reserved.push(i);i=i+1;}
 unsafe{assert(std::core::__listStorageCapacity(handle)==33);}
@@ -128,11 +128,11 @@ def main():
         assert bool(direct_length) == views, (label, work)
         (work / (label + '-fill.ll')).write_text(bodies[0] + '\n', encoding='utf-8')
         errors = {
-            'invalid': ('void main(){unsafe{std::core::__bootListPushI(0,1,0,0);}}', 'List storage'),
-            'bounds': ('''void main(){List<int64> values;values.push(7);
+            'invalid': ('fn main() {unsafe{std::core::__bootListPushI(0,1,0,0);}}', 'List storage'),
+            'bounds': ('''fn main() {List<int64> values;values.push(7);
 assert(values[0]==7);println("{}",values[1]);}''', 'vec 下标越界'),
-            'lease': ('''void main(){List<int64> values;values.push(1);int64 handle=0;
-unsafe{int64 mut& raw=(int64 mut&)(int64)std::core::address(&values);handle=*raw;}
+            'lease': ('''fn main() {List<int64> values;values.push(1);int64 handle=0;
+unsafe{int64 &mut raw=(int64 &mut)(int64)std::core::address(&values);handle=*raw;}
 for(int64 value in values){unsafe{std::core::__bootListPushI(handle,value,0,0);}}}''',
                       '活跃 for-in 引用期间不能移动或删除列表元素'),
         }

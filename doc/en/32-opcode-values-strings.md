@@ -8,9 +8,7 @@ Host storage follows actual ownership. Database connections and timer sources ha
 
 ## Ownership and copying
 
-`std::sql::Database` is a noncopyable owning opcode. Transfer ownership with `move value`. Database keeps connection state, driver, error and affected rows in one host record, closes automatically and permits repeated close calls. Buffers created with `new` use ordinary scope ownership, and borrowed spans must remain within that storage lifetime.
 
-`std::event::Timer` owns a noncopyable private opcode. Scope exit and stop cancel the source; `id()` and `Event.timer` are source identities and carry no release responsibility. `Random` deeply copies the current sequence position, so copies advance independently while fixed seeds remain reproducible.
 
 Graph, UnionFind, binary and general trees, red-black trees, heaps and linked lists keep persistent host state. Ordinary copies are deep copies; queries and mutations do not round-trip internal arrays. Graph.snapshot exports adjacency arrays and attributes. UnionFind.parents/sizes export explicit copies; find compresses paths in place and unionSets merges by size without copying the full capacity. BinarySearchTree and GeneralTree snapshots include live-slot flags and the root; MinHeap.snapshot exports its heap array. Traversals and LinkedList.toArray return independent result lists. Modifying any snapshot does not modify the source.
 
@@ -56,4 +54,4 @@ replace aliases replaceAll. Replacements are nonoverlapping; an empty needle lea
 
 split(separator,keepEmpty=true) retains leading, interior and trailing empty fields. Empty separators split UTF-8 code points. splitWhitespace drops empty fields. lines(keepEmpty=true) treats CRLF as one separator and also accepts standalone CR/LF, retaining trailing empty lines by default. join(items) uses the receiver as separator and returns empty for an empty list. Existing chars() remains a lazy std::iter entry point; unicodeChars returns an independent List<String> directly.
 
-See the [string example](../../example/samples/string_methods.lep), [ownership example](../../example/samples/opcode_value_semantics.lep) and [red-black deletion example](../../example/samples/std_red_black_delete.lep). Strings have 1,050 additional deterministic Python differential assertions. Other libraries are sampled with a fixed seed rather than tested in full.
+See the [string example](../../example/samples/string_methods.lep), ownership example and red-black deletion example. Strings have 1,050 additional deterministic Python differential assertions. Other libraries are sampled with a fixed seed rather than tested in full.

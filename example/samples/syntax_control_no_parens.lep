@@ -1,13 +1,13 @@
 /* 控制流条件的圆括号可选：if / elif / else if / while / while-else / for-in。
  * 三段式 for 仍要求圆括号；loop 本来就不带条件括号。 */
-int64 classify(int64 value) {
+fn classify(int64 value) -> int64 {
     if value < 0 { return -1; }
     elif value == 0 { return 0; }
     else if value == 1 { return 1; }
     else { return 2; }
 }
 
-void main() {
+fn main() {
     bool flag = true;
     int64 hits = 0;
 

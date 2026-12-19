@@ -7,7 +7,7 @@
  * `x = inputInt();` 从输入取一项写进变量（这里是两个整数）。
  */
 
-void main() {
+fn main() {
     int64 a = 0;
     int64 b = 0;
     a = inputInt();

@@ -1,7 +1,7 @@
 int32 counter = 0;
-int32 next() { counter += 1; return counter; }
+fn next() -> int32 { counter += 1; return counter; }
 
-void main() {
+fn main() {
     int32 value = 3;
     print(f"value={value};");
     println(f"next={next()} {next()};literal=\{x\};percent=100%");

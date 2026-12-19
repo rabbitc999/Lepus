@@ -1,5 +1,5 @@
 import std::regex;
-void main() {
+fn main() {
     let parsed = std::regex::Regex::compile("([a-z]+)-([0-9]+)");
     let rule = parsed.unwrap();
     println("{}", rule.fullMatch("abc-123"));

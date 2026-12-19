@@ -1,1 +1,1 @@
-void main() { let value = {}; }
+fn main() { let value = {}; }

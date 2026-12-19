@@ -17,14 +17,14 @@ endif
 
 # local.mk —— 生成工程自己的挂载点（生成的 Makefile 末尾有 `-include local.mk`）。
 #
-# lepus 自带 ast / vm / bignum 三份源码副本，只有前处理仍用仓库里的库：
+# lepus 自带 ast / vm 两份源码副本，只有前处理仍用仓库里的库：
 #   * source/ast：已检查 AST 与可选的兼容四元式生成
 #   * source/ircode：四元式兼容工具与共享原生运行时（优化交给 LLVM）
 #   * source/preprocess：`%include` / `%if` / `%define` 那一步（源码进解析器之前）
-# 三份副本各跑 `make -C source/<名字>`（产物仍落在仓库根的 `build/<名字>/`），
+# 两份副本各跑 `make -C source/<名字>`（产物仍落在仓库根的 `build/<名字>/`），
 # 所有依赖都使用 LEPUS 内部副本。
 #
-# 注意：`source/{ast,ircode,bignum}` 是从 HareParse 的 `library/` 复制进来的**副本**，
+# 注意：`source/{ast,ircode}` 是从 HareParse 的 `library/` 复制进来的**副本**，
 # 这些库副本只在本仓库演进，不修改或同步外部 HareParse 仓库。
 #
 # 生成源码与报告位于 source/，对象文件与静态库位于 $(LEPUS_BUILD_ROOT)/lepus-frontend/。
@@ -37,13 +37,7 @@ AST_LIB := $(LEPUS_BUILD_ROOT)/lepus-runtime/libast.a
 VM_BUILD := $(LEPUS_BUILD_ROOT)/lepus-ircode-aot-core
 HOST_BUILD := $(LEPUS_BUILD_ROOT)/lepus-host-records
 HOST_LIB := $(HOST_BUILD)/librecords.a
-CAS_BUILD := $(LEPUS_BUILD_ROOT)/lepus-cas
-CAS_SOURCE_NAMES := $(shell $(PYTHON) tools/cas_sources.py)
-CAS_OBJS := $(addprefix $(CAS_BUILD)/,$(patsubst %.c,%.o,$(CAS_SOURCE_NAMES:.cpp=.o)))
 IPAGE_OBJS := $(HOST_BUILD)/ipage_sql.o $(HOST_BUILD)/ipage_dialect.o
-ifneq ($(filter 1,$(NO_LEPUS_STD) $(NO_LEPUS_STD_CAS) $(NO_LEPUS_BIG_INT)),)
-CAS_OBJS :=
-endif
 VM_LIB  := $(VM_BUILD)/libstackvm.a
 VM_SOURCE_NAMES := $(shell $(PYTHON) tools/stackvm_sources.py --aot-only)
 VM_OBJS := $(addprefix $(VM_BUILD)/,$(VM_SOURCE_NAMES:.cpp=.o))
@@ -68,7 +62,7 @@ $(LEPUS_DEPENDENCY_DIR)/sqlite/sqlite3.c $(LEPUS_DEPENDENCY_DIR)/sqlite/sqlite3.
 # caspp / ipage 走 LEPUS_LIBRARY_DIR；SQLite / miniz 从构建缓存读取。
 LEPUS_INCLUDES := -I$(LEPUS_SOURCE_DIR) -I$(LEPUS_LIBRARY_DIR) \
     -I$(LEPUS_SOURCE_DIR)/allocator -I$(LEPUS_SOURCE_DIR)/lsp \
-    -I$(LEPUS_SOURCE_DIR)/bignum -I$(LEPUS_SOURCE_DIR)/json -I$(LEPUS_SOURCE_DIR)/toml \
+    -I$(LEPUS_SOURCE_DIR)/json -I$(LEPUS_SOURCE_DIR)/toml \
     -I$(LEPUS_DEPENDENCY_DIR)/sqlite -I$(LEPUS_DEPENDENCY_DIR)/miniz -I$(LEPUS_SOURCE_DIR)/console -I$(LEPUS_SOURCE_DIR)/lztext
 override CXXFLAGS += -DRUNTIME_BUILD_ONLY=1 -DLEPUS_CUSTOM_ALLOCATOR=1 -pthread $(LEPUS_INCLUDES) -I$(AST_DIR) -I$(VM_DIR) -I$(PP_DIR)
 
@@ -121,16 +115,6 @@ $(VM_BUILD)/%.o: $(VM_DIR)/%.cpp | $(VM_BUILD)
 	$(CXX) $(CXXFLAGS) -MMD -MP -I$(VM_DIR) -c $< -o $@
 -include $(wildcard $(VM_BUILD)/*.d)
 
-$(HOST_BUILD)/bigint.o: source/bignum/bigint.cpp source/bignum/bigint.hpp | $(HOST_BUILD)
-	$(CXX) $(CXXFLAGS) -MMD -MP -I$(LEPUS_LIBRARY_DIR)/bignum -c $< -o $@
-
-$(HOST_BUILD)/bigfloat.o: source/bignum/bigfloat.cpp source/bignum/bigfloat.hpp source/bignum/bigint.hpp | $(HOST_BUILD)
-	$(CXX) $(CXXFLAGS) -MMD -MP -I$(LEPUS_LIBRARY_DIR)/bignum -c $< -o $@
-
-BIGINT_C_SRCS := $(wildcard source/bignum/lepus_big*.c)
-BIGINT_MODULE_OBJS := $(patsubst source/bignum/%.c,$(HOST_BUILD)/%.o,$(BIGINT_C_SRCS))
-$(filter-out $(HOST_BUILD)/runtime_%,$(BIGINT_MODULE_OBJS)): $(HOST_BUILD)/%.o: source/bignum/%.c $(LEPUS_BUILD_ROOT)/lepus-runtime/buildConfig.json | $(HOST_BUILD)
-	$(CC) $(CFLAGS) -MMD -MP -c $< -o $@
 RUNTIME_C_SRCS := $(wildcard source/runtime_c/*.c)
 RUNTIME_C_OBJS := $(patsubst source/runtime_c/%.c,$(HOST_BUILD)/runtime_%.o,$(RUNTIME_C_SRCS))
 $(RUNTIME_C_OBJS): $(LEPUS_BUILD_ROOT)/lepus-runtime/buildConfig.json
@@ -141,12 +125,6 @@ $(HOST_BUILD)/tomlc17.o: $(LEPUS_DEPENDENCY_DIR)/tomlc17/src/lepus_tomlc17.c $(L
 
 $(HOST_BUILD)/yyjson.o: $(LEPUS_DEPENDENCY_DIR)/yyjson/src/yyjson.c $(LEPUS_DEPENDENCY_DIR)/yyjson/src/yyjson.h $(LEPUS_BUILD_ROOT)/lepus-runtime/buildConfig.json | $(HOST_BUILD)
 	$(CC) $(CFLAGS) -DYYJSON_DISABLE_FILE=1 -DYYJSON_DISABLE_WRITER=1 -DYYJSON_DISABLE_UTILS=1 -DYYJSON_DISABLE_INCR_READER=1 -DYYJSON_READER_DEPTH_LIMIT=256 -MMD -MP -c $< -o $@
-
--include $(BIGINT_MODULE_OBJS:.o=.d) $(HOST_BUILD)/bigint.d $(HOST_BUILD)/bigfloat.d
-
-BIGFLOAT_MATH_OBJS := $(HOST_BUILD)/bigfloat_roots.o $(HOST_BUILD)/bigfloat_transcendental.o $(HOST_BUILD)/bigfloat_trigonometry.o
-$(BIGFLOAT_MATH_OBJS): $(HOST_BUILD)/%.o: source/bignum/%.cpp $(LEPUS_BUILD_ROOT)/lepus-runtime/buildConfig.json | $(HOST_BUILD)
-	$(CXX) $(CXXFLAGS) -MMD -MP -I$(LEPUS_LIBRARY_DIR)/bignum -c $< -o $@
 
 $(HOST_BUILD)/sqlite3.o: $(LEPUS_DEPENDENCY_DIR)/sqlite/sqlite3.c $(LEPUS_DEPENDENCY_DIR)/sqlite/sqlite3.h $(LEPUS_BUILD_ROOT)/lepus-runtime/buildConfig.json | $(HOST_BUILD)
 	$(CC) $(CFLAGS) -std=c11 -O2 -DSQLITE_THREADSAFE=1 -DSQLITE_OMIT_LOAD_EXTENSION=1 -c $< -o $@
@@ -160,7 +138,6 @@ LEPUS_STANDARD_SRCS := $(wildcard source/abi/std_*.cpp)
 LEPUS_STANDARD_OBJS := $(patsubst source/abi/%.cpp,$(HOST_BUILD)/%.o,$(LEPUS_STANDARD_SRCS))
 $(HOST_BUILD)/std_%.o: source/abi/std_%.cpp | $(HOST_BUILD)
 	$(CXX) $(CXXFLAGS) -MMD -MP -iquote . -c $< -o $@
-$(HOST_BUILD)/abi_abi_cas.o: private CXXFLAGS += -Ilibrary/caspp/include
 $(HOST_BUILD)/lztext_kernel.o: source/lztext/lztext.cpp source/lztext/lztext.hpp $(LEPUS_BUILD_ROOT)/lepus-runtime/buildConfig.json | $(HOST_BUILD)
 	$(CXX) $(CXXFLAGS) -MMD -MP -iquote . -c $< -o $@
 $(HOST_BUILD)/json.o: source/json/json.cpp | $(HOST_BUILD)
@@ -171,15 +148,6 @@ $(HOST_BUILD)/toml_source.o: source/toml/toml_source.cpp | $(HOST_BUILD)
 	$(CXX) $(CXXFLAGS) -MMD -MP -iquote . -c $< -o $@
 $(LEPUS_STANDARD_OBJS) $(HOST_BUILD)/json.o $(HOST_BUILD)/toml.o $(HOST_BUILD)/toml_source.o: $(LEPUS_BUILD_ROOT)/lepus-runtime/buildConfig.json
 -include $(wildcard $(HOST_BUILD)/*.d)
-
-$(CAS_BUILD)/%.o: library/caspp/%.cpp
-	$(PYTHON) -c "from pathlib import Path; Path(r'$(@D)').mkdir(parents=True, exist_ok=True)"
-	$(CXX) $(CXXFLAGS) -Ilibrary/caspp/include -MMD -MP -c $< -o $@
-$(CAS_BUILD)/%.o: library/caspp/%.c
-	@$(PYTHON) -c "from pathlib import Path; Path('$(dir $@)').mkdir(parents=True, exist_ok=True)"
-	$(CC) $(CFLAGS) -std=c11 -Ilibrary/caspp/include -Isource/bignum -Isource/runtime_c -MMD -MP -c $< -o $@
--include $(shell $(PYTHON) -c "from pathlib import Path; print(' '.join(str(p).replace(chr(92), '/') for p in Path('$(CAS_BUILD)').rglob('*.d')))")
-$(CAS_OBJS): $(LEPUS_BUILD_ROOT)/lepus-runtime/buildConfig.json
 
 $(HOST_BUILD)/ipage_%.o: library/ipage/source/ipage/%.cpp | $(HOST_BUILD)
 	$(CXX) $(CXXFLAGS) -MMD -MP -iquote . -c $< -o $@
@@ -197,7 +165,7 @@ $(HOST_BUILD)/abi_%.o: source/abi/%.cpp | $(HOST_BUILD)
 $(LEPUS_ABI_OBJS): $(LEPUS_BUILD_ROOT)/lepus-runtime/buildConfig.json
 $(HOST_BUILD)/abi_abi_sql.o: $(LEPUS_DEPENDENCY_DIR)/sqlite/sqlite3.h
 
-$(HOST_LIB): $(RUNTIME_C_OBJS) $(HOST_BUILD)/yyjson.o $(HOST_BUILD)/tomlc17.o $(HOST_BUILD)/lztext_kernel.o $(BIGINT_MODULE_OBJS) $(HOST_BUILD)/sqlite3.o $(HOST_BUILD)/bigint.o $(HOST_BUILD)/bigfloat.o $(BIGFLOAT_MATH_OBJS) $(LEPUS_STANDARD_OBJS) $(HOST_BUILD)/json.o $(HOST_BUILD)/toml.o $(HOST_BUILD)/toml_source.o $(CAS_OBJS) $(IPAGE_OBJS) $(LEPUS_ABI_OBJS)
+$(HOST_LIB): $(RUNTIME_C_OBJS) $(HOST_BUILD)/yyjson.o $(HOST_BUILD)/tomlc17.o $(HOST_BUILD)/lztext_kernel.o $(HOST_BUILD)/sqlite3.o $(LEPUS_STANDARD_OBJS) $(HOST_BUILD)/json.o $(HOST_BUILD)/toml.o $(HOST_BUILD)/toml_source.o $(IPAGE_OBJS) $(LEPUS_ABI_OBJS)
 	$(PYTHON) -c "from pathlib import Path; Path(r'$@').unlink(missing_ok=True)"
 	$(AR) $(ARFLAGS) $@ $^
 
@@ -233,12 +201,12 @@ $(AST_LIB): $(AST_OBJS)
 	$(AR) $(ARFLAGS) $@ $^
 $(PP_LIB): $(LEPUS_BUILD_ROOT)/lepus-runtime/preprocess.o
 	$(AR) $(ARFLAGS) $@ $^
-$(FRONTEND_BUILD)/lepus_main.o $(FRONTEND_BUILD)/lepus_parser.o $(VM_OBJS) $(HOST_BUILD)/bigint.o $(HOST_BUILD)/bigfloat.o: source/lepus_runtime_allocator.hpp source/allocator/lepus_allocator.hpp source/allocator/lepus_pool.c source/allocator/lepus_pool.h
+$(FRONTEND_BUILD)/lepus_main.o $(FRONTEND_BUILD)/lepus_parser.o $(VM_OBJS): source/lepus_runtime_allocator.hpp source/allocator/lepus_allocator.hpp source/allocator/lepus_pool.c source/allocator/lepus_pool.h
 
 .PHONY: config-force
 $(LEPUS_BUILD_ROOT)/lepus-runtime/buildConfig.json: config-force
 	$(PYTHON) tools/write_build_config.py $@ "$(CXX)" "$(CXXFLAGS)" "$(LDLIBS)" "$(LDFLAGS)"
-$(LIB_OBJS) $(DEMO_OBJS) $(VM_OBJS) $(HOST_BUILD)/bigint.o $(HOST_BUILD)/bigfloat.o $(LEPUS_BUILD_ROOT)/lepus-runtime/ast.o $(LEPUS_BUILD_ROOT)/lepus-runtime/preprocess.o: $(LEPUS_BUILD_ROOT)/lepus-runtime/buildConfig.json
+$(LIB_OBJS) $(DEMO_OBJS) $(VM_OBJS) $(LEPUS_BUILD_ROOT)/lepus-runtime/ast.o $(LEPUS_BUILD_ROOT)/lepus-runtime/preprocess.o: $(LEPUS_BUILD_ROOT)/lepus-runtime/buildConfig.json
 
 # JSON 与 TOML 实现由宿主库单独编译，包含依赖由 .d 文件维护。
 

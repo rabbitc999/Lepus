@@ -4,10 +4,10 @@ struct Vec {
     int64 v;
 };
 
-void main() {
-    Vec a;
+fn main() {
+    let mut a : Vec;
     a.v = 1;
-    Vec b;
+    let mut b : Vec;
     b.v = 2;
     println("a && b = {}", a && b);
 }

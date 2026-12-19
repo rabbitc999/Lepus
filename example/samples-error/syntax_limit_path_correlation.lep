@@ -1,8 +1,8 @@
 @Borrow(ret, [first])
-int64 mut& correlated(int64 mut& first, int64 mut& second, bool flag) {
-    int64 mut& chosen = first;
+fn correlated(int64 &mut first, int64 &mut second, bool flag) -> int64 &mut {
+    let mut chosen : int64 &mut = first;
     if (flag) { chosen = &second; }
     if (!flag) { return chosen; }
     return first;
 }
-void main() { int64 a = 1; int64 b = 2; println("{}", correlated(&a, &b, false)); }
+fn main() { let mut a : int64 = 1; let mut b : int64 = 2; println("{}", correlated(&a, &b, false)); }

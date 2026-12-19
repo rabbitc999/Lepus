@@ -10,12 +10,12 @@
 
 ```lepus
 struct Packet { String text; List<int64> values; };
-void main() {
-    Packet source;
+fn main() {
+    let mut source : Packet;
     source.text = "payload";
     source.values.push(42);
-    Packet result = move source;
-    Packet source;
+    let mut result : Packet = move source;
+    let mut source : Packet;
     source.text = "next";
     println("{} {}", result.text, result.values[0]);
 }
@@ -27,23 +27,23 @@ The old binding cannot be read, written or rebound after a move. Declare a new b
 
 Borrowed fields retain their original lifetime constraints. Static analysis covers tracked variables, fields, aliases and control flow; it does not promise to track arbitrary raw memory or external host behavior. Runtime aggregate markers continue to protect against repeated moves and destruction.
 
-File and process handles can be transferred. Arrays, interface values without concrete layouts and opaque host types cannot be moved directly; concrete array elements can be moved. Manually allocated source storage still needs drop after its value is moved; freeing that block does not destroy the resources now owned by the destination.
+File and process handles can be transferred. Arrays, trait values without concrete layouts and opaque host types cannot be moved directly; concrete array elements can be moved. Manually allocated source storage still needs drop after its value is moved; freeing that block does not destroy the resources now owned by the destination.
 
 ## fn captures and moving closures
 
-External locals are captured by `const&` by default; `fn const(...)` is equivalent. Reads observe later changes in the source, while writes are rejected. `fn mut(...)` captures by `mut&` and writes back to the source. `fn copy(...)` owns mutable independent copies. `fn move(...)` transfers captured values into the closure and forbids reading or writing the old bindings; declare new bindings before reuse. Copying a closure duplicates owned state and preserves references to borrowed sources. Reference captures must not outlive their sources; owned captures may escape only when their contents do not borrow shorter-lived storage. Capture lists use `fn copy[a, b] mut[c] const[d] move[e](int64 x) { ... }`; unlisted external locals use `const&` by default. One trailing default mode may override this: `fn copy[a, b] mut(int64 x)` borrows other locals by `mut&`. Multiple defaults, such as `copy[a, b] mut const(...)`, are rejected.
+External locals are captured by `&const` by default; `fn const(...)` is equivalent. Reads observe later changes in the source, while writes are rejected. `fn mut(...)` captures by `&mut` and writes back to the source. `fn copy(...)` owns mutable independent copies. `fn move(...)` transfers captured values into the closure and forbids reading or writing the old bindings; declare new bindings before reuse. Copying a closure duplicates owned state and preserves references to borrowed sources. Reference captures must not outlive their sources; owned captures may escape only when their contents do not borrow shorter-lived storage. Capture lists use `fn copy[a, b] mut[c] const[d] move[e](int64 x) { ... }`; unlisted external locals use `&const` by default. One trailing default mode may override this: `fn copy[a, b] mut(int64 x)` borrows other locals by `&mut`. Multiple defaults, such as `copy[a, b] mut const(...)`, are rejected.
 
 ```lepus
-int64 n = 1;
-let read = int64 fn() { n };
-let write = int64 fn mut(int64 x) { n += x; return n; };
-let counter = int64 fn copy[n]() { n += 1; return n; };
+let mut n : int64 = 1;
+let read = fn () -> int64 { n };
+let write = fn mut (int64 x) -> int64 { n += x; return n; };
+let counter = fn copy[n] () -> int64 { n += 1; return n; };
 n = 10;
 assert(read() == 10);
 assert(write(1) == 11);
 assert(counter() == 2);
-let transferred = int64 fn move[n]() { n += 1; return n; };
-int64 n = 20;
+let transferred = fn move[n] () -> int64 { n += 1; return n; };
+let mut n : int64 = 20;
 assert(transferred() == 12);
 assert(n == 20);
 ```

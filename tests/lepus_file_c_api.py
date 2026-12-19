@@ -45,7 +45,7 @@ def main():
                 unicode_tree.mkdir()
                 paths = [tree / '中文文件.txt', unicode_tree / '文件.txt']
                 source = work / f'{allocator}-{checks}-unicode.lep'
-                code = 'import std::io;\nvoid main(){\n'
+                code = 'import std::io;\nfn main() {\n'
                 for path in paths:
                     literal = json.dumps(path.as_posix(), ensure_ascii=False)
                     code += f'assert(writeAllText({literal},"中文😀").isOk());assert(readAllText({literal}).unwrap()=="中文😀");assert(fileInfo({literal}).unwrap().isFile);\n'

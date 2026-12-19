@@ -1,4 +1,4 @@
-void main() {
+fn main() {
     String first=readLine();
     String rest=readLines(3);
     println("[{}]",first);

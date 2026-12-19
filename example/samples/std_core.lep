@@ -1,6 +1,6 @@
 import std::core;
 
-void main() {
+fn main() {
     List<String> words;
     words.push("std::core");
     Map<int64, String> names;

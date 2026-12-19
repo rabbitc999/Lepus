@@ -79,7 +79,7 @@ class ReleaseTests(unittest.TestCase):
                 directory.mkdir(parents=True)
                 (directory / 'LICENSE').write_text('fixture license: ' + name, encoding='utf-8')
             for name in release.SAMPLES:
-                (root / f'example/samples/{name}.lep').write_text('void main(){}', encoding='utf-8')
+                (root / f'example/samples/{name}.lep').write_text('fn main() {}', encoding='utf-8')
             binary, vsix = root / 'Lepus.exe', root / 'lepus-editor-1.0.0.vsix'
             binary.write_bytes(b'compiler')
             vsix.write_bytes(b'extension')

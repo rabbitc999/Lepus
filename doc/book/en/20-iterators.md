@@ -12,10 +12,7 @@ All and any expose position changes, fold follows an accumulator and manual next
 
 <!-- verify-book -->
 ```lepus
-import std::iter;
-
-void main()
-{
+fn main() {
     let xs = intIter(1, 6).collect();
     println("{} {}", xs.len(), xs[4]);
 }
@@ -35,26 +32,23 @@ All and any consume that state rather than merely storing predicates. Compare re
 
 <!-- verify-book -->
 ```lepus
-import std::iter;
-
-void main()
-{
-    List<int64> xs;
+fn main() {
+    let mut xs : List<int64>;
     xs.push(1);
     xs.push(2);
     xs.push(3);
     xs.push(4);
-    let first = xs.iter();
-    println("第一次 all: {}", first.all(fn(int64 const& x)
+    let mut first = xs.iter();
+    println("第一次 all: {}", first.all(fn(int64 &const x)
     {
         x > 0
     }));
-    println("第二次 any: {}", first.any(fn(int64 const& x)
+    println("第二次 any: {}", first.any(fn(int64 &const x)
     {
         x > 2
     }));
-    let second = xs.iter();
-    println("新建后 any: {}", second.any(fn(int64 const& x)
+    let mut second = xs.iter();
+    println("新建后 any: {}", second.any(fn(int64 &const x)
     {
         x > 2
     }));
@@ -78,15 +72,12 @@ Identify the source, compose transformations and finally collect or reduce. Buil
 
 <!-- verify-book -->
 ```lepus
-import std::iter;
-
-void main()
-{
-    List<int64> xs;
+fn main() {
+    let mut xs : List<int64>;
     xs.push(2);
     xs.push(4);
     xs.push(6);
-    int64 total = fromList<int64>(xs).fold(0, fn(int64 acc, int64 x)
+    let mut total : int64 = fromList<int64>(xs).fold(0, fn(int64 acc, int64 x)
     {
         acc + x
     });
@@ -109,16 +100,13 @@ Map iteration yields key-value items and Set yields keys. Sort explicitly or use
 
 <!-- verify-book -->
 ```lepus
-import std::iter;
-
-void main()
-{
-    Set<int64> s;
+fn main() {
+    let mut s : Set<int64>;
     s.add(1);
     s.add(2);
     s.add(3);
-    let si = s.iter();
-    int64 sum = 0;
+    let mut si = s.iter();
+    let mut sum : int64 = 0;
     loop
     {
         match(si.next())
@@ -128,11 +116,11 @@ void main()
         }
     }
     println("sum = {} len = {}", sum, s.len());
-    Map<int64, int64> m;
+    let mut m : Map<int64, int64>;
     m.put(1, 10);
     m.put(2, 20);
-    let mi = m.iter();
-    int64 doubled = 0;
+    let mut mi = m.iter();
+    let mut doubled : int64 = 0;
     loop
     {
         match(mi.next())
@@ -165,9 +153,7 @@ Counting consumes the elements produced by the range.
 
 <!-- verify-book -->
 ```lepus
-import std::iter;
-
-void main() {
+fn main() {
     println("{}", intIter(1, 4).count());
 }
 ```
@@ -180,6 +166,6 @@ void main() {
 
 Traversal obtains a source, advances, handles items and ends. All, any and fold consume current state; next expresses availability through Option. A new container iterator starts a fresh traversal.
 
-Check each interface for source mutation, value versus borrowed elements and invalidating modifications. An order-independent sum does not establish stable ordering. Chapter 11 covers the discussion from individual algorithms to modules and project dependencies.
+Check each trait for source mutation, value versus borrowed elements and invalidating modifications. An order-independent sum does not establish stable ordering. Chapter 11 covers the discussion from individual algorithms to modules and project dependencies.
 
 Next: [Chapter 21](21-concurrency.md).

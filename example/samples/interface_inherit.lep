@@ -7,51 +7,50 @@
  * 结构体侧照旧：实现派生接口 = 满足整条继承链上的所有要求（同名同签名只算一条）。
  */
 
-interface Shape {
-    int64 area();
-    String describe() { return "shape"; }   /* 默认方法，继承链上一路可用 */
+trait Shape {
+    fn area() -> int64 ;
+    fn describe() -> String { return "shape"; }   /* 默认方法，继承链上一路可用 */
 };
 
-interface Named {
-    String name();
+trait Named {
+    fn name() -> String ;
 };
 
 /* 继承 Shape 与 Named，再添一个 weight()：实现 Combo 的结构体三条都要有 */
-interface Combo : Shape, Named {
-    int64 weight();
+trait Combo : Shape, Named {
+    fn weight() -> int64 ;
 };
 
 /* 菱形继承：Left / Right 都继承 Shape，Shape 的 describe 只算一条要求 */
-interface Left : Shape { int64 l(); };
-interface Right : Shape { int64 r(); };
-interface Both : Left, Right { String tag() { return "both"; } };
+trait Left : Shape { fn l() -> int64 ; };
+trait Right : Shape { fn r() -> int64 ; };
+trait Both : Left, Right { fn tag() -> String { return "both"; } };
 
 /* 派生接口覆盖基接口的默认方法 */
-interface Bold : Shape {
-    String describe() { return "bold"; }
+trait Bold : Shape {
+    fn describe() -> String { return "bold"; }
 };
 
-struct Box : Combo {
+struct Box {
     int64 w;
-    int64 h;
-    int64 area() { return self.w * self.h; }
-    String name() { return "Box"; }
-    int64 weight() { return 5; }
+    int64 h; } impl Combo for Box{}; impl Box {
+    fn area() -> int64 { return self.w * self.h; }
+    fn name() -> String { return "Box"; }
+    fn weight() -> int64 { return 5; }
 };
 
-struct Stick : Bold {
-    int64 len;
-    int64 area() { return self.len; }   /* describe 继承 Bold 的默认实现 */
+struct Stick {
+    int64 len; } impl Bold for Stick {}; impl Stick {
+    fn area() -> int64 { return self.len; }   /* describe 继承 Bold 的默认实现 */
 };
 
-struct Two : Both {
-    int64 area() { return 1; }
-    int64 l() { return 2; }
-    int64 r() { return 3; }
+struct Two { } impl Both for Two {}; impl Two {
+    fn area() -> int64 { return 1; }
+    fn l() -> int64 { return 2; }
+    fn r() -> int64 { return 3; }
 };
 
-void main()
-{
+fn main() {
     Box box;
     box.w = 4;
     box.h = 5;
@@ -65,12 +64,12 @@ void main()
     println("two {} {} {} {}", two.area(), two.l(), two.r(), two.tag());
 
     /* 接口引用也认继承关系：Box 实现了 Combo，而 Combo 继承 Shape */
-    Box mut& boxRef = new Box;
+    Box &mut boxRef = new Box;
     boxRef->w = 6;
     boxRef->h = 7;
     Any boxed;
     boxed.set(&boxRef);
-    Shape mut& view = boxed.getReference();
+    Shape &mut view = boxed.getReference();
     println("view {} {}", view.area(), view.describe());
     boxRef.drop();
 }

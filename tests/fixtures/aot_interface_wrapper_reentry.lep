@@ -1,26 +1,26 @@
 /** 参数及重入必须保留独立的接口绑定快照。 */
-interface Operation { int64 apply(int64 value); };
-struct First: Operation {
-    int64 apply(int64 value) {
+trait Operation { fn apply(int64 value) -> int64 ; };
+struct First{ } impl Operation for First {}; impl First {
+    fn apply(int64 value) -> int64 {
         if (value == 1) { current = &second; }
         return value + 10;
     }
 };
-struct Second: Operation {
-    int64 apply(int64 value) { return value + 20; }
+struct Second{ } impl Operation for Second {}; impl Second {
+    fn apply(int64 value) -> int64 { return value + 20; }
 };
 First first;
 Second second;
-Operation const& current = &first;
-int64 rebindParameter(Operation const& operation) {
+Operation &const current = &first;
+fn rebindParameter(Operation &const operation) -> int64 {
     operation = &second;
     return operation.apply(2);
 }
-int64 readTwice(Operation const& operation) {
+fn readTwice(Operation &const operation) -> int64 {
     int64 before = operation.apply(1);
     return before * 100 + operation.apply(2);
 }
-void main() {
+fn main() {
     assert(rebindParameter(&current) == 22);
     assert(current.apply(2) == 12);
     assert(readTwice(&current) == 1112);

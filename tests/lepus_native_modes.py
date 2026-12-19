@@ -43,9 +43,9 @@ def main():
     report['build_info'] = info
     source = work / 'native 中文 & space.lep'
     source.write_text('''int64 globals[16];
-int64 dead_target(int64 value) { println("UNREACHABLE_CALLBACK_SENTINEL"); return value + 1; }
-int64 never_called() { int64 fn(int64) method = dead_target; return method(4); }
-void main(List<String> args) {
+fn dead_target(int64 value) -> int64 { println("UNREACHABLE_CALLBACK_SENTINEL"); return value + 1; }
+fn never_called() -> int64 { int64 fn(int64) method = dead_target; return method(4); }
+fn main(List<String> args) {
     int64 values[1024];
     assert(globals[0] == 0 && globals[15] == 0 && values[0] == 0);
     values[1023] = 42;

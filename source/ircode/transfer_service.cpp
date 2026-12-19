@@ -3,6 +3,7 @@
  * @brief 值载荷、泛型通道及显式事件通信。
  */
 #include "concurrent_call_state.hpp"
+#include "runtime_i18n.hpp"
 
 namespace runtime
 {
@@ -46,7 +47,13 @@ std::optional<bool> Machine::callTransferService(runtimeDetail::ConcurrentCallSt
         const bool mail = name == "__std_mail_send";
         const std::size_t expected = take ? 3 : typedCreate ? 5 :
                                                               6;
-        if (!threadsEnabled_ || !threadRuntime_ || nativeCallbackDepth || pending.size() != expected)
+        if (!threadsEnabled_ || !threadRuntime_)
+        {
+            fail(LEPUS_RUNTIME_TEXT("多线程已关闭；run／aot 构建时去掉 --no-threads"));
+            pending.clear();
+            return true;
+        }
+        if (nativeCallbackDepth || pending.size() != expected)
         {
             fail("跨线程传值需要启用线程、正确参数且不位于同步胶水回调内");
             pending.clear();
@@ -157,14 +164,88 @@ std::optional<bool> Machine::callTransferService(runtimeDetail::ConcurrentCallSt
             return true;
         }
     }
-    if (name == "std::concurrency::__channelCreate" || name == "std::concurrency::__channelClose" || name == "std::concurrency::__poll" || name == "std::concurrency::__fetchAdd" || name == "std::concurrency::__compareExchange")
+    if (name.rfind("std::core::__rwlock", 0u) == 0u)
     {
-        const bool create = name == "std::concurrency::__channelCreate";
-        const bool close = name == "std::concurrency::__channelClose";
-        const bool add = name == "std::concurrency::__fetchAdd";
-        const bool compare = name == "std::concurrency::__compareExchange";
+        const bool create = name == "std::core::__rwlockCreate";
+        const bool acquireRead = name == "std::core::__rwlockAcquireRead";
+        const bool releaseRead = name == "std::core::__rwlockReleaseRead";
+        const bool acquireWrite = name == "std::core::__rwlockAcquireWrite";
+        const bool releaseWrite = name == "std::core::__rwlockReleaseWrite";
+        if (!create && !acquireRead && !releaseRead && !acquireWrite && !releaseWrite)
+            return false;
+        if (!threadsEnabled_ || !threadRuntime_)
+        {
+            fail(LEPUS_RUNTIME_TEXT("多线程已关闭；run／aot 构建时去掉 --no-threads"));
+            pending.clear();
+            return true;
+        }
+        if (nativeCallbackDepth || pending.size() != (create ? 0u : 1u))
+        {
+            fail("读写锁操作的运行环境或参数无效");
+            pending.clear();
+            return true;
+        }
+        if (!sharedRuntime_) sharedRuntime_ = Memory::makeShared<SharedRuntime>();
+        if (create)
+        {
+            pending.clear();
+            std::lock_guard<std::mutex> lock(sharedRuntime_->mutex);
+            const auto id = sharedRuntime_->nextRwLock++;
+            sharedRuntime_->rwlocks.emplace(id, Memory::makeShared<SharedRuntime::RwLockState>());
+            if (!returnDest.empty()) assign(returnDest, Slot::fromInt(id));
+            return true;
+        }
+        const auto handle = pending[0].value.integer;
+        pending.clear();
+        std::shared_ptr<SharedRuntime::RwLockState> state;
+        {
+            std::lock_guard<std::mutex> lock(sharedRuntime_->mutex);
+            const auto found = sharedRuntime_->rwlocks.find(handle);
+            if (found != sharedRuntime_->rwlocks.end()) state = found->second;
+        }
+        if (!state)
+        {
+            fail("读写锁句柄无效");
+            return true;
+        }
+        if (acquireRead)
+        {
+            std::unique_lock<std::mutex> guard(state->mutex);
+            state->changed.wait(guard, [&] { return !state->writer; });
+            ++state->readers;
+            return true;
+        }
+        if (acquireWrite)
+        {
+            std::unique_lock<std::mutex> guard(state->mutex);
+            state->changed.wait(guard, [&] { return !state->writer && state->readers == 0; });
+            state->writer = true;
+            return true;
+        }
+        {
+            std::lock_guard<std::mutex> guard(state->mutex);
+            if (releaseRead && state->readers > 0) --state->readers;
+            if (releaseWrite) state->writer = false;
+        }
+        state->changed.notify_all();
+        return true;
+    }
+    const bool channelApi = name == "std::concurrency::__channelCreate" || name == "std::concurrency::__channelClose" || name == "std::concurrency::__poll" || name == "std::concurrency::__fetchAdd" || name == "std::concurrency::__compareExchange" ||
+                            name == "std::core::__channelCreate" || name == "std::core::__channelClose" || name == "std::core::__poll" || name == "std::core::__fetchAdd" || name == "std::core::__compareExchange";
+    if (channelApi)
+    {
+        const bool create = name == "std::concurrency::__channelCreate" || name == "std::core::__channelCreate";
+        const bool close = name == "std::concurrency::__channelClose" || name == "std::core::__channelClose";
+        const bool add = name == "std::concurrency::__fetchAdd" || name == "std::core::__fetchAdd";
+        const bool compare = name == "std::concurrency::__compareExchange" || name == "std::core::__compareExchange";
         const std::size_t wanted = compare ? 3u : create || close ? 1u : 2u;
-        if (!threadsEnabled_ || !threadRuntime_ || nativeCallbackDepth || pending.size() != wanted)
+        if (!threadsEnabled_ || !threadRuntime_)
+        {
+            fail(LEPUS_RUNTIME_TEXT("多线程已关闭；run／aot 构建时去掉 --no-threads"));
+            pending.clear();
+            return true;
+        }
+        if (nativeCallbackDepth || pending.size() != wanted)
         {
             fail("通道与共享原子操作的运行环境或参数无效");
             pending.clear();
@@ -312,9 +393,10 @@ std::optional<bool> Machine::callTransferService(runtimeDetail::ConcurrentCallSt
         if (!returnDest.empty()) assign(returnDest, Slot::fromInt(value));
         return true;
     }
-    if (name == "std::thread::requestStop" || name == "std::thread::stopRequested" || name == "std::thread::state" || name == "std::thread::__error" || name == "std::thread::__trace" || name == "std::thread::sleepFor")
+    if (name == "std::thread::requestStop" || name == "std::core::__threadRequestStop" || name == "std::thread::stopRequested" || name == "std::thread::state" || name == "std::thread::__error" || name == "std::thread::__trace" || name == "std::core::__threadError" || name == "std::core::__threadTrace" || name == "std::thread::sleepFor" || name == "std::core::__threadSleepFor" ||
+        name == "std::core::__threadRequestStop" || name == "std::core::__threadStopRequested" || name == "std::core::__threadState" || name == "std::core::__threadError" || name == "std::core::__threadTrace" || name == "std::core::__threadSleepFor")
     {
-        const bool requested = name == "std::thread::stopRequested";
+        const bool requested = name == "std::thread::stopRequested" || name == "std::core::__threadStopRequested";
         if (!threadsEnabled_ || !threadRuntime_ || nativeCallbackDepth || pending.size() != (requested ? 0u : 1u))
         {
             fail("线程控制操作的环境或参数无效");
@@ -323,7 +405,7 @@ std::optional<bool> Machine::callTransferService(runtimeDetail::ConcurrentCallSt
         }
         const auto target = requested ? static_cast<std::int64_t>(threadId_) : pending[0].value.integer;
         pending.clear();
-        if (name == "std::thread::sleepFor")
+        if (name == "std::thread::sleepFor" || name == "std::core::__threadSleepFor")
         {
             if (target < 0)
             {
@@ -346,16 +428,16 @@ std::optional<bool> Machine::callTransferService(runtimeDetail::ConcurrentCallSt
             return true;
         }
         const auto worker = found->second;
-        if (name == "std::thread::requestStop")
+        if (name == "std::thread::requestStop" || name == "std::core::__threadRequestStop")
         {
             if (!worker->done) worker->control->requested.store(true, std::memory_order_release);
             threadRuntime_->changed.notify_all();
             return true;
         }
-        if (name == "std::thread::__error" || name == "std::thread::__trace")
+        if (name == "std::thread::__error" || name == "std::thread::__trace" || name == "std::core::__threadError" || name == "std::core::__threadTrace")
         {
             Memory::String message = worker->done ? worker->result.error : Memory::String();
-            if (name == "std::thread::__trace")
+            if (name == "std::thread::__trace" || name == "std::core::__threadTrace")
             {
                 message.clear();
                 if (worker->done)

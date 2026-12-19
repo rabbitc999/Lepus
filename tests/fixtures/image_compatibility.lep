@@ -1,5 +1,5 @@
 import std::image;
-void main(){
+fn main() {
     println("{}",Image::make(0,1).error().toString());
     List<uint8> bad;bad.push((uint8)0);
     println("{}",Image::decode(bad).error().toString());

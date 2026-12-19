@@ -168,14 +168,9 @@ run_step "检测文档过时表述" "$PYTHON" tests/lepus_doc_history.py
 run_step "检查更改记录同步" "$PYTHON" tools/changelog.py --check
 run_step "检查性能报告计算与完整性" "$PYTHON" tests/lepus_benchmark_report.py
 run_step "验证并行门禁调度与失败汇总" "$PYTHON" tests/test_parallel_gates.py
-run_step "验证大整数乘除法与 Python 整数差分" "$PYTHON" tests/bigint_arithmetic.py
 run_step "验证已确认的编译器安全边界" "$PYTHON" tests/lepus_compiler_safety.py
-run_step "验证高精度数学与独立参考值" "$PYTHON" tests/bigfloat_math.py
-run_step "验证 CAS 与泛型数学语言接口" "$PYTHON" tests/lepus_cas_math.py
 run_step "验证 opcode 值语义、红黑删除与字符串方法" "$PYTHON" tests/lepus_opcode_values.py
-run_step "验证动态反射入口已移除" "$PYTHON" tests/lepus_reflection_calls.py --lepus "$LEPUS_BIN"
-run_step "验证反射序列化与注解动态 SQL" "$PYTHON" tests/lepus_reflection_serialization.py
-run_step "验证 CAS 核心全部回归" "$PYTHON" tests/cas_library.py
+run_step "验证反射能力与入口已移除" "$PYTHON" tests/lepus_reflection_calls.py --lepus "$LEPUS_BIN"
 run_step "验证卫生宏绑定、正则、AST 替换及生成解析器" "$PYTHON" tests/macro_foundations.py
 run_step "验证 AST 表达式宏语义与原生执行" "$PYTHON" tests/lepus_ast_macros.py --default
 run_step "验证卫生宏参数副本、引用与单次求值" "$PYTHON" tests/lepus_macro_parameters.py --lepus "$LEPUS_BIN"
@@ -190,9 +185,7 @@ run_step "验证宏显式参数类别与求值语义" "$PYTHON" tests/lepus_macr
 # ---- 快速门禁核心三件套：样例回归 + 本次新增能力测试 + 文档同步 ----
 run_step "LEPUS 样例回归（check.sh）" \
     sh -c 'cd "$1" && LEPUS_TMP="$1/tmp/ci/check" sh check.sh' sh "$root"
-run_step "运行 std::image 与 StringBuilder 回归" "$PYTHON" tests/lepus_image.py --lepus "$LEPUS_BIN"
 run_step "运行标准错误流与文件打印回归" "$PYTHON" tests/lepus_print_streams.py --lepus "$LEPUS_BIN"
-run_step "运行线程超时与非阻塞等待回归" "$PYTHON" tests/lepus_thread_wait.py --lepus "$LEPUS_BIN"
 run_step "运行临时值与资源释放合并回归" "$PYTHON" tests/lepus_resource_lifetime.py --lepus "$LEPUS_BIN"
 run_step "运行闭包自动类型与嵌套返回语言服务回归" "$PYTHON" tests/lepus_lsp_closure_types.py --lepus "$LEPUS_BIN"
 run_required_step "编译无墓碑分配身份回归" g++ -std=c++17 -O2 -DLEPUS_CUSTOM_ALLOCATOR=1 -Isource -Ilibrary -Isource/allocator tests/allocation_identity.cpp -o tmp/ci/allocation-identity
@@ -201,14 +194,13 @@ run_required_step "编译地址视图与调试内存目录回归" g++ -std=c++17
 run_step "运行地址视图与调试内存目录回归" tmp/ci/heap-address-view
 run_step "运行 C ABI 契约与直通胶水入口表回归" "$PYTHON" tests/lepus_c_api_contract.py
 run_step "运行数组按值传参与引用回归" "$PYTHON" tests/lepus_array_parameters.py --lepus "$LEPUS_BIN"
-run_required_step "编译字面量数据合并单元测试" g++ -std=c++17 -O2 -DLEPUS_CUSTOM_ALLOCATOR=0 -DLEPUS_WITH_REFLECTION=1 -DRUNTIME_WITH_REFLECTION=1 source/ast/test_ast.cpp source/ast/ast.cpp source/ast/ast_type.cpp source/ast/ast_node.cpp source/ast/ast_data.cpp -o tmp/ci/simple-ast-literals
+run_required_step "编译字面量数据合并单元测试" g++ -std=c++17 -O2 -DLEPUS_CUSTOM_ALLOCATOR=0 source/ast/test_ast.cpp source/ast/ast.cpp source/ast/ast_type.cpp source/ast/ast_node.cpp source/ast/ast_data.cpp -o tmp/ci/simple-ast-literals
 run_step "运行字面量数据合并单元测试" tmp/ci/simple-ast-literals
 run_step "检查诊断摘录与 TOML 注释往返" "$PYTHON" tests/lepus_diagnostic_layout.py --lepus "$LEPUS_BIN"
 run_step "运行字面量合并与字符串副本回归" "$PYTHON" tests/lepus_string_literals.py --lepus "$LEPUS_BIN"
 run_step "检查 opcode 声明与不可复制限制" "$PYTHON" tests/lepus_opcode_declarations.py --lepus "$LEPUS_BIN"
 run_step "检查区间与循环值表达式" "$PYTHON" tests/lepus_range_loop_values.py --lepus "$LEPUS_BIN"
 run_step "检查 opcode 资源所有权与借用" "$PYTHON" tests/lepus_opcode_resources.py --lepus "$LEPUS_BIN"
-run_step "检查 opcode 反射与语言服务隐藏" "$PYTHON" tests/lepus_opcode_visibility.py --lepus "$LEPUS_BIN"
 run_step "检查 BUILD 共享运行时构建与资产清单同步" "$PYTHON" tools/stackvm_sources.py --check
 run_required_step "编译 TOML 注释保存回归" g++ -std=c++17 -O2 source/toml/test_toml.cpp source/toml/toml.cpp source/toml/toml_source.cpp -o tmp/ci/toml-comments
 run_step "运行 TOML 注释保存回归" tmp/ci/toml-comments
@@ -216,7 +208,6 @@ run_step "检查标准对象与运行期核心隔离" "$PYTHON" tests/opcode_cor
 run_step "检查 BUILD 集合传参、返回值与复制语义" "$PYTHON" tests/lepus_collection_glue.py --lepus "$LEPUS_BIN"
 run_step "检查 Map Pair 迭代元素类型" "$PYTHON" tests/lepus_map_pair_iterator.py --lepus "$LEPUS_BIN"
 run_step "检查泛型命名构造入口推导" "$PYTHON" tests/lepus_generic_constructors.py --lepus "$LEPUS_BIN"
-run_step "检查标准库 opcode 存储与资源边界" "$PYTHON" tests/lepus_opcode_std_storage.py --lepus "$LEPUS_BIN"
 run_step "运行闭包来源与借用控制流回归" "$PYTHON" tests/lepus_borrow_flow.py --lepus "$LEPUS_BIN"
 run_step "运行引用移动、延迟清理与原生错误位置回归" "$PYTHON" tests/lepus_borrow_move_defer.py --lepus "$LEPUS_BIN"
 run_step "运行显式借用契约边界与压力回归" "$PYTHON" tests/lepus_borrow_contract_stress.py --lepus "$LEPUS_BIN"

@@ -23,8 +23,7 @@ def main():
 int64 once=0;
 while(once<1){once+=1;body;}
 }
-void main()
-{
+fn main() {
     loop
     {
         $WRAP({break;});

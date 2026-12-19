@@ -1,1 +1,1 @@
-void main(){String value="abc"; char result=value[true];}
+fn main() {let mut value : String="abc"; char result=value[true];}

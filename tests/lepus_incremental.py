@@ -31,9 +31,9 @@ def main() -> None:
         body = module
         source = work / "app.lep"
         source.write_text("module demo;\nimport math::ops;\n"
-                          "void main() { std::core::println(\"{}\", math::ops::twice(2)); return; }\n",
+                          "fn main() { std::core::println(\"{}\", math::ops::twice(2)); return; }\n",
                           encoding="utf-8")
-        body.write_text("module math::ops;\nint64 twice(int64 x) { return x + x; }\n", encoding="utf-8")
+        body.write_text("module math::ops;\nfn twice(int64 x) -> int64 { return x + x; }\n", encoding="utf-8")
         output = work / "build" / "app"
         output.parent.mkdir()
         args = ("build", source, "--emit-llvm", "--incremental", "-I", work, "-I", ROOT,
@@ -51,7 +51,7 @@ def main() -> None:
         recovered = run(*args)
         assert "增量编译：0 个模块复用" in recovered.stderr, recovered.stderr
 
-        body.write_text("module math::ops;\nint64 twice(int64 x) { return x + x + 1; }\n", encoding="utf-8")
+        body.write_text("module math::ops;\nfn twice(int64 x) -> int64 { return x + x + 1; }\n", encoding="utf-8")
         changed = run(*args)
         assert "1 个模块复用，1 个模块重新预处理" in changed.stderr, changed.stderr
         assert output.with_suffix(".ll").read_bytes() != original
@@ -62,10 +62,10 @@ def main() -> None:
         assert "2 个模块复用，0 个模块重新预处理" in repaired.stderr, repaired.stderr
         assert not output.with_suffix(".ll").read_bytes().endswith(b"tampered\n")
 
-        module.write_text("module math::ops;\nint64 twice(int64 x) { return ; }\n",
+        module.write_text("module math::ops;\nfn twice(int64 x) -> int64 { return ; }\n",
                           encoding="utf-8")
         run(*args, success=False)
-        body.write_text("module math::ops;\nint64 twice(int64 x) { return x + x + 1; }\n", encoding="utf-8")
+        body.write_text("module math::ops;\nfn twice(int64 x) -> int64 { return x + x + 1; }\n", encoding="utf-8")
         run(*args)
         assert "个模块复用" in run(*args).stderr
 
@@ -82,7 +82,7 @@ def main() -> None:
         shared = work / "shared.lep"
         shared.write_text("module shared; // shared dependency A\n", encoding="utf-8")
         source.write_text(source.read_text(encoding="utf-8").replace('import math::ops;', 'import math::ops;\nimport shared;'), encoding="utf-8")
-        module.write_text('module math::ops;\nimport shared;\nint64 twice(int64 x) { return x + x + 1; }\n', encoding="utf-8")
+        module.write_text('module math::ops;\nimport shared;\nfn twice(int64 x) -> int64 { return x + x + 1; }\n', encoding="utf-8")
         run(*args)
         checked = run(*args, "--stats")
         counts = re.search(r"增量文件校验：(\d+) 次读取，(\d+) 次复用", checked.stderr)

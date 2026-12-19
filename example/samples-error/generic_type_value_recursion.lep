@@ -1,1 +1,1 @@
-struct G<T>{G<T> value;};void main(){G<int64> g;}
+struct G<T>{G<T> value;};fn main() {let mut g : G<int64>;}

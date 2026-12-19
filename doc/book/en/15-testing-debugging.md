@@ -3,6 +3,8 @@
 <!-- LANGUAGE NAVIGATION -->
 **English** · [简体中文](../15-测试与调试.md)
 <!-- END LANGUAGE NAVIGATION -->
+> This release removes some standard-library modules and the big-number/reflection features used by this chapter. Treat the examples as design reference and adapt them to the kept modules in [the standard library overview](../../07-stdlib-overview.md) before running them on the current compiler.
+
 
 One successful run does not prove that the next edit preserves behavior. We will turn expectations into repeatable checks before building the log-search project.
 
@@ -10,13 +12,11 @@ One successful run does not prove that the next edit preserves behavior. We will
 
 <!-- verify-book -->
 ```lepus
-int64 addBonus(int64 score, int64 bonus)
-{
+fn addBonus(int64 score, int64 bonus) -> int64 {
     return score + bonus;
 }
 
-void main()
-{
+fn main() {
     assert(addBonus(70, 5) == 75);
     assert(addBonus(0, 5) == 5);
     println("checks passed");
@@ -41,8 +41,7 @@ Choose boundaries from the behavior you promise: a text search can find a match,
 ```lepus
 import std::text;
 
-void main()
-{
+fn main() {
     assert(Text::contains("ERROR disk", "ERROR"));
     assert(!Text::contains("INFO ready", "ERROR"));
     println("search checked");
@@ -71,8 +70,7 @@ A qualified name identifies the owning module; it does not load that module. Thi
 
 <!-- verify-book-error: check -->
 ```lepus
-void main()
-{
+fn main() {
     std::math::sqrt(4.0);
 }
 ```
@@ -89,8 +87,8 @@ Use a fixed input and an incorrect expectation to see where execution stops. The
 
 <!-- verify-book-error: run -->
 ```lepus
-void main() {
-    int64 total = 7;
+fn main() {
+    let mut total : int64 = 7;
     assert(total == 8);
 }
 ```

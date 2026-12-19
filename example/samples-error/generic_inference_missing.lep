@@ -1,2 +1,2 @@
-T make<T>() { T value; return value; }
-void main() { make(); }
+fn make<T>() -> T { let mut value : T; return value; }
+fn main() { make(); }

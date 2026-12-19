@@ -3,12 +3,12 @@
 // 迭代遍历 + 扁平倍增 LCA + 树上差分 + 二分答案，避免深链递归栈溢出。
 struct WeightedTree {
     int64 n; int64 levels; int64 edgeCount; int64 orderCount;
-    int64 mut& head; int64 mut& to; int64 mut& next; int64 mut& weight;
-    int64 mut& parent; int64 mut& depth; int64 mut& distance;
-    int64 mut& parentWeight; int64 mut& order; int64 mut& up;
+    int64 &mut head; int64 &mut to; int64 &mut next; int64 &mut weight;
+    int64 &mut parent; int64 &mut depth; int64 &mut distance;
+    int64 &mut parentWeight; int64 &mut order; int64 &mut up;
 };
 struct Plan { int64 from; int64 to; int64 ancestor; int64 length; };
-void initialize(WeightedTree mut& tree,int64 n,int64 mut& storage){
+fn initialize(WeightedTree &mut tree,int64 n,int64 &mut storage) {
     tree.n=n;tree.levels=1;tree.edgeCount=0;tree.orderCount=0;
     while((1<<tree.levels)<=n){tree.levels+=1;}
     int64 size=n+1;
@@ -24,11 +24,11 @@ tree.head[i]=-1;
         }
     }
 }
-void addEdge(WeightedTree mut& tree,int64 from,int64 to,int64 weight){
+fn addEdge(WeightedTree &mut tree,int64 from,int64 to,int64 weight) {
     int64 e=tree.edgeCount;tree.edgeCount+=1;
     tree.to[e]=to;tree.weight[e]=weight;tree.next[e]=tree.head[from];tree.head[from]=e;
 }
-void preprocess(WeightedTree mut& tree){
+fn preprocess(WeightedTree &mut tree) {
     tree.parent[1]=1;tree.order[0]=1;tree.orderCount=1;
     {
         int64 cursor=0;
@@ -65,7 +65,7 @@ void preprocess(WeightedTree mut& tree){
     }
     std::core::assert(tree.orderCount==tree.n);
 }
-int64 lca(WeightedTree const& tree,int64 a,int64 b){
+fn lca(WeightedTree &const tree,int64 a,int64 b) -> int64 {
     if(tree.depth[a]<tree.depth[b]){int64 temporary=a;a=b;b=temporary;}
     int64 difference=tree.depth[a]-tree.depth[b];
     {
@@ -90,7 +90,7 @@ int64 lca(WeightedTree const& tree,int64 a,int64 b){
     }
     return tree.parent[a];
 }
-bool feasible(WeightedTree const& tree,Plan const& plans,int64 planCount,int64 limit,int64 maximum){
+fn feasible(WeightedTree &const tree,Plan &const plans,int64 planCount,int64 limit,int64 maximum) -> bool {
     int64 difference[]=new[tree.n+1];
     int64 bad=0;
     {
@@ -120,7 +120,7 @@ bool feasible(WeightedTree const& tree,Plan const& plans,int64 planCount,int64 l
     }
     return maximum-removable<=limit;
 }
-int64 solve(WeightedTree const& tree,Plan const& plans,int64 planCount,int64 maximum){
+fn solve(WeightedTree &const tree,Plan &const plans,int64 planCount,int64 maximum) -> int64 {
     int64 low=0,high=maximum;
     while(low<high){
         int64 middle=(low+high)/2;
@@ -129,7 +129,7 @@ int64 solve(WeightedTree const& tree,Plan const& plans,int64 planCount,int64 max
     }
     return low;
 }
-void main(){
+fn main() {
     int64 n=std::core::inputInt(),m=std::core::inputInt();
     int64 levels=1;while((1<<levels)<=n){levels+=1;}
     int64 storage[]=new[(n+1)*(12+levels)];

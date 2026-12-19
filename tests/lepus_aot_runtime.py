@@ -67,9 +67,9 @@ def main():
             ('real_zero', 'real(1.0) / real(0.0)', '除零'),
         ]:
             source = work / (name + '.lep')
-            source.write_text('int64 integer(int64 value) { return value; }\n'
-                              'float64 real(float64 value) { return value; }\n'
-                              'void main() { println("before trap"); println("{}", ' + expression +
+            source.write_text('fn integer(int64 value) -> int64 { return value; }\n'
+                              'fn real(float64 value) -> float64 { return value; }\n'
+                              'fn main() { println("before trap"); println("{}", ' + expression +
                               '); println("after trap"); }\n', encoding='utf-8')
             prefix = work / name
             reference = execute([compiler, 'run', source, '--out', str(prefix) + '-vm'])
@@ -80,7 +80,7 @@ def main():
             assert result.returncode != 0 and result.stdout == reference.stdout and diagnostic in result.stderr, result
             print('checked run／BUILD 陷阱与输出时机通过：' + name, flush=True)
         for name, source_text, expected, diagnostic in [
-            ('step_limit', 'void main() { println("before stop"); while (true) {} }', 'before stop\n', '执行步数超过上限'),
+            ('step_limit', 'fn main() { println("before stop"); while (true) {} }', 'before stop\n', '执行步数超过上限'),
         ]:
             source = work / (name + '.lep')
             source.write_text(source_text, encoding='utf-8')

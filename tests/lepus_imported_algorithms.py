@@ -21,21 +21,21 @@ def main():
                                            'std::algorithms::foldValue<int64>(items, 0, add)')):
             source = work / f'case{index}.lep'
             source.write_text('import std::algorithms;\n'
-                'int64 add(int64 a, int64 b) { return a + b; }\n'
-                'void main() { List<int64> items; items.push(7); items.push(5); '
+                'fn add(int64 a, int64 b) -> int64 { return a + b; }\n'
+                'fn main() { List<int64> items; items.push(7); items.push(5); '
                 f'assert({expression} == 12); '
                 'assert(sortValue(items)[0] == 5); println("OK"); }', encoding='utf-8')
             result = subprocess.run([str(args.lepus.resolve()), 'run', str(source), '--out', str(work / f'case{index}')],
                                     cwd=ROOT, capture_output=True, text=True, encoding='utf-8', timeout=180)
             assert result.returncode == 0 and 'OK' in result.stdout, (expression, result.stdout, result.stderr)
         negative = [
-            ('void main() { List<int64> items; foldValue(items, 0, add); }', ''),
-            ('import std::algorithms; void main() { List<int64> items; foldValue(items, 0, wrong); }',
-             'float64 wrong(float64 a, float64 b) { return a + b; }'),
+            ('fn main() { List<int64> items; foldValue(items, 0, add); }', ''),
+            ('import std::algorithms; fn main() { List<int64> items; foldValue(items, 0, wrong); }',
+             'fn wrong(float64 a, float64 b) -> float64 { return a + b; }'),
         ]
         for index, (body, extra) in enumerate(negative):
             source = work / f'negative{index}.lep'
-            source.write_text('int64 add(int64 a, int64 b) { return a + b; }\n' + extra + '\n' + body, encoding='utf-8')
+            source.write_text('fn add(int64 a, int64 b) -> int64 { return a + b; }\n' + extra + '\n' + body, encoding='utf-8')
             result = subprocess.run([str(args.lepus.resolve()), 'check', str(source)],
                                     cwd=ROOT, capture_output=True, text=True, encoding='utf-8', timeout=180)
             assert result.returncode != 0, (source, result.stdout, result.stderr)

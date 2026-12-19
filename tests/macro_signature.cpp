@@ -15,7 +15,7 @@ int main()
     }
     if (!lepus_macro::readSignature("$macro Old<T:type>(type) -> {", signature, error) || !signature.result.empty()) return 2;
     if (lepus_macro::readSignature("$macro Bad() -> unknown", signature, error) || error.empty()) return 3;
-    if (!lepus_macro::readSignature("$replace Make(name:ident) -> item int64 name(){return 42;}", signature, error) || signature.result != "item") return 4;
+    if (!lepus_macro::readSignature("$replace Make(name:ident) -> item fn name() -> int64 {return 42;}", signature, error) || signature.result != "item") return 4;
     if (!lepus_macro::readSignature("$macro Values(...xs:value) -> {", signature, error) || signature.groups.size() != 1 || signature.groups[0].rest != "xs" || signature.groups[0].restCategory != "value") return 5;
     const Memory::String braced = "$macro Select[a]{b} -> { a + b }";
     if (!lepus_macro::readSignature(braced, signature, error) || !signature.result.empty() || signature.groups.size() != 2

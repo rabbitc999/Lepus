@@ -10,16 +10,14 @@ A bonus calculation is small, but repeating it in three places invites inconsist
 
 <!-- verify-book -->
 ```lepus
-int64 addBonus(int64 score, int64 bonus)
-{
+fn addBonus(int64 score, int64 bonus) -> int64 {
     score += bonus;
     return score;
 }
 
-void main()
-{
-    int64 score = 70;
-    int64 result = addBonus(score, 5);
+fn main() {
+    let mut score : int64 = 70;
+    let mut result : int64 = addBonus(score, 5);
     println("{} {}", score, result);
 }
 ```
@@ -41,7 +39,7 @@ The original score remains 70 because ordinary integers are passed by value. An 
 If five is the usual bonus, keep the body and change the header:
 
 ```lepus
-int64 addBonus(int64 score, int64 bonus = 5)
+fn addBonus(int64 score, int64 bonus = 5) -> int64
 ```
 
 `addBonus(70)` uses five, while `addBonus(70, 10)` uses the supplied ten. A default fills an omitted argument rather than replacing an explicit one.
@@ -75,10 +73,10 @@ Call the same function with different arguments and combine the results.
 
 <!-- verify-book -->
 ```lepus
-int64 twice(int64 n) {
+fn twice(int64 n) -> int64 {
     return n * 2;
 }
-void main() {
+fn main() {
     println("{}", twice(3)+twice(4));
 }
 ```

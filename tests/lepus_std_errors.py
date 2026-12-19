@@ -87,13 +87,13 @@ def main():
     with tempfile.TemporaryDirectory(prefix="lepus-error-modules-") as directory:
         for module, statements in SCENARIOS.items():
             source = Path(directory) / (module + ".lep")
-            helper = ('Result<int64, Error> readNumber(String text) { let value = std::json::parse(text)?; return Result<int64, Error>::Ok(value.asInt().unwrap()); }\n' if module == "json" else "")
-            helper += ('String describe<E: Error>(E error) { return error.toString(); }\n'
-                       'String describeInterface(Error const& error) { return error.toString(); }\n')
+            helper = ('fn readNumber(String text) -> Result<int64, Error> { let value = std::json::parse(text)?; return Result<int64, Error>::Ok(value.asInt().unwrap()); }\n' if module == "json" else "")
+            helper += ('fn describe<E: Error>(E error) -> String { return error.toString(); }\n'
+                       'fn describeInterface(Error &const error) -> String { return error.toString(); }\n')
             checks = ('let witness = ' + ERROR_VALUES[module] + '; '
                       'assert(describe(witness) == witness.toString()); '
                       'assert(describeInterface(&witness) == witness.toString()); ')
-            source.write_text("import std::" + module + ";\n" + helper + "void main() { " + statements + checks + " println(\"OK\"); }\n", encoding="utf-8")
+            source.write_text("import std::" + module + ";\n" + helper + "fn main() { " + statements + checks + " println(\"OK\"); }\n", encoding="utf-8")
             result = subprocess.run([str(args.lepus.resolve()), "run", str(source), "--out", str(Path(directory) / (module + "-out"))], cwd=ROOT, env=dict(os.environ, LEPUS_LANG="zh", LEPUS_NO_STDIN_INPUT="1"), capture_output=True, text=True, encoding="utf-8", timeout=300)
             assert (result.returncode, result.stdout, result.stderr) == (0, "OK\n", ""), (module, result)
             print("Error 模块通过：" + module, flush=True)

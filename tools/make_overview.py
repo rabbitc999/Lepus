@@ -46,7 +46,7 @@ def draw() -> Canvas:
                 ("类型与数据", (
                     ("静态类型与值语义", "struct / enum / tuple"),
                     ("标准容器与文本", "List / Set / Map / String · zip"),
-                    ("数值与引用", "int / float64 / BigInteger / BigDecimal · T mut&"),
+                    ("数值与引用", "int / float64 / BigInteger / BigDecimal · T &mut"),
                 )),
                 ("表达与控制", (
                     ("模式匹配与错误传播", "match · Result<T,E> · ?"),

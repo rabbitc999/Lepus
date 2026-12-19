@@ -40,6 +40,12 @@ struct Generic
     bool intrinsic = false;
     Memory::String requiredQualifier;
     Memory::String operatorSwitches;  ///< 实例声明前的编译期注解 `@OperatorDerive(接口)` / `@OperatorRight(接口)`。
+    Memory::String implInterface;     ///< 泛型接口实现模板的接口名（`impl Send for X<T>`）。
+    bool implNegative = false;        ///< 泛型接口实现模板是否为否定实现。
+    bool methodTemplate = false;      ///< 由 `impl` 方法泛型提取出的方法模板（不写入资产）。
+    Memory::String methodOwner;       ///< 方法模板所属的具体类型文本。
+    Memory::String methodName;        ///< 方法模板的原始方法名。
+    bool methodStatic = false;        ///< 方法模板是否为静态方法。
 };
 /** @brief 标准模板恢复回调：1 为命中，0 为源码回退，-1 为资产错误。 */
 using TemplateLoader = int (*)(const Memory::String &, const preprocess::LineOrigin &, const Memory::String &,
@@ -49,6 +55,20 @@ using TemplateLoader = int (*)(const Memory::String &, const preprocess::LineOri
  * @param loader 编译器资产层提供的回调，不保存用户实例。
  */
 void setTemplateLoader(TemplateLoader loader);
+/**
+ * @brief 查找从 `impl` 方法泛型提取的模板。
+ * @param owner 所属类型名称（可带模块前缀）。
+ * @param method 方法名。
+ * @return 找到时返回模板定义；否则返回空指针。
+ */
+const Generic *FindMethodTemplate(const Memory::String &owner, const Memory::String &method, bool wantStatic = false);
+/**
+ * @brief 从文本中移除 `impl` 内的方法级泛型声明（不登记模板），用于签名探针。
+ * @param source 待处理源码，原地保留行数地移除方法声明。
+ * @param error 失败时接收诊断。
+ * @return 解析成功时返回 true。
+ */
+bool stripGenericMethods(Memory::String &source, Memory::String &error);
 /**
  * @brief 导出指定标准模块的未实例化模板记录，不保存已生成的具体实例。
  * @param out 二进制输出流。

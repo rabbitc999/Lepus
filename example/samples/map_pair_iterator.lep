@@ -1,7 +1,6 @@
-import std::iter;
 
-void main() {
-    Map<String, List<int64>> values = {"first": [1, 2], "second": [3]};
+fn main() {
+    let mut values : Map<String, List<int64>> = {"first": [1, 2], "second": [3]};
     Pair<String, List<int64>> converted = Pair<String, List<int64>>::create(("tuple", [4, 5]));
     let tuple = converted.toTuple();
     converted.second.clear();

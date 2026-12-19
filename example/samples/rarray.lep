@@ -11,7 +11,7 @@ struct Point {
 };
 
 /* 形参写成 `T x[]`（或 `T[] x`）：接运行时数组，长度跟着实参走 */
-int64 sum(int64 x[]) {
+fn sum(int64 x[]) -> int64 {
     int64 total = 0;
     int64 i = 0;
     while (i < len(x)) {
@@ -21,7 +21,7 @@ int64 sum(int64 x[]) {
     return total;
 }
 
-void main() {
+fn main() {
     int64 n = 5;                      /* 长度是变量：运行时决定 */
     int64 a[] = new[n];
     int64 i = 0;

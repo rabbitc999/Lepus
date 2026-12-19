@@ -1,9 +1,9 @@
 enum Left { Value(int64 number), None }
 enum Right { Value(int64 number), None }
 
-Result<T, Error> wrap<T>(T value) { return Ok(value); }
+fn wrap<T>(T value) -> Result<T, Error> { return Ok(value); }
 
-void main() {
+fn main() {
     Left left = Value(11);
     Right right = Value(22);
     Option<Left> present = Value(left);

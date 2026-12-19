@@ -10,12 +10,12 @@
 
 ```lepus
 struct Packet { String text; List<int64> values; };
-void main() {
-    Packet source;
+fn main() {
+    let mut source : Packet;
     source.text = "payload";
     source.values.push(42);
-    Packet result = move source;
-    Packet source;
+    let mut result : Packet = move source;
+    let mut source : Packet;
     source.text = "next";
     println("{} {}", result.text, result.values[0]);
 }
@@ -27,23 +27,23 @@ void main() {
 
 移动保留引用字段的借用约束，不延长引用目标的寿命。静态检查覆盖编译器能够跟踪的变量、字段、别名和控制流；不承诺跟踪原始内存操作或任意外部宿主行为。聚合的运行期生命周期标记继续防止重复移动与重复析构。
 
-文件与进程句柄可以转移，不通过复制获得外部资源。数组本身、无具体布局的接口值、不透明宿主类型仍不支持直接移动；可以移动数组中的具体元素。手动 `new` 的存储块在移出其值后仍须 `drop`，删除旧存储不会销毁已交给接收方的资源。
+文件与进程句柄可以转移，不通过复制获得外部资源。数组本身、无具体布局的 trait 值、不透明宿主类型仍不支持直接移动；可以移动数组中的具体元素。手动 `new` 的存储块在移出其值后仍须 `drop`，删除旧存储不会销毁已交给接收方的资源。
 
 ## fn 捕获与移动闭包
 
-外部局部变量默认按 `const&` 捕获，`fn const(...)` 与默认写法等价：能看到来源的新值，但不能修改来源。`fn mut(...)` 按 `mut&` 捕获并允许写回。`fn copy(...)` 捕获可修改的独立副本；`fn move(...)` 把来源的拥有值移入闭包，原绑定禁止读写，须重新声明新的同名变量后使用。复制闭包会复制内部拥有状态，引用捕获仍指向同一来源。按引用捕获不得超出来源寿命；拥有捕获仅在其中不包含短寿命引用时可以返回。捕获列表写作 `fn copy[a, b] mut[c] const[d] move[e](int64 x) { ... }`，未列出的外部局部变量默认按 `const&` 捕获；列表后可追加一个默认方式，如 `fn copy[a, b] mut(int64 x)` 表示其余变量按 `mut&` 捕获。默认方式只能声明一次，`copy[a, b] mut const(...)` 会报错。
+外部局部变量默认按 `&const` 捕获，`fn const(...)` 与默认写法等价：能看到来源的新值，但不能修改来源。`fn mut(...)` 按 `&mut` 捕获并允许写回。`fn copy(...)` 捕获可修改的独立副本；`fn move(...)` 把来源的拥有值移入闭包，原绑定禁止读写，须重新声明新的同名变量后使用。复制闭包会复制内部拥有状态，引用捕获仍指向同一来源。按引用捕获不得超出来源寿命；拥有捕获仅在其中不包含短寿命引用时可以返回。捕获列表写作 `fn copy[a, b] mut[c] const[d] move[e](int64 x) { ... }`，未列出的外部局部变量默认按 `&const` 捕获；列表后可追加一个默认方式，如 `fn copy[a, b] mut(int64 x)` 表示其余变量按 `&mut` 捕获。默认方式只能声明一次，`copy[a, b] mut const(...)` 会报错。
 
 ```lepus
-int64 n = 1;
-let read = int64 fn() { n };
-let write = int64 fn mut(int64 x) { n += x; return n; };
-let counter = int64 fn copy[n]() { n += 1; return n; };
+let mut n : int64 = 1;
+let read = fn () -> int64 { n };
+let write = fn mut (int64 x) -> int64 { n += x; return n; };
+let counter = fn copy[n] () -> int64 { n += 1; return n; };
 n = 10;
 assert(read() == 10);
 assert(write(1) == 11);
 assert(counter() == 2);
-let transferred = int64 fn move[n]() { n += 1; return n; };
-int64 n = 20;
+let transferred = fn move[n] () -> int64 { n += 1; return n; };
+let mut n : int64 = 20;
 assert(transferred() == 12);
 assert(n == 20);
 ```

@@ -1,7 +1,7 @@
 enum State { Ready, Failed(String message) };
 
-void main() {
-    State state = State::Ready;
+fn main() {
+    let mut state : State = State::Ready;
     match (state) {
         State::Ready => { return; }
     }

@@ -1,10 +1,10 @@
 int64 generated = 0;
 int64 closed = 0;
 int64 deferred = 0;
-struct Guard : Closeable {
-    void close() { closed += 1; }
+struct Guard { } impl Closeable for Guard {}; impl Guard {
+    fn close() { closed += 1; }
 }
-Result<Result<String, MessageError>, MessageError> gen(int64 kind) {
+fn gen(int64 kind) -> Result<Result<String, MessageError>, MessageError> {
     Guard guard;
     generated += 1;
     return match(kind) {
@@ -13,7 +13,7 @@ Result<Result<String, MessageError>, MessageError> gen(int64 kind) {
         _ => { Fail(MessageError::from("type3")) }
     };
 }
-Result<String, Error> direct(int64 kind) {
+fn direct(int64 kind) -> Result<String, Error> {
     Guard guard;
     defer { deferred += 1; }
     return Ok((gen(kind + 1)?)?);
@@ -21,20 +21,20 @@ Result<String, Error> direct(int64 kind) {
 $macro FORWARD(value:expr) -> expr {
 value
 }
-Result<String, Error> macroRun(int64 kind) {
+fn macroRun(int64 kind) -> Result<String, Error> {
     Guard guard;
     defer { deferred += 1; }
     return Ok($FORWARD((gen(kind + 1)?)?));
 }
-Result<T, Error> flatten<T>(Result<Result<T, MessageError>, MessageError> value) {
+fn flatten<T>(Result<Result<T, MessageError>, MessageError> value) -> Result<T, Error> {
     Guard guard;
     defer { deferred += 1; }
     return Ok((value?)?);
 }
-Result<String, Error> genericRun(int64 kind) {
+fn genericRun(int64 kind) -> Result<String, Error> {
     return flatten(gen(kind + 1));
 }
-Result<Result<Result<String, MessageError>, MessageError>, MessageError> deep(int64 kind) {
+fn deep(int64 kind) -> Result<Result<Result<String, MessageError>, MessageError>, MessageError> {
     Guard guard;
     generated += 1;
     if (kind == 0) { return Fail(MessageError::from("outer错误")); }
@@ -42,12 +42,12 @@ Result<Result<Result<String, MessageError>, MessageError>, MessageError> deep(in
     if (kind == 2) { return Ok(Ok(Fail(MessageError::from("inner错误")))); }
     return Ok(Ok(Ok("deep成功")));
 }
-Result<String, Error> deepRun(int64 kind) {
+fn deepRun(int64 kind) -> Result<String, Error> {
     Guard guard;
     defer { deferred += 1; }
     return Ok(((deep(kind)?)?)?);
 }
-void verify(Result<String, Error> value, int64 kind) {
+fn verify(Result<String, Error> value, int64 kind) {
     match(value) {
         Ok(text) => { assert(kind == 0 && text == "type1"); }
         MessageError(text) => {
@@ -58,7 +58,7 @@ void verify(Result<String, Error> value, int64 kind) {
         Fail(_) => { assert(false); }
     }
 }
-void verifyDeep(Result<String, Error> value, int64 kind) {
+fn verifyDeep(Result<String, Error> value, int64 kind) {
     match(value) {
         Ok(text) => { assert(kind == 3 && text == "deep成功"); }
         MessageError(text) => {
@@ -69,19 +69,19 @@ void verifyDeep(Result<String, Error> value, int64 kind) {
         Fail(_) => { assert(false); }
     }
 }
-struct OtherError : Error {
-    int64 code;
-    String toString() { assert(self.code == 9); return "Other=9"; }
+struct OtherError {
+    int64 code; } impl Error for OtherError {}; impl OtherError {
+    fn toString() -> String { assert(self.code == 9); return "Other=9"; }
 }
-Result<Result<String, MessageError>, OtherError> mixed(int64 kind) {
+fn mixed(int64 kind) -> Result<Result<String, MessageError>, OtherError> {
     if (kind == 0) { OtherError error; error.code = 9; return Fail(error); }
     if (kind == 1) { return Ok(Fail(MessageError::from("mixed-inner"))); }
     return Ok(Ok("mixed-ok"));
 }
-Result<String, Error> mixedRun(int64 kind) {
+fn mixedRun(int64 kind) -> Result<String, Error> {
     return Ok((mixed(kind)?)?);
 }
-void main() {
+fn main() {
     for (int64 kind in 0..3) {
         match(mixedRun(kind)) {
             Ok(text) => { assert(kind == 2 && text == "mixed-ok"); }
@@ -90,7 +90,7 @@ void main() {
             Fail(_) => { assert(false); }
         }
     }
-    let callback = Result<String, Error> fn(int64 kind) { return direct(kind); };
+    let callback = fn (int64 kind) -> Result<String, Error> { return direct(kind); };
     for (int64 i in 0..2000) {
         int64 kind = i % 5;
         verify(direct(kind), kind);

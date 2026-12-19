@@ -1,1 +1,1 @@
-enum E { A, B }; void main() { E e=E::A; match(e) { E::A if true => { let __ignored1 = 1; } E::B => { return; } } }
+enum E { A, B }; fn main() { let mut e : E=E::A; match(e) { E::A if true => { let __ignored1 = 1; } E::B => { return; } } }

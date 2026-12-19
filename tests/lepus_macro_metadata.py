@@ -22,7 +22,7 @@ struct Record{int64 last;static int64 skipped;Inner nested;uint8 first;float32 r
 struct Holder<T>{T value;T extra;}
 '''
     cases = [('fields', definitions + '''
-void main(){
+fn main() {
 assert($fields<Empty>().count==0);
 assert($fields<Record>().count==5);
 assert(($fields<Record>())[0].name=="last" && ($fields<Record>())[0].index==0);
@@ -43,7 +43,7 @@ assert(($fields<Record>())[$fields<Record>().count-1].name=="grid");
 ('basics', """
 struct Basics{int8 a;uint8 b;int16 c;uint16 d;int32 e;uint32 f;int64 g;uint64 h;float32 i;float64 j;bool k;char l;String m;List<int64> n;Map<String,int64> o;Set<uint32> p;}
 struct Other{List<int32> n;Map<String,int16> o;Set<uint64> p;}
-void main(){
+fn main() {
 assert($fields<Basics>().count==16);
 """ + ''.join(f'assert(($fields<Basics>())[{index}].type.name=="{name}");\n' for index,name in enumerate(['int8','uint8','int16','uint16','int32','uint32','int64','uint64','float32','float64','bool','char','std::core::String'])) + """
 assert(($fields<Basics>())[13].type.id!=($fields<Other>())[0].type.id);
@@ -52,7 +52,7 @@ assert(($fields<Basics>())[15].type.id!=($fields<Other>())[2].type.id);
 }
 """, None, False),
 ('generic', definitions + '''
-void main(){
+fn main() {
 assert($fields<Holder<int16>>().count==2);
 assert(($fields<Holder<int16>>())[0].type.name=="int16");
 assert(($fields<Holder<String>>())[0].type.name=="std::core::String");
@@ -67,13 +67,13 @@ $macro NAME(T:type) -> expr {
 $macro TYPE<T>() -> expr {
 ($fields<T>())[0].type.name
 }
-void main(){assert($NAME(Record)=="last");assert($TYPE<Holder<int8>>()=="int8");}
+fn main() {assert($NAME(Record)=="last");assert($TYPE<Holder<int8>>()=="int8");}
 ''', None, False),
 ('attributes', '''
 @annotation Label(text:String,limit:int16=(int16)7,active:bool=true,ratio:float32=(float32)1.5)
 @Label("type")
 struct Item{@Label("hello") int64 value;}
-void main(){
+fn main() {
 assert(($type<Item>()).attributes.count==1);
 assert(($type<Item>()).attributes[0].name=="program::Label");
 assert(($type<Item>()).attributes[0].arguments[0].value=="type");
@@ -90,11 +90,11 @@ assert(($fields<Item>())[0].attributes[0].arguments[2].value);
 assert(($fields<Item>())[0].attributes[0].arguments[3].value==(float32)1.5);
 }
 ''', None, True),
-('global', definitions + 'const int64 count=$fields<Record>().count;const uint64 identity=$fields<Record>().id;void main(){assert(count==5 && identity==$fields<Record>().id);}', None, False),
-('shadow', 'const int64 SIZE=2;struct Sized{int32 items[SIZE];}void main(){int64 SIZE=8;assert(($fields<Sized>())[0].type.name=="int32[2]");}', None, False),
+('global', definitions + 'const int64 count=$fields<Record>().count;const uint64 identity=$fields<Record>().id;fn main() {assert(count==5 && identity==$fields<Record>().id);}', None, False),
+('shadow', 'const int64 SIZE=2;struct Sized{int32 items[SIZE];}fn main() {int64 SIZE=8;assert(($fields<Sized>())[0].type.name=="int32[2]");}', None, False),
 ('modules', '''import left;
 import right;
-void main(){assert(($fields<left::Item>())[0].name=="leftValue");assert(($fields<right::Item>())[0].name=="rightValue");assert($fields<left::Item>().id!=$fields<right::Item>().id);}
+fn main() {assert(($fields<left::Item>())[0].name=="leftValue");assert(($fields<right::Item>())[0].name=="rightValue");assert($fields<left::Item>().id!=$fields<right::Item>().id);}
 ''', None, False),
 ]
     for name, expression, diagnostic in [
@@ -108,10 +108,10 @@ void main(){assert(($fields<left::Item>())[0].name=="leftValue");assert(($fields
         ('attribute_bounds','($fields<Record>())[0].attributes[0].name','注解索引越界'),
         ('unknown_property','($fields<Record>())[0].offset','没有此编译期属性'),
     ]:
-        cases.append((name,definitions+'int64 next(){return 0;}void main(){let value='+expression+';}',diagnostic,False))
-    cases.append(('dependency_cycle','struct Bad{int64 items[$fields<Bad>().count];}void main(){}','循环依赖',False))
+        cases.append((name,definitions+'fn next() -> int64 {return 0;}fn main() {let value='+expression+';}',diagnostic,False))
+    cases.append(('dependency_cycle','struct Bad{int64 items[$fields<Bad>().count];}fn main() {}','循环依赖',False))
     declarations=['struct First{int64 value;}', 'struct Second{First nested;}']
-    identity_body='void main(){println("{} {} {}",$fields<First>().id,($fields<First>())[0].id,($fields<First>())[0].type.id);}'
+    identity_body='fn main() {println("{} {} {}",$fields<First>().id,($fields<First>())[0].id,($fields<First>())[0].type.id);}'
     cases += [('identity_first', '\n'.join(declarations)+identity_body,None,False),
               ('identity_reordered', '\n'.join(reversed(declarations))+identity_body,None,False)]
     if options.case:

@@ -1,1 +1,1 @@
-void main() { println("{}", $system(1)); }
+fn main() { println("{}", $system(1)); }

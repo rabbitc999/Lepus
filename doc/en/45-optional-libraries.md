@@ -77,7 +77,7 @@ Each factory takes text and returns a `Widget`. `draw(Rect::at(x, y, width, heig
 
 `run(draw, onEvent)` manages frames and shutdown. Window events are polled after controls; text controls consume characters first, so window `TextEntered` events contain remaining characters. Events cover opening, closing, resizing, focus, keys, characters, mouse buttons, movement and wheel input. Use `requestClose()` from a close button to dispatch one `Closing` event before cleanup. `close()` releases the window immediately. Window shutdown frees all native controls; reopening never makes old IDs valid. Language objects and `clearCallbacks` control the lifetime of callback captures.
 
-Perform all UI operations on the creating thread; operations from other threads are rejected. `openWindow(width, height, title, options)` accepts bit flags 1 for resizing, 2 for a hidden window and 4 for vsync. `loadFont(path, size, glyphs)` loads a font with the required characters; the default font does not guarantee Chinese coverage. The original `open`, immediate `label` and immediate `button` interfaces remain available.
+Perform all UI operations on the creating thread; operations from other threads are rejected. `openWindow(width, height, title, options)` accepts bit flags 1 for resizing, 2 for a hidden window and 4 for vsync. `loadFont(path, size, glyphs)` loads a font with the required characters; the default font does not guarantee Chinese coverage. The original `open`, immediate `label` and immediate `button` traits remain available.
 
 The [callback demo](../../example/desktop-gui/demo.lep) shows buttons, a checkbox, text editing, a slider and a progress bar. The native host uses C11 and platform C APIs without requiring the C++ runtime. Audio remains an optional separate build.
 
@@ -120,8 +120,8 @@ Distributions with native services embed the `std::crypto` module and static arc
 ```powershell
 python tools/setup_http_transfer.py
 ```
-Import `std::net::http` and open an `HttpClient` session. `downloadTo` streams GET responses to a new file. `uploadFile` streams a file using PUT. Requests reuse the same session and eligible connections. The deadline covers the entire request. A synchronous callback can cancel the transfer by returning a nonzero value. HTTP status is separate from transport errors. A download keeps its new file only after a completed 2xx response. Close the session to release connections.
+The native HTTP extension provides an `HttpClient` session. `downloadTo` streams GET responses to a new file. `uploadFile` streams a file using PUT. Requests reuse the same session and eligible connections. The deadline covers the entire request. A synchronous callback can cancel the transfer by returning a nonzero value. HTTP status is separate from transport errors. A download keeps its new file only after a completed 2xx response. Close the session to release connections.
 
 The extensions use [raylib](https://github.com/raysan5/raylib), [raygui](https://github.com/raysan5/raygui), [Expat](https://github.com/libexpat/libexpat), [libsodium](https://doc.libsodium.org/) and [libcurl](https://curl.se/libcurl/).
 
-[Download example](../../example/http-transfer/download.lep)。Pass a URL and a new destination path. A successful 200 response prints HTTP 200. A transfer failure prints its error.
+Download example。Pass a URL and a new destination path. A successful 200 response prints HTTP 200. A transfer failure prints its error.

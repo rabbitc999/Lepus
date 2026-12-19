@@ -15,8 +15,7 @@ Compilation, optimization and linking used the new compiler's normal `lepus buil
 The reference program follows.
 
 ```lepus
-void main()
-{
+fn main() {
     println("Hello World");
 }
 ```
@@ -36,7 +35,7 @@ The table covers 9 programs and 27 native compilations. The other 8 programs use
 | `example/samples/dynamic_array.lep` | Dynamic arrays | 2,701,312 | 2,690,560 | 2,691,072 |
 | `example/samples/strings.lep` | Strings | 2,208,256 | 2,198,016 | 2,198,016 |
 | `example/samples/generic_inference.lep` | Generic inference | 2,225,664 | 2,216,448 | 2,216,448 |
-| `example/samples/interface.lep` | Interfaces | 2,233,344 | 2,224,128 | 2,224,128 |
+| `example/samples/interface.lep` | Traits | 2,233,344 | 2,224,128 | 2,224,128 |
 | `example/samples/drop_destructor.lep` | Destructors | 2,143,232 | 2,134,016 | 2,134,016 |
 | `example/samples/recursion.lep` | Recursion | 2,134,016 | 2,124,800 | 2,124,800 |
 | `example/samples/try_custom.lep` | Custom error propagation | 2,229,248 | 2,219,008 | 2,219,008 |
@@ -54,7 +53,7 @@ The following follow-up covers 15 programs and 45 native compilations. Output, e
 | `dynamic_array` | Dynamic arrays | 1,509,376 | 1,499,136 | 1,499,648 |
 | `strings` | Strings | 1,015,808 | 1,006,080 | 1,006,080 |
 | `generic_inference` | Generic inference | 1,033,728 | 1,024,000 | 1,024,000 |
-| `interface` | Interfaces | 1,041,408 | 1,032,192 | 1,032,192 |
+| `trait` | Traits | 1,041,408 | 1,032,192 | 1,032,192 |
 | `drop_destructor` | Destructors | 951,296 | 942,080 | 942,080 |
 | `recursion` | Recursion | 941,568 | 932,352 | 932,352 |
 | `try_custom` | Error propagation | 1,036,800 | 1,027,584 | 1,027,584 |
@@ -84,7 +83,7 @@ These results cover the Windows x64 samples and failure paths listed on this pag
 
 ## Conditions for trimming
 
-For an ordinary Windows EXE built with static LLVM, the compiler copies the LLVM module, attempts to omit host lifecycle calls, and lets LLVM remove unreachable definitions. It uses the lightweight module and omits the general host archive only when every remaining external reference is an allowed C standard-output interface or LLVM intrinsic.
+For an ordinary Windows EXE built with static LLVM, the compiler copies the LLVM module, attempts to omit host lifecycle calls, and lets LLVM remove unreachable definitions. It uses the lightweight module and omits the general host archive only when every remaining external reference is an allowed C standard-output trait or LLVM intrinsic.
 
 Modules requiring objects, dynamic storage, native glue or thread services retain host references and use the full runtime. Explicit exports, external objects or libraries, shared libraries, debug builds, and object-only or assembly-only requests follow their respective full build paths. The lightweight path currently applies to the Windows compiler with statically embedded LLVM.
 
@@ -127,7 +126,7 @@ python tools/run_module_gates.py collections net file --lepus path/to/lepus.exe 
 
 ## Layered thresholds for C integer multiplication
 
-The C11 multiplication kernel retains version 1.0.0. Its layered design follows the general approach of OpenJDK BigInteger, with independently implemented schoolbook multiplication, specialized squaring and Toom-Cook 3 alongside Karatsuba and two-prime CRT+NTT. No Java source is copied. The C++ compatibility layer preserves the existing interface, ownership and exception protocol; division retains Knuth / Burnikel-Ziegler.
+The C11 multiplication kernel retains version 1.0.0. Its layered design follows the general approach of OpenJDK BigInteger, with independently implemented schoolbook multiplication, specialized squaring and Toom-Cook 3 alongside Karatsuba and two-prime CRT+NTT. No Java source is copied. The C++ compatibility layer preserves the existing trait, ownership and exception protocol; division retains Knuth / Burnikel-Ziegler.
 
 Lengths below are **32-bit words**, not decimal digits. These limits admit candidates; the dispatcher still compares estimated costs.
 

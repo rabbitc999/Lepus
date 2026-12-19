@@ -1,1 +1,1 @@
-void main(){List<int64> value={};}
+fn main() {List<int64> value={};}

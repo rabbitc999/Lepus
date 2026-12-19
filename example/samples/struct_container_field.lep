@@ -10,13 +10,13 @@ struct Bag {
     List<int64> items;
 };
 
-List<int64> make(int64 value) {
+fn make(int64 value) -> List<int64> {
     List<int64> list;
     list.push(value);
     return list;
 }
 
-void main() {
+fn main() {
     Bag b;
     b.items.push(7);
     b.items.push(8);

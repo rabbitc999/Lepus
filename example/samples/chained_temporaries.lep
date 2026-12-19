@@ -1,20 +1,20 @@
 // 聚合、重载运算、短路及重复构造使用独立中间存储。
 int64 calls = 0;
-struct ChainResult : Add<ChainResult,int64> {
-    int64 number; String text;
-    ChainResult leftAdd(int64 amount) { ChainResult result; result.number = self.number + amount; result.text = self.text + "!"; return result; }
+struct ChainResult {
+    int64 number; String text; } impl Add<ChainResult,int64> for ChainResult {}; impl ChainResult {
+    fn leftAdd(int64 amount) -> ChainResult { ChainResult result; result.number = self.number + amount; result.text = self.text + "!"; return result; }
 };
-struct ChainMiddle : Add<ChainMiddle,int64> {
-    int64 number; String text;
-    ChainMiddle leftAdd(int64 amount) { ChainMiddle result; result.number = self.number + amount; result.text = self.text + "+"; return result; }
-    ChainResult f2() { ChainResult result; result.number = self.number * 10; result.text = self.text + "end"; return result; }
+struct ChainMiddle {
+    int64 number; String text; } impl Add<ChainMiddle,int64> for ChainMiddle {}; impl ChainMiddle {
+    fn leftAdd(int64 amount) -> ChainMiddle { ChainMiddle result; result.number = self.number + amount; result.text = self.text + "+"; return result; }
+    fn f2() -> ChainResult { ChainResult result; result.number = self.number * 10; result.text = self.text + "end"; return result; }
 };
-struct ChainStart {
-    ChainMiddle f1() { calls = calls + 1; ChainMiddle result; result.number = calls; result.text = "begin"; return result; }
+struct ChainStart { }; impl ChainStart {
+    fn f1() -> ChainMiddle { calls = calls + 1; ChainMiddle result; result.number = calls; result.text = "begin"; return result; }
 };
-ChainMiddle mut& borrowed(ChainMiddle mut& value) { return &value; }
-int64 combined(ChainResult left, ChainResult right) { return left.number + right.number; }
-void main() {
+fn borrowed(ChainMiddle &mut value) -> ChainMiddle &mut { return &value; }
+fn combined(ChainResult left, ChainResult right) -> int64 { return left.number + right.number; }
+fn main() {
     ChainStart start;
     for (int64 i = 0; i < 6; i = i + 1) {
 
@@ -33,8 +33,8 @@ void main() {
         assert((skipped) == (false));
 
     }
-    ChainMiddle source; source.number = 7; source.text = "source";
-    ChainMiddle mut& ref = &source;
+    let mut source : ChainMiddle; source.number = 7; source.text = "source";
+    ChainMiddle &mut ref = &source;
     assert((borrowed(&source).f2().text) == ("sourceend"));
     assert(((*ref).f2().number) == (70));
     assert((source.number) == (7));

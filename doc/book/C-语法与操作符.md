@@ -3,6 +3,8 @@
 <!-- LANGUAGE NAVIGATION -->
 [English](en/C-syntax-operators.md) · **简体中文**
 <!-- END LANGUAGE NAVIGATION -->
+> 当前发行版已移除本章示例中使用的若干标准库模块与大数/反射能力。示例仅作设计对照，需按[标准库概览](../07-stdlib-overview.md)改用保留模块后才能在当前编译器运行。
+
 
 这一附录供读完入门章节后回查。先按想做的事情找写法，再回正文看完整例子；不需要把表格当作第一遍阅读的顺序。
 
@@ -30,7 +32,7 @@ T name = value 声明有明确类型的变量，let name = value 推导类型，
 | fn add(int64 a, int64 b) -> int64 | 同一签名的返回类型后置形式 | 第 19 章 |
 | static T create(...) | 类型级具名工厂，可用 return self | 第 6、18 章 |
 | R fn(A, B) | 函数值类型 | 第 19 章 |
-| T mut&、T const&、T & | 可变引用、只读引用、只读引用简写 | 第 8 章 |
+| T &mut、T &const、T & | 可变引用、只读引用、只读引用简写 | 第 8 章 |
 | (A, B) 与 value[0] | 元组类型与按位置访问 | 本附录 |
 | T values[2][3] | 两行三列定长数组 | 第 13 章 |
 | T values[] = new[3] | 运行时长度数组 | 第 13 章 |
@@ -55,7 +57,7 @@ T name = value 声明有明确类型的变量，let name = value 推导类型，
 
 同一个完整表达式中，自增减目标不能再被其他操作读取或写入，例如 i = i++ 会被拒绝。复合赋值的目标位置只计算一次，a[index()] += 1 不会因此调用两次 index。
 
-结构体的算术和比较通过 Add、Less 等接口实现。RightAdd 等接口处理显式反向操作，@OperatorRight(Add) 与 @OperatorDerive(Add) 控制推导，详见第 17、24 章及语言参考。不要按 C 的隐式规则猜枚举或结构体比较。
+结构体的算术和比较通过 Add、Less 等 trait 实现。RightAdd 等 trait 处理显式反向操作，@OperatorRight(Add) 与 @OperatorDerive(Add) 控制推导，详见第 17、24 章及语言参考。不要按 C 的隐式规则猜枚举或结构体比较。
 
 ## C.4 循环、匹配与退出
 
@@ -69,17 +71,15 @@ break 与 continue 默认影响最近循环；break 另外支持 level 指定层
 
 <!-- verify-book -->
 ```lepus
-int64 fromBlock()
-{
+fn fromBlock() -> int64 {
     return
     {
-        int64 local = 3;
+        let mut local : int64 = 3;
         yield local;
     };
 }
 
-int64 choose(bool first)
-{
+fn choose(bool first) -> int64 {
     return if (first)
     {
         yield 5;
@@ -90,8 +90,7 @@ int64 choose(bool first)
     };
 }
 
-int64 fromMatch(int64 item)
-{
+fn fromMatch(int64 item) -> int64 {
     return match (item)
     {
         0 => { yield 7; }
@@ -99,16 +98,14 @@ int64 fromMatch(int64 item)
     };
 }
 
-int64 fromLoop()
-{
+fn fromLoop() -> int64 {
     return loop
     {
         yield 9;
     };
 }
 
-void main()
-{
+fn main() {
     println("{} {} {} {}", fromBlock(), choose(false), fromMatch(0), fromLoop());
 }
 ```
@@ -125,43 +122,35 @@ void main()
 
 <!-- verify-book -->
 ```lepus
-int64 level1(int64 value)
-{
+fn level1(int64 value) -> int64 {
     return value + 1;
 }
 
-int64 level2(int64 fn(int64) callback)
-{
+fn level2(int64 fn(int64) callback) -> int64 {
     return callback(10);
 }
 
-int64 level3(int64 fn(int64 fn(int64)) callback)
-{
+fn level3(int64 fn(int64 fn(int64)) callback) -> int64 {
     return callback(level1);
 }
 
-int64 level4(int64 fn(int64 fn(int64 fn(int64))) callback)
-{
+fn level4(int64 fn(int64 fn(int64 fn(int64))) callback) -> int64 {
     return callback(level2);
 }
 
-int64 level5(int64 fn(int64 fn(int64 fn(int64 fn(int64)))) callback)
-{
+fn level5(int64 fn(int64 fn(int64 fn(int64 fn(int64)))) callback) -> int64 {
     return callback(level3);
 }
 
-int64 hello(
+fn hello(
     int64 fn(int64 fn(int64 fn(int64 fn(int64 fn(int64))))) pipeline,
-    int64 fn(int64) finish)
-{
+    int64 fn(int64) finish) -> int64 {
     return finish(pipeline(level4));
 }
 
-void main()
-{
-    int64 factor = 2;
-    int64 finish(int64 value)
-    {
+fn main() {
+    let mut factor : int64 = 2;
+    fn finish(int64 value) -> int64 {
         return value * factor;
     }
     println("{}", hello(level5, finish));
@@ -172,11 +161,11 @@ void main()
 22
 ```
 
-## C.6 泛型、接口与匹配的组合
+## C.6 泛型、trait 与匹配的组合
 
 类型参数写在尖括号内，常量参数可以决定数组形状，约束说明所需接口，关联类型由实现提供。泛型闭包保留自己的捕获环境，特化不等于运行时替换函数。
 
-Result<A,B> 的两个标签独立匹配。Ok(AType a) 筛选成功载荷的具体实现，Fail(E e) 筛选错误载荷；Fail(_) 不绑定剩余值。单载荷时支持 Fail::IoError(e)，解析唯一时也可写 IoError(e)。多载荷必须保留变体与括号内的类型标注，如 Failed(code, IoError e)。第 14 章介绍基本传播，第 17 章解释接口关系。
+Result<A,B> 的两个标签独立匹配。Ok(AType a) 筛选成功载荷的具体实现，Fail(E e) 筛选错误载荷；Fail(_) 不绑定剩余值。单载荷时支持 Fail::IoError(e)，解析唯一时也可写 IoError(e)。多载荷必须保留变体与括号内的类型标注，如 Failed(code, IoError e)。第 14 章介绍基本传播，第 17 章解释 trait 关系。
 
 ? 从成功分支取得值，否则按传播协议提前返回。具体错误可提升到已实现的 Error 接口，Option 和自定义 Try 仍需满足各自协议；载荷叫 Error 不代表外层一定处于 Fail。
 

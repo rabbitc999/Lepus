@@ -1,12 +1,12 @@
 /** 核对泛型标量内联、嵌套拥有值副本与泛型借用读取。 */
-T addGeneric<T>(T left, T right) { return left + right; }
-int64 addConcrete(int64 left, int64 right) { return left + right; }
+fn addGeneric<T>(T left, T right) -> T { return left + right; }
+fn addConcrete(int64 left, int64 right) -> int64 { return left + right; }
 struct Box<T> { T value; };
-Box<T> copyBox<T>(Box<T> value) { return value; }
-T readBox<T>(Box<T> const& value) { return value.value; }
+fn copyBox<T>(Box<T> value) -> Box<T> { return value; }
+fn readBox<T>(Box<T> &const value) -> T { return value.value; }
 
 @Export("generic_scalar")
-int64 genericScalar(int64 seed) {
+fn genericScalar(int64 seed) -> int64 {
     int64 acc = seed; int64 i = 0;
     while (i < 262144) {
         acc = addGeneric<int64>(acc * 33, i & 7) & 2147483647;
@@ -15,7 +15,7 @@ int64 genericScalar(int64 seed) {
     return acc;
 }
 @Export("concrete_scalar")
-int64 concreteScalar(int64 seed) {
+fn concreteScalar(int64 seed) -> int64 {
     int64 acc = seed; int64 i = 0;
     while (i < 262144) {
         acc = addConcrete(acc * 33, i & 7) & 2147483647;
@@ -23,7 +23,7 @@ int64 concreteScalar(int64 seed) {
     }
     return acc;
 }
-void main() {
+fn main() {
     assert(genericScalar(3) == concreteScalar(3));
     assert(addGeneric<float64>(1.25, 2.5) == 3.75);
     Box<String> text; text.value = "hello";

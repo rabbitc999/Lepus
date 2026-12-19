@@ -54,7 +54,7 @@ def main():
                 print(name + ': ' + backend + ' 通过', flush=True)
         for name, (body, diagnostic) in failures.items():
             path = work / (name + '.lep')
-            path.write_text('import std::array;\nvoid main(){' + body + '}\n', encoding='utf-8')
+            path.write_text('import std::array;\nfn main() {' + body + '}\n', encoding='utf-8')
             for backend in backends:
                 result = execute(path, backend, name)
                 expected_diagnostic = diagnostic
@@ -67,16 +67,16 @@ def main():
             'extra_index': 'int64 a[2,3,4]; a[0,1,2,3]=1;',
             'zero_extent': 'int64 a[2,0,4];',
             'negative_extent': 'int64 a[2,-1,4];',
-            'removed_heap': 'int64 mut& p=heap int64;',
-            'removed_heap_ctor': 'int64 mut& p=heap int64(1);',
+            'removed_heap': 'int64 &mut p=heap int64;',
+            'removed_heap_ctor': 'int64 &mut p=heap int64(1);',
         }.items():
             path = work / (name + '.lep')
-            path.write_text('void main(){' + body + '}\n', encoding='utf-8')
+            path.write_text('fn main() {' + body + '}\n', encoding='utf-8')
             result = subprocess.run([str(compiler), 'check', str(path)], cwd=ROOT, env=env,
                                     capture_output=True, text=True, encoding='utf-8', timeout=120)
             assert result.returncode != 0, (name, '错误形式被接受')
         path = work / 'heap_identifier.lep'
-        path.write_text('void main(){int64 heap=7;int64 mut& p=new int64;*p=heap;assert(*p==7);p.drop();}\n', encoding='utf-8')
+        path.write_text('fn main() {int64 heap=7;int64 &mut p=new int64;*p=heap;assert(*p==7);p.drop();}\n', encoding='utf-8')
         for backend in backends:
             result = execute(path, backend, 'heap_identifier')
             assert result.returncode == 0, (backend, result.stdout, result.stderr)

@@ -750,7 +750,7 @@ ast::NodePtr LowerAddressOf(int id)
     {
         /* `&结构体变量`：值以聚合存储地址表示，局部按调用分配，全局使用数据区，
          * 所以取地址得到已有存储 —— 于是 `o.set(&p)` 能把一个**现成的**
-         * 结构体装进 obj（`&p` 的类型是只读的 `Point const&`）。
+         * 结构体装进 obj（`&p` 的类型是只读的 `Point &const`）。
          *
          * 标量、字符串、大数与容器变量由隐藏单元素槽提供地址；结构体与元组
          * 直接使用自身的存储地址。运行时数组等其他句柄不在此处转换为变量引用。 */
@@ -1550,7 +1550,7 @@ ast::NodePtr LowerCast(const MNode &cast)
      * 比裸地址多一个类型号 —— 拿裸地址凑出来的胖引用分派不了（类型号是假的），
      * 反过来把胖引用当裸地址用会读到"句柄"而不是对象的地址。两边都指向 obj：
      *
-     *   `o.set(具体对象);`  →  `Shape mut& q = o.get();`   （obj.get 会按类型号核对）
+     *   `o.set(具体对象);`  →  `Shape &mut q = o.get();`   （obj.get 会按类型号核对）
      */
     if (IsInterfacePointer(target) && !(source && IsInterfacePointer(source)))
     {
@@ -1629,7 +1629,7 @@ bool CheckWritable(int targetId)
             }
             const auto base = RawExprType(part.kids[0]);
             if (base->kind == MType::Ptr && base->readOnly)
-                return Fail(LEPUS_TEXT("只读引用（`T const&`）只能读，不能写入元素或成员"));
+                return Fail(LEPUS_TEXT("只读引用（`T &const`）只能读，不能写入元素或成员"));
             cursor = part.kids[0];
         }
         else
@@ -1640,15 +1640,15 @@ bool CheckWritable(int targetId)
         /* `p->字段 = v`：p 是可写引用就能写，是只读引用（`T*`）就不能。 */
         const std::shared_ptr<MType> base = RawExprType(target.kids[0]);
         if (base->kind != MType::Ptr || base->readOnly)
-            return Fail(LEPUS_TEXT("只读引用（`T const&`）只能读，不能写字段（要写就用可写引用 `T mut&`）"));
+            return Fail(LEPUS_TEXT("只读引用（`T &const`）只能读，不能写字段（要写就用可写引用 `T &mut`）"));
         return true;
     }
     if (target.kind == MNode::Index || target.kind == MNode::Member || target.kind == MNode::Un)
     {
         const std::shared_ptr<MType> base = RawExprType(target.kids[0]);
         if (base->kind == MType::Ptr && base->readOnly)
-            return Fail(LEPUS_TEXT("只读引用（`T const&`）只能读，不能通过引用写"
-                                   "（要写就用可写引用 `T mut&`）"));
+            return Fail(LEPUS_TEXT("只读引用（`T &const`）只能读，不能通过引用写"
+                                   "（要写就用可写引用 `T &mut`）"));
     }
     return true;
 }
@@ -1670,7 +1670,7 @@ bool CheckMutableReceiver(int receiverId)
     if (!root.empty()) return Fail("不可变变量（const）不能调用修改方法：" + root);
     const auto type = RawExprType(receiverId);
     if (type->kind == MType::Ptr && type->readOnly)
-        return Fail(LEPUS_TEXT("只读引用（`T const&`）只能读，不能写入元素或成员"));
+        return Fail(LEPUS_TEXT("只读引用（`T &const`）只能读，不能写入元素或成员"));
     return CheckWritable(receiverId);
 }
 
@@ -2336,7 +2336,7 @@ ast::NodePtr LowerAssignImpl(int targetId, int valueId)
         if (!binding)
         {
             if (!CheckWritable(targetId)) return Bad();
-            if (referenceType->readOnly) return Fail(LEPUS_TEXT("只读引用（`T const&`）不能写入元素")), Bad();
+            if (referenceType->readOnly) return Fail(LEPUS_TEXT("只读引用（`T &const`）不能写入元素")), Bad();
             const auto value = LowerValueForType(valueId, referenceType->elem);
             if (referenceType->elem->kind == MType::Array && !IsRuntimeArray(referenceType->elem))
                 return ReplaceFixedArrayValue(LowerExpr(targetId), valueId, value, referenceType->elem);
@@ -3076,7 +3076,7 @@ bool LowerConstructInit(const Memory::String &emitted, const std::shared_ptr<MTy
 {
     const MNode &node = N(initId);
     if (node.kind != MNode::Construct) return false;
-    /* `T mut& p = new(实参);` 的声明类型是引用，构造口径按被指向的结构体走。 */
+    /* `T &mut p = new(实参);` 的声明类型是引用，构造口径按被指向的结构体走。 */
     std::shared_ptr<MType> type = declared;
     if (type && type->kind == MType::Ptr && !IsInterfacePointer(type) && type->elem) type = type->elem;
     if (!type || type->kind != MType::Struct)
@@ -3252,9 +3252,10 @@ ast::NodePtr LowerLocalDecl(int id)
             type = RuntimeArrayType(type);
         }
         if (!CheckDeclaredType(type, decl.s)) return nullptr;
-        const bool isConst = (decl.type2 != 0);
+        const bool isConst = (decl.type2 == 1);
+        const bool isCell = (decl.type2 == 2);
         if (type->kind == MType::Ptr && decl.kids[0] < 0)
-            return Fail(LEPUS_TEXT("引用声明必须初始化，缺省值请使用 Option<T mut&>")), Bad();
+            return Fail(LEPUS_TEXT("引用声明必须初始化，缺省值请使用 Option<T &mut>")), Bad();
         if (IsRuntimeArray(type) && decl.kids[0] < 0)
         {
             Fail(LEPUS_TEXT("运行时数组必须初始化：") + decl.s);
@@ -3278,6 +3279,7 @@ ast::NodePtr LowerLocalDecl(int id)
             g_scope.back().erase(previous);
         }
         const Memory::String emitted = DeclareVar(decl.s, type, Memory::String(), isConst, NodeBindingKey(decl), decl.bindingIdentity);
+        if (isCell) FindNodeVar(decl)->isCell = true;
         if (decl.type < 0) RecordEditorTypeHint(declId, type);
         if (decl.kids[0] >= 0)
         {
@@ -3442,7 +3444,7 @@ int FreezeCompoundTarget(int target, Memory::Vector<ast::NodePtr> &prefix)
     const auto raw = RawExprType(target);
     if (raw->kind == MType::Ptr && raw->readOnly)
     {
-        Fail(LEPUS_TEXT("只读引用（`T const&`）不能写入元素"));
+        Fail(LEPUS_TEXT("只读引用（`T &const`）不能写入元素"));
         return -1;
     }
     // 保存值时沿用声明的复制/清理路径，大数和 Map 键也有完整表达式所有者。
@@ -3525,7 +3527,7 @@ ast::NodePtr LowerUpdate(int id, bool discard = false)
     if (!CheckWritable(target)) return Bad();
     const auto raw = RawExprType(target);
     if (raw->kind == MType::Ptr && raw->readOnly)
-        return Fail(LEPUS_TEXT("只读引用（`T const&`）不能写入元素")), Bad();
+        return Fail(LEPUS_TEXT("只读引用（`T &const`）不能写入元素")), Bad();
     if (discard && N(target).kind == MNode::Var && (type->kind == MType::Int || type->kind == MType::Double))
     {
         const auto binding = Find(N(target).s);
@@ -3599,6 +3601,7 @@ ast::NodePtr LowerDestructure(int id)
     int decl = M_Decl(M_Name(name.c_str()), -1, node.kids[1]);
     const int typeId = M_AddType(type);
     g_nodes[decl].type = typeId;
+    g_nodes[decl].type2 = 0;
     Memory::Vector<ast::NodePtr> out;
     out.push_back(LowerLocalDecl(M_LocalDecl(typeId, M_List1(decl), 0)));
     auto owner = Find(name);
@@ -3621,7 +3624,9 @@ ast::NodePtr LowerDestructure(int id)
         }
         if (pattern.s == "_") return true;
         if (!names.insert(pattern.s).second) return Fail("解构绑定名称重复：" + pattern.s);
-        int child = M_Decl(M_Name(pattern.s.c_str()), -1, value);
+        /* 来源元组是本次解构独占的临时值，不可复制元素直接移动出来。 */
+        const int initializer = TypeNonCopyable(valueType) ? M_Move(value) : value;
+        int child = M_Decl(M_Name(pattern.s.c_str()), -1, initializer);
         int childType = M_AddType(valueType);
         g_nodes[child].type = childType;
         // 与普通 auto 声明一致；M_Decl 的未设置标记不能被误读成 const。

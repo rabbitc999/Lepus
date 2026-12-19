@@ -1,6 +1,5 @@
 type HostId = uint64;
 
-void main()
-{
-    HostId id = cast<HostId>((uint64)1);
+fn main() {
+    let mut id : HostId = cast<HostId>((uint64)1);
 }

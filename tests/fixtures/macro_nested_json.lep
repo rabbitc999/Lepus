@@ -1,6 +1,6 @@
 import std::json;
 
-String jsonText(String value) {
+fn jsonText(String value) -> String {
     String result = "\"";
     String digits = "0123456789abcdef";
     int64 start = 0;
@@ -18,7 +18,7 @@ String jsonText(String value) {
     }
     return result + value.slice(start, value.length()) + "\"";
 }
-String jsonBool(bool value) { if (value) { return "true"; } return "false"; }
+fn jsonBool(bool value) -> String { if (value) { return "true"; } return "false"; }
 
 struct JsonType<T> { T item; }
 
@@ -79,7 +79,7 @@ struct Root {
     Set<int64> emptySet;
     Map<String, bool> emptyMap;
 }
-void main() {
+fn main() {
     Root value;
     value.middle.inner.count = 42;
     value.middle.inner.text = "a\"\\\n";

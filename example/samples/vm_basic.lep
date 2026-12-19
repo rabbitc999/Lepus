@@ -6,34 +6,34 @@ struct Point {
     int64 y;
 };
 
-int64 sumPoint(Point p) { return p.x + p.y; }
+fn sumPoint(Point p) -> int64 { return p.x + p.y; }
 
 /* ---------------- 接口分派 ---------------- */
-interface Shape {
-    int64 area();
-    String name();
+trait Shape {
+    fn area() -> int64 ;
+    fn name() -> String ;
 };
 
-struct Rect : Shape {
+struct Rect {
     int64 w;
-    int64 h;
-    int64 area() { return w * h; }
-    String name() { return "rect"; }
+    int64 h; } impl Shape for Rect {}; impl Rect {
+    fn area() -> int64 { return w * h; }
+    fn name() -> String { return "rect"; }
 };
 
-struct Square : Shape {
-    int64 side;
-    int64 area() { return side * side; }
-    String name() { return "square"; }
+struct Square {
+    int64 side; } impl Shape for Square {}; impl Square {
+    fn area() -> int64 { return side * side; }
+    fn name() -> String { return "square"; }
 };
 
-int64 twiceArea(Shape mut& shape) { return shape.area() * 2; }
-String tell(Shape mut& shape) {
+fn twiceArea(Shape &mut shape) -> int64 { return shape.area() * 2; }
+fn tell(Shape &mut shape) -> String {
     return shape.name() + ":" + format("{}", shape.area());
 }
 
 /* ---------------- 递归 ---------------- */
-int64 fib(int64 n) {
+fn fib(int64 n) -> int64 {
     if (n < 2) { return n; }
     int64 left = fib(n - 1);
     int64 right = fib(n - 2);
@@ -41,13 +41,13 @@ int64 fib(int64 n) {
 }
 
 /* ---------------- Closeable 收尾 ---------------- */
-struct Res : Closeable {
-    int64 id;
-    void close() { println("close {}", self.id); }
+struct Res {
+    int64 id; } impl Closeable for Res {}; impl Res {
+    fn close() { println("close {}", self.id); }
 };
 
 /* ---------------- 控制流 ---------------- */
-int64 classify(int64 x) {
+fn classify(int64 x) -> int64 {
     if (x < 0) {
         return -1;
     } elif (x == 0) {
@@ -57,7 +57,7 @@ int64 classify(int64 x) {
     }
 }
 
-int64 matchClassify(int64 x) {
+fn matchClassify(int64 x) -> int64 {
     match (x) {
         (=0,10) => { return 1; }
         (=10,20) => { return 2; }
@@ -65,7 +65,7 @@ int64 matchClassify(int64 x) {
     }
 }
 
-void main() {
+fn main() {
     /* 1. 纯整数循环：1..5 求和 = 15 */
     int64 sum = 0;
     for (int64 i = 1; i <= 5; i = i + 1) {
@@ -136,15 +136,15 @@ void main() {
 
     Any o1;
     Any o2;
-    Rect mut& pr = new Rect;
+    Rect &mut pr = new Rect;
     pr->w = 3;
     pr->h = 5;
-    Square mut& pq = new Square;
+    Square &mut pq = new Square;
     pq->side = 4;
     o1.set(&pr);
     o2.set(&pq);
-    Shape mut& s1 = o1.getReference();
-    Shape mut& s2 = o2.getReference();
+    Shape &mut s1 = o1.getReference();
+    Shape &mut s2 = o2.getReference();
     println("iface {} {}", tell(s1), tell(s2));
     println("twice {} {}", twiceArea(s1), twiceArea(s2));
 

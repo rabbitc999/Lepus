@@ -1,13 +1,13 @@
-struct Handle : Closeable {
-    int64 id;
-    void close() { println("close={}", self.id); }
+struct Handle {
+    int64 id; } impl Closeable for Handle {}; impl Handle {
+    fn close() { println("close={}", self.id); }
 }
-void consume(Handle value) { println("consume={}", value.id); }
+fn consume(Handle value) { println("consume={}", value.id); }
 $macro TAKE(mut &x) -> stmt {
 consume(move x);
 }
-void main() {
-    Handle h;
+fn main() {
+    let mut h : Handle;
     h.id = 7;
     $TAKE(h);
     println("after_move={}", h.id);

@@ -4,9 +4,9 @@ struct Money {
     int64 cents;
 };
 
-void main() {
-    Money a;
-    Money b;
+fn main() {
+    let mut a : Money;
+    let mut b : Money;
     a.cents = 1;
     b.cents = 2;
     std::core::println("{}", (a + b).cents);

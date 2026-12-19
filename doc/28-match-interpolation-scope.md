@@ -12,10 +12,10 @@
 
 ```lepus
 enum State { Ready(int64 value), Missing };
-State state = State::Ready(3);
-int64 result = match (state) {
+let mut state : State = State::Ready(3);
+let mut result : int64 = match (state) {
     State::Ready(value) => { value + 1 }
-    State::Missing => { int64 fallback = 0; yield fallback; }
+    State::Missing => { let mut fallback : int64 = 0; yield fallback; }
 };
 match (state) {
     State::Ready(value) => { println("{}", value); }
@@ -32,8 +32,8 @@ match (state) {
 ## f-string 插值
 
 ```lepus
-int64 f = 3;
-String text = f"value={f + 1}, nested={f"inner {f}"}, \{literal\}";
+let mut f : int64 = 3;
+let mut text : String = f"value={f + 1}, nested={f"inner {f}"}, \{literal\}";
 ```
 
 只有 `f` 后紧跟 `"` 才识别插值；独立的 f 是普通标识符。每个大括号内写完整表达式，实参从左到右各求值一次。词法层只拆分字符串片段与表达式边界，表达式由生成解析器读取。插值复用 `std::core::format` 的格式化与类型规则，不增加运行时函数。
@@ -43,32 +43,33 @@ String text = f"value={f + 1}, nested={f"inner {f}"}, \{literal\}";
 ## 关联类型
 
 ```lepus
-interface Container {
+trait Container {
     type Item;
-    Item get(int64 index);
+    fn get(int64 index) -> Item ;
 };
-struct Numbers : Container {
+struct Numbers { }
+impl Container for Numbers {
     type Item = int64;
-    Item get(int64 index) { return index; }
-};
-C.Item first<C: Container>(C container) { return container.get(0); }
+    fn get(int64 index) -> Item { return index; }
+}
+fn first<C: Container>(C container) -> C.Item { return container.get(0); }
 ```
 
-接口体内的 `type Item;` 声明关联类型，实现类型在类型体内提供 `type Item = T;`。泛型参数 C 受 Container 约束后，可用 C.Item 表示该实现的具体类型。关联类型参与方法签名检查和接口继承；缺失定义、循环定义、返回类型不匹配都报告错误。模块层 `type Name = T;` 声明宿主类型，`type alias Name = T;` 声明透明别名。
+trait 体内的 `type Item;` 声明关联类型，实现在 `impl` 块中提供 `type Item = T;`。泛型参数 C 受 Container 约束后，可用 C.Item 表示该实现的具体类型。关联类型参与方法签名检查和 trait 继承；缺失定义、循环定义、返回类型不匹配都报告错误。模块层 `type Name = T;` 声明宿主类型，`type alias Name = T;` 声明透明别名。
 
 ## const 泛型与定长数组字段
 
 ```lepus
 struct Buffer<T, N: int64> {
-    T data[N];
-    int64 len() { return N; }
+    T data[N]; }; impl Buffer<T, N> {
+    fn len() -> int64 { return N; }
 };
 struct Matrix<T, rows: int64, cols: int64> {
     T data[rows][cols];
 };
-Buffer<int64, 4> values;
+let mut values : Buffer<int64, 4>;
 values.data[3] = 7;
-Matrix<int64, 2, 3> matrix;
+let mut matrix : Matrix<int64, 2, 3>;
 matrix.data[1][2] = 9;
 ```
 
@@ -79,8 +80,8 @@ N、rows、cols 是编译期整数，不是运行时函数实参。整数表达�
 ## defer 与 scope(exit)
 
 ```lepus
-void main() {
-    int64 value = 1;
+fn main() {
+    let mut value : int64 = 1;
     defer println("last {}", value);
     scope(exit) { println("first"); }
     value = 2;

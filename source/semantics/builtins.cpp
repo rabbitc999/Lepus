@@ -32,6 +32,7 @@ int BuiltinOpIndex(const Memory::String &name)
 }
 
 bool IsReadOnlyAccess(int id);
+bool ResolveGenericStaticMethodCall(int id);
 ast::NodePtr LowerExpr(int id);
 ast::NodePtr LowerStmt(int id);
 ast::NodePtr LowerStaticQualified(int id);
@@ -132,7 +133,8 @@ void CollectLoopBreakValues(int statementId, Memory::Vector<std::shared_ptr<MTyp
             }
             else if (decl.i == -2)
                 type = RuntimeArrayType(type);
-            MVar binding{ type, decl.s, decl.type2 != 0 };
+            MVar binding{ type, decl.s, decl.type2 == 1 };
+            binding.isCell = decl.type2 == 2;
             if (initializer >= 0) binding.borrowDepth = BorrowSourceDepth(initializer);
             if (binding.isConst) binding.constantExpression = initializer;
             binding.bindingIdentity = decl.bindingIdentity;
@@ -896,18 +898,27 @@ std::shared_ptr<MType> RawExprType(int id)
         const MStructDef *owner = FindStruct(node.s);
         if (node.type2 != 0 && owner != nullptr)
         {
-            for (const MMethod &method : owner->methods)
-            {
-                if (!method.isStatic || method.source != node.s2 || !AcceptsArgumentCount(method.params, node.kids.size())) continue;
-                bool matches = true;
-                for (std::size_t index = 0; index < node.kids.size(); ++index)
+            const auto findStaticResult = [&]() -> std::shared_ptr<MType> {
+                const MStructDef *current = FindStruct(node.s);
+                if (current == nullptr) return nullptr;
+                const MNode currentCall = N(id);
+                for (const MMethod &method : current->methods)
                 {
-                    const auto &param = method.params[std::min(index, method.params.size() - 1u)];
-                    const auto type = param.variadic ? param.type->elem : param.type;
-                    if (!Acceptable(type, RawExprType(node.kids[index]), true)) matches = false;
+                    if (!method.isStatic || method.source != currentCall.s2 || !AcceptsArgumentCount(method.params, currentCall.kids.size())) continue;
+                    bool matches = true;
+                    for (std::size_t index = 0; index < currentCall.kids.size(); ++index)
+                    {
+                        const auto &param = method.params[std::min(index, method.params.size() - 1u)];
+                        const auto type = param.variadic ? param.type->elem : param.type;
+                        if (!Acceptable(type, RawExprType(currentCall.kids[index]), true)) matches = false;
+                    }
+                    if (matches) return method.result;
                 }
-                if (matches) return method.result;
-            }
+                return nullptr;
+            };
+            if (const auto result = findStaticResult()) return result;
+            if (ResolveGenericStaticMethodCall(id))
+                if (const auto result = findStaticResult()) return result;
         }
         return NamedType(node.s);
     }
@@ -1005,7 +1016,7 @@ std::shared_ptr<MType> RawExprType(int id)
     case MNode::NewPtr:
     {
         /* `new` / `new [n]` 的类型：就是"被赋值的那个东西的类型"
-         * （`T mut& p = new;` → `T mut&`；`T a[] = new [n];` → `T[]`）。
+         * （`T &mut p = new;` → `T &mut`；`T a[] = new [n];` → `T[]`）。
          * 拿不到上下文（比如把 new 当函参传）就报错，见 LowerNewPtr。 */
         if (g_expectedNewType) return g_expectedNewType;
         auto fallback = Memory::makeShared<MType>();
@@ -1042,6 +1053,7 @@ std::shared_ptr<MType> RawExprType(int id)
             pointer->elem = ExprType(node.kids[0]);
             const MVar *variable = N(node.kids[0]).kind == MNode::Var ? FindNodeVar(N(node.kids[0])) : nullptr;
             pointer->readOnly = (variable != nullptr && variable->isConst) || IsTupleElementAccess(node.kids[0]);
+            pointer->cell = variable != nullptr && variable->isCell;
             int baseId = node.kids[0];
             while (baseId >= 0)
             {
@@ -1249,7 +1261,7 @@ std::shared_ptr<MType> RawExprType(int id)
                 {
                     if (!node.implicitExitMove && (source->readOnly || IsReadOnlyAccess(args[0])))
                     {
-                        Fail("move 不能作用于只读引用（T const&）");
+                        Fail("move 不能作用于只读引用（T &const）");
                         return T(M_TypeInt());
                     }
                     return source->elem;
@@ -1262,9 +1274,17 @@ std::shared_ptr<MType> RawExprType(int id)
                     Fail("move 的目标必须是可写的变量、self、成员、下标或指针目标");
                     return T(M_TypeInt());
                 }
-                if (!node.implicitExitMove && IsReadOnlyAccess(args[0]))
+                bool destructureTemp = false;
+                if ((operand.kind == MNode::Member || operand.kind == MNode::Arrow) && !operand.kids.empty())
                 {
-                    Fail("move 不能作用于只读绑定（let / T const&）");
+                    int root = args[0];
+                    while (root >= 0 && (N(root).kind == MNode::Member || N(root).kind == MNode::Arrow || N(root).kind == MNode::Index) && !N(root).kids.empty())
+                        root = N(root).kids[0];
+                    destructureTemp = root >= 0 && N(root).kind == MNode::Var && N(root).s.rfind("__lepus_destructure", 0) == 0;
+                }
+                if (!node.implicitExitMove && IsReadOnlyAccess(args[0]) && !destructureTemp)
+                {
+                    Fail("move 不能作用于只读绑定（let / T &const）");
                     return T(M_TypeInt());
                 }
                 return ExprType(args[0]);

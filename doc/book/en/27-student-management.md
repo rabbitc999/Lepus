@@ -3,6 +3,8 @@
 <!-- LANGUAGE NAVIGATION -->
 **English** · [简体中文](../27-学生信息管理系统.md)
 <!-- END LANGUAGE NAVIGATION -->
+> This release removes some standard-library modules and the big-number/reflection features used by this chapter. Treat the examples as design reference and adapt them to the kept modules in [the standard library overview](../../07-stdlib-overview.md) before running them on the current compiler.
+
 
 The log tool reads complete input before producing output. Network input may arrive in fragments while other clients are waiting. Follow one request first, then interleave several connections.
 
@@ -34,9 +36,8 @@ hello
 The body here is hello followed by a newline: six UTF-8 bytes. The status line identifies the result, headers describe the representation and length, and a blank line starts the body.
 
 ```lepus
-String response(int64 status, String contentType, String body, bool headOnly)
-{
-    String result = "HTTP/1.1 " + format("{}", status) + " " + reason(status) + "\r\n";
+fn response(int64 status, String contentType, String body, bool headOnly) -> String {
+    let mut result : String = "HTTP/1.1 " + format("{}", status) + " " + reason(status) + "\r\n";
     result += "Content-Type: " + contentType + "\r\n";
     result += "Content-Length: " + format("{}", body.length()) + "\r\n";
     result += "Connection: close\r\nX-Content-Type-Options: nosniff\r\n";
@@ -60,9 +61,8 @@ The first section builds status and headers. body.length() counts UTF-8 bytes, i
 Asset stores route, contentType and body as strings. Loading before listening removes file access from request handling.
 
 ```lepus
-Result<List<Asset>, Error> loadAssets(String root)
-{
-    List<Asset> assets;
+fn loadAssets(String root) -> Result<List<Asset>, Error> {
+    let mut assets : List<Asset>;
     assets.push(loadAsset(root, "/", "index.html", "text/html; charset=utf-8")?);
     assets.push(loadAsset(root, "/notes.txt", "notes.txt", "text/plain; charset=utf-8")?);
     assets.push(loadAsset(root, "/style.css", "style.css", "text/css; charset=utf-8")?);
@@ -86,10 +86,9 @@ Read the full implementation in [http_files.lep](../../../example/http-files/src
 ## 27.5 Select a Route
 
 ```lepus
-String reply(String head, List<Asset> const& assets)
-{
-    Request request = parseRequest(head);
-    bool headOnly = request.method == "HEAD";
+fn reply(String head, List<Asset> &const assets) -> String {
+    let mut request : Request = parseRequest(head);
+    let mut headOnly : bool = request.method == "HEAD";
     if (request.errorStatus != 0)
     {
         return response(request.errorStatus, "text/plain; charset=utf-8", reason(request.errorStatus) + "\n", headOnly);
@@ -116,14 +115,13 @@ Reading accumulates fragments until CRLF CRLF. Writing retains unsent bytes acro
 ## 27.7 Advance One Step
 
 ```lepus
-void advance(Connection mut& connection, List<Asset> const& assets)
-{
+fn advance(Connection &mut connection, List<Asset> &const assets) {
     if (connection.phase == Phase::Reading)
     {
-        String part = connection.socket.receiveAsync((int32)1024);
+        let mut part : String = connection.socket.receiveAsync((int32)1024);
         if (!part.isEmpty())
         {
-            int64 searchFrom = connection.input.length() - 3;
+            let mut searchFrom : int64 = connection.input.length() - 3;
             if (searchFrom < 0) { searchFrom = 0; }
             connection.input += part;
             if (connection.input.length() > 8192)
@@ -131,7 +129,7 @@ void advance(Connection mut& connection, List<Asset> const& assets)
                 startReply(connection, response(431, "text/plain", "Header too large\n", false));
                 return;
             }
-            int64 end = connection.input.indexOf("\r\n\r\n", searchFrom);
+            let mut end : int64 = connection.input.indexOf("\r\n\r\n", searchFrom);
             if (end >= 0)
             {
                 startReply(connection, reply(connection.input.substring(0, end + 4), assets));
@@ -149,7 +147,7 @@ void advance(Connection mut& connection, List<Asset> const& assets)
         }
         return;
     }
-    int64 count = connection.socket.sendAsync(connection.output, connection.sent);
+    let mut count : int64 = connection.socket.sendAsync(connection.output, connection.sent);
     if (count > 0)
     {
         connection.sent += count;
@@ -191,13 +189,13 @@ Verify status dispatch with two fixed paths before starting a server.
 
 <!-- verify-book -->
 ```lepus
-int64 status(String route) {
+fn status(String route) -> int64 {
     if (route == "/health") {
         return 200;
     }
     return 404;
 }
-void main() {
+fn main() {
     println("{} {}", status("/health"), status("/missing"));
 }
 ```
@@ -312,7 +310,7 @@ Views share navigation, headers, statistics, filtering and pagination. Narrow sc
 
 ## 27.17 Input, SQL and browser output
 
-The backend accepts fixed table and column names; paths cannot become arbitrary SQL identifiers. JSON fields receive separate text, integer or score validation, followed by length, range and relationship checks. The current MySQL interface uses Database.quote for text literals; SQLite parameter binding does not imply the same MySQL API exists.
+The backend accepts fixed table and column names; paths cannot become arbitrary SQL identifiers. JSON fields receive separate text, integer or score validation, followed by length, range and relationship checks. The current MySQL trait uses Database.quote for text literals; SQLite parameter binding does not imply the same MySQL API exists.
 
 The browser assigns user data through textContent rather than interpreting names as innerHTML. Filtering and pagination operate on loaded records. List queries allow at most 10000 records and return an error beyond that; cursor pagination for larger datasets is not implemented.
 
@@ -347,8 +345,8 @@ struct Student {
     String name;
     int64 score;
 }
-void main() {
-    Student student;
+fn main() {
+    let mut student : Student;
     student.name = "Ada";
     student.score = 40;
     student.score += 2;
@@ -369,8 +367,7 @@ Structures organize values, enums and Result express states, modules separate re
 ## 27.19 Follow a Request Through the Router
 
 ```lepus
-Reply handle(Database mut& database, State mut& state, Request const& request)
-{
+fn handle(Database &mut database, State &mut state, Request &const request) -> Reply {
     if (request.path == "/api/auth/login")
     {
         if (request.method != "POST") { return errorReply(405, "登录需要 POST"); }
@@ -388,9 +385,9 @@ Reply handle(Database mut& database, State mut& state, Request const& request)
     }
     if (request.path == "/api/auth/password" && request.method == "POST") { return changePassword(&database, user, request.body); }
     if (!Text::startsWith(request.path, "/api/")) { return errorReply(404, "接口不存在"); }
-    String entity = request.path[5:];
-    int64 id = 0;
-    int64 separator = Text::find(entity, "/");
+    let mut entity : String = request.path[5:];
+    let mut id : int64 = 0;
+    let mut separator : int64 = Text::find(entity, "/");
     if (separator >= 0)
     {
         id = parseId(entity[(separator + 1):]);
@@ -414,9 +411,8 @@ Next, handle identity, logout and password routes, then split the remaining API 
 ## 27.20 From a Connection to Business Logic
 
 ```lepus
-void serve(Database mut& database, State mut& state, TcpSocket mut& peer, String page)
-{
-    Request request = match (readRequest(peer, 10000)) {
+fn serve(Database &mut database, State &mut state, TcpSocket &mut peer, String page) {
+    let mut request : Request = match (readRequest(peer, 10000)) {
         Ok(value) => { value }
         Fail(_) => { return; }
     };
@@ -426,8 +422,8 @@ void serve(Database mut& database, State mut& state, TcpSocket mut& peer, String
         if (sent.isErr()) { eprintln("发送首页失败：{}", sent.error().toString()); }
         return;
     }
-    Reply reply = handle(&database, &state, &request);
-    String reason = "OK";
+    let mut reply : Reply = handle(&database, &state, &request);
+    let mut reason : String = "OK";
     if (reply.status == 400) { reason = "Bad Request"; }
     elif (reply.status == 401) { reason = "Unauthorized"; }
     elif (reply.status == 403) { reason = "Forbidden"; }
@@ -449,15 +445,14 @@ The second section invokes school_api::handle, maps Reply status to reason text 
 ## 27.21 Login: Validate Input and Create a Session
 
 ```lepus
-api::Reply login(std::sql::Database mut& database, State mut& state, String body)
-{
+fn login(std::sql::Database &mut database, State &mut state, String body) -> api::Reply {
     prune(&state);
     let value = match (std::json::parse(body)) {
         Ok(json) => { json }
         Fail(_) => { return api::errorReply(400, "登录数据必须是 JSON 对象"); }
     };
-    String username = stringField(&value, "username");
-    String password = stringField(&value, "password");
+    let mut username : String = stringField(&value, "username");
+    let mut password : String = stringField(&value, "password");
     if (username.isEmpty() || len(username) > 64 || len(password) < 1 || len(password) > 1024)
     {
         return api::errorReply(400, "请填写有效账号与口令");
@@ -469,31 +464,31 @@ api::Reply login(std::sql::Database mut& database, State mut& state, String body
         let ignored = crypto::derive(password, "school-unknown-account", (uint64)600000);
         return api::errorReply(401, "账号、口令无效或账号暂不可用");
     }
-    int64 now = rows.intAt(0, 9);
+    let mut now : int64 = rows.intAt(0, 9);
     if (rows.intAt(0, 8) > now) { return api::errorReply(429, "登录尝试过多，请稍后再试"); }
-    String digest = match (crypto::derive(password, rows.textAt(0, 5), (uint64)600000)) {
+    let mut digest : String = match (crypto::derive(password, rows.textAt(0, 5), (uint64)600000)) {
         Ok(value) => { value }
         Fail(_) => { return api::errorReply(503, "认证服务暂不可用"); }
     };
-    int64 id = rows.intAt(0, 0);
+    let mut id : int64 = rows.intAt(0, 0);
     if (rows.intAt(0, 4) != 1 || !crypto::equalDigest(digest, rows.textAt(0, 6)))
     {
-        int64 attempts = rows.intAt(0, 7) + 1;
-        int64 until = 0;
+        let mut attempts : int64 = rows.intAt(0, 7) + 1;
+        let mut until : int64 = 0;
         if (attempts >= 5) { until = now + 900000; attempts = 0; }
         let failed = database.exec("UPDATE school_users SET failed_count=" + attempts.toString() + ",locked_until=" + until.toString() + " WHERE id=" + id.toString());
         return api::errorReply(401, "账号、口令无效或账号暂不可用");
     }
     if (len(state.sessions) >= 4096) { return api::errorReply(503, "会话数量已达上限"); }
-    String random = match (crypto::token()) {
+    let mut random : String = match (crypto::token()) {
         Ok(value) => { value }
         Fail(_) => { return api::errorReply(503, "无法创建会话"); }
     };
-    Session session;
+    let mut session : Session;
     session.token = random; session.userId = id; session.version = rows.intAt(0, 3); session.expires = std::clock::nowMs() + 1800000;
     state.sessions.push(session);
     let reset = database.exec("UPDATE school_users SET failed_count=0,locked_until=0 WHERE id=" + id.toString());
-    User user;
+    let mut user : User;
     user.id = id;
     user.username = rows.textAt(0, 1);
     user.role = rows.textAt(0, 2);
@@ -513,17 +508,16 @@ Locate input errors (400), invalid credentials (401) and unavailable services (5
 ## 27.22 Return with a Token and Revalidate the Account
 
 ```lepus
-Option<User> authenticate(Database mut& database, State mut& state, Request const& request)
-{
+fn authenticate(Database &mut database, State &mut state, Request &const request) -> Option<User> {
     prune(&state);
-    String token = bearer(&request);
+    let mut token : String = bearer(&request);
     if (token.isEmpty()) { return None; }
     for (Session session in state.sessions)
     {
         if (!equalDigest(session.token, token)) { continue; }
         let rows = database.exec("SELECT id,username,role,version FROM school_users WHERE enabled=1 AND id=" + session.userId.toString());
         if (!rows.ok || rows.rowCount() != 1 || rows.intAt(0, 3) != session.version) { return None; }
-        User user;
+        let mut user : User;
         user.id = rows.intAt(0, 0);
         user.username = rows.textAt(0, 1);
         user.role = rows.textAt(0, 2);
@@ -536,19 +530,18 @@ Option<User> authenticate(Database mut& database, State mut& state, Request cons
 
 First prune sessions and extract one Bearer token; malformed or empty input returns None. Next compare against server-side tokens, then query an enabled account and require the stored version to match. Disabling or updating an account invalidates an old session.
 
-Finally construct User from id, username, role and version. Value(user) proves authentication, not authorization to modify a particular grade. This teaching interface also maps database lookup failures to None rather than exposing a distinct infrastructure error.
+Finally construct User from id, username, role and version. Value(user) proves authentication, not authorization to modify a particular grade. This teaching trait also maps database lookup failures to None rather than exposing a distinct infrastructure error.
 
 ## 27.23 Why a Teacher Cannot Modify Any Grade
 
 ```lepus
-bool relations(Database mut& database, String entity, JsonValue const& body, User user)
-{
+fn relations(Database &mut database, String entity, JsonValue &const body, User user) -> bool {
     if (entity == "students" || entity == "teachers")
     {
-        int64 account = integer(&body, "user_id");
+        let mut account : int64 = integer(&body, "user_id");
         if (account > 0)
         {
-            String role = "student";
+            let mut role : String = "student";
             if (entity == "teachers") { role = "teacher"; }
             let rows = database.exec("SELECT id FROM school_users WHERE id=" + account.toString() + " AND role=" + database.quote(role));
             if (!rows.ok || rows.rowCount() != 1) { return false; }
@@ -556,7 +549,7 @@ bool relations(Database mut& database, String entity, JsonValue const& body, Use
     }
     if (entity == "grades")
     {
-        String sql = "SELECT a.id FROM school_assignments a JOIN school_students s ON s.class_id=a.class_id JOIN school_teachers t ON t.id=a.teacher_id WHERE s.id=" + integer(&body,"student_id").toString()
+        let mut sql : String = "SELECT a.id FROM school_assignments a JOIN school_students s ON s.class_id=a.class_id JOIN school_teachers t ON t.id=a.teacher_id WHERE s.id=" + integer(&body,"student_id").toString()
             + " AND a.subject_id=" + integer(&body,"subject_id").toString() + " AND a.teacher_id=" + integer(&body,"teacher_id").toString();
         if (user.role == "teacher") { sql += " AND t.user_id=" + user.id.toString(); }
         let rows = database.exec(sql);
@@ -575,21 +568,20 @@ Only one successful result authorizes the target association. Updating an existi
 ## 27.24 Validate Before Writing
 
 ```lepus
-Reply write(Database mut& database, String entity, User user, String method, int64 id, String text)
-{
-    String source = table(entity);
+fn write(Database &mut database, String entity, User user, String method, int64 id, String text) -> Reply {
+    let mut source : String = table(entity);
     if (source.isEmpty()) { return errorReply(404, "板块不存在"); }
     if (user.role != "admin" && !(user.role == "teacher" && entity == "grades")) { return errorReply(403, "没有此操作权限"); }
     if (method != "POST" && method != "PUT" && method != "DELETE") { return errorReply(405, "请求方法不支持"); }
     if ((method == "POST" && id != 0) || (method != "POST" && id <= 0)) { return errorReply(400, "记录编号无效"); }
-    String condition = "id=" + id.toString() + " AND (" + rowFilter(entity,user) + ")";
+    let mut condition : String = "id=" + id.toString() + " AND (" + rowFilter(entity,user) + ")";
     if (id > 0)
     {
         let existing = database.exec("SELECT id FROM " + source + " WHERE " + condition);
         if (!existing.ok) { return errorReply(503, "读取记录失败"); }
         if (existing.rowCount() != 1) { return errorReply(404, "记录不存在或无权访问"); }
     }
-    String sql = "DELETE FROM " + source + " WHERE " + condition;
+    let mut sql : String = "DELETE FROM " + source + " WHERE " + condition;
     if (method != "DELETE")
     {
         let body = match (parse(text)) {
@@ -597,13 +589,13 @@ Reply write(Database mut& database, String entity, User user, String method, int
             Fail(_) => { return errorReply(400, "记录必须是 JSON 对象"); }
         };
         if (!body.isObject()) { return errorReply(400, "记录必须是 JSON 对象"); }
-        List<String> names = fields(entity);
-        String columns = "";
-        String values = "";
-        String updates = "";
+        let mut names : List<String> = fields(entity);
+        let mut columns : String = "";
+        let mut values : String = "";
+        let mut updates : String = "";
         for (String name in names)
         {
-            String item = match (literal(&database, &body, name)) {
+            let mut item : String = match (literal(&database, &body, name)) {
                 Ok(value) => { value }
                 Fail(error) => { return errorReply(400, error.toString()); }
             };
@@ -646,9 +638,8 @@ struct GradeInput
     $Json<GradeInput>(toJson, fromJson);
 }
 
-Result<GradeInput, Error> parseGrade(String text)
-{
-    GradeInput input = GradeInput::fromJson(text)?;
+fn parseGrade(String text) -> Result<GradeInput, Error> {
+    let mut input : GradeInput = GradeInput::fromJson(text)?;
     if (input.student <= 0 || input.subject <= 0 || input.teacher <= 0
         || input.term.isEmpty() || input.term.length() > 40
         || input.score < 0.0 || input.score > 100.0)
@@ -658,17 +649,16 @@ Result<GradeInput, Error> parseGrade(String text)
     return Ok(input);
 }
 
-Result<bool, Error> demonstrateGrade()
-{
-    String text = "{\"student_id\":7,\"subject_id\":2,\"teacher_id\":3,\"term\":\"2026-1\",\"score\":92.5}";
-    GradeInput input = parseGrade(text)?;
+fn demonstrateGrade() -> Result<bool, Error> {
+    let mut text : String = "{\"student_id\":7,\"subject_id\":2,\"teacher_id\":3,\"term\":\"2026-1\",\"score\":92.5}";
+    let mut input : GradeInput = parseGrade(text)?;
     println("{} {}", input.student, input.score);
     input.score = 101.0;
     assert(parseGrade(input.toJson()?).isErr());
     println("拒绝无效成绩");
     return Ok(true);
 }
-void main() {
+fn main() {
     match (demonstrateGrade()) {
         Ok(_) => {}
         Fail(error) => { println("{}", error.toString()); }
@@ -683,7 +673,7 @@ void main() {
 
 GradeInput describes the write fields. Three Field annotations map external underscore-separated keys to shorter member names; term and score keep their names. Json derivation handles object shape, field types and encoding. Missing required fields, unknown keys and unrepresentable numbers produce Error from fromJson.
 
-The ? operator propagates decoding failures before a GradeInput is available. The if then checks positive identifiers, a nonempty term of at most 40 bytes and a score from 0 through 100. These are explicit business constraints: float64 alone does not mean a percentage grade. Validation failures use MessageError through the common Error interface.
+The ? operator propagates decoding failures before a GradeInput is available. The if then checks positive identifiers, a nonempty term of at most 40 bytes and a score from 0 through 100. These are explicit business constraints: float64 alone does not mean a percentage grade. Validation failures use MessageError through the common Error trait.
 
 main decodes valid input and prints the student identifier and score. It then changes the score to 101, encodes it and sends it through the same entry, verifying rejection. This exercises decoding, validation and encoding together.
 

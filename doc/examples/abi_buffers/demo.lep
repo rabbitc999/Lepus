@@ -3,63 +3,63 @@ struct Packet { Inner inner; int32 count; float64 total; };
 struct Packed packed { int8 tag; float64 value; int32 count; };
 struct PackedOuter packed { int8 lead; Packet normal; Packed packed; };
 struct NormalOuter { int8 lead; Packed packed; float64 tail; };
-#abi("C", "./native.dll", "packed_layout")
-int32 packed_layout();
-#abi("C", "./native.dll", "packed_transform")
-Packed packed_transform(Packed value);
-#abi("C", "./native.dll", "packed_update")
-void packed_update(Packed mut& value);
-#abi("C", "./native.dll", "packed_snapshot")
-Option<Packed const&> packed_snapshot();
-#abi("C", "./native.dll", "packed_numbers")
-Packed[] packed_numbers(int32 count) [count];
-#abi("C", "./native.dll", "packed_fill")
-void packed_fill(Packed[] values, int32 count);
-#abi("C", "./native.dll", "packed_outer")
-PackedOuter packed_outer(PackedOuter value);
-#abi("C", "./native.dll", "normal_outer")
-NormalOuter normal_outer(NormalOuter value);
-#abi("C", "./native.dll", "transform")
-Packet transform(Packet value);
-#abi("C", "./native.dll", "update")
-void update(Packet mut& value);
-#abi("C", "./native.dll", "inspect")
-int32 inspect(Packet const& value);
-#abi("C", "./native.dll", "update")
-void updateOptional(Option<Packet mut&> value);
-#abi("C", "./native.dll", "inspect")
-int32 inspectOptional(Option<Packet const&> value);
-#abi("C", "./native.dll", "bump")
-void bump(int32 mut& value);
-#abi("C", "./native.dll", "alias")
-int32 alias(Packet mut& a, Packet const& b);
-#abi("C", "./native.dll", "snapshot")
-Option<Packet const&> snapshot();
-#abi("C", "./native.dll", "nothing")
-Option<Packet mut&> nothing();
-#abi("C", "./native.dll", "numbers")
-int32[] numbers(int32 count) [count];
-#abi("C", "./native.dll", "fill")
-void fill(int32[] values, int32 count);
-#abi("C", "./native.dll", "wipe")
-void wipe();
-#abi("C", "./native.dll", "echo")
-Option<int32 mut&> echo(int32 mut& value);
-#abi("C", "./native.dll", "wide")
-int64 wide(int64 a, int64 b, int64 c, int64 d, int64 e);
-#abi("C", "./native.dll", "arrays_alias")
-int32 arrays_alias(int32[] a, int32[] b);
-#abi("C", "./native.dll", "get_packets")
-Packet[] get_packets(int32 count) [count];
-#abi("C", "./native.dll", "fill_packets")
-void fill_packets(Packet[] values, int32 count);
-void main() {
-    Packet p;
+@Native("C", "./native.dll", "packed_layout")
+fn packed_layout() -> int32 ;
+@Native("C", "./native.dll", "packed_transform")
+fn packed_transform(Packed value) -> Packed ;
+@Native("C", "./native.dll", "packed_update")
+fn packed_update(Packed &mut value) ;
+@Native("C", "./native.dll", "packed_snapshot")
+fn packed_snapshot() -> Option<Packed &const> ;
+@Native("C", "./native.dll", "packed_numbers")
+fn packed_numbers(int32 count) -> Packed[] [count];
+@Native("C", "./native.dll", "packed_fill")
+fn packed_fill(Packed[] values, int32 count) ;
+@Native("C", "./native.dll", "packed_outer")
+fn packed_outer(PackedOuter value) -> PackedOuter ;
+@Native("C", "./native.dll", "normal_outer")
+fn normal_outer(NormalOuter value) -> NormalOuter ;
+@Native("C", "./native.dll", "transform")
+fn transform(Packet value) -> Packet ;
+@Native("C", "./native.dll", "update")
+fn update(Packet &mut value) ;
+@Native("C", "./native.dll", "inspect")
+fn inspect(Packet &const value) -> int32 ;
+@Native("C", "./native.dll", "update")
+fn updateOptional(Option<Packet &mut> value) ;
+@Native("C", "./native.dll", "inspect")
+fn inspectOptional(Option<Packet &const> value) -> int32 ;
+@Native("C", "./native.dll", "bump")
+fn bump(int32 &mut value) ;
+@Native("C", "./native.dll", "alias")
+fn alias(Packet &mut a, Packet &const b) -> int32 ;
+@Native("C", "./native.dll", "snapshot")
+fn snapshot() -> Option<Packet &const> ;
+@Native("C", "./native.dll", "nothing")
+fn nothing() -> Option<Packet &mut> ;
+@Native("C", "./native.dll", "numbers")
+fn numbers(int32 count) -> int32[] [count];
+@Native("C", "./native.dll", "fill")
+fn fill(int32[] values, int32 count) ;
+@Native("C", "./native.dll", "wipe")
+fn wipe() ;
+@Native("C", "./native.dll", "echo")
+fn echo(int32 &mut value) -> Option<int32 &mut> ;
+@Native("C", "./native.dll", "wide")
+fn wide(int64 a, int64 b, int64 c, int64 d, int64 e) -> int64 ;
+@Native("C", "./native.dll", "arrays_alias")
+fn arrays_alias(int32[] a, int32[] b) -> int32 ;
+@Native("C", "./native.dll", "get_packets")
+fn get_packets(int32 count) -> Packet[] [count];
+@Native("C", "./native.dll", "fill_packets")
+fn fill_packets(Packet[] values, int32 count) ;
+fn main() {
+    let mut p : Packet;
     p.inner.tag = (int8)2;
     p.inner.weight = (float32)1.5;
     p.count = (int32)4;
     p.total = 5.0;
-    Packet q = transform(p);
+    let mut q : Packet = transform(p);
     assert(p.count == 4);
     assert(q.inner.tag == 3);
     assert(q.inner.weight == 2.0);
@@ -71,42 +71,42 @@ void main() {
     assert(q.count == 17);
     assert(alias(&q, &q) == 1);
     assert(q.count == 18);
-    updateOptional(Option<Packet mut&>::None);
-    assert(inspectOptional(Option<Packet const&>::None) == -1);
-    Option<Packet mut&> optionalPacket = Option<Packet mut&>::Value(&q);
+    updateOptional(Option<Packet &mut>::None);
+    assert(inspectOptional(Option<Packet &const>::None) == -1);
+    let mut optionalPacket : Option<Packet &mut> = Option<Packet &mut>::Value(&q);
     updateOptional(optionalPacket);
     assert(q.count == 28);
-    assert(inspectOptional(Option<Packet const&>::Value((Packet const&)&q)) == 28);
-    Option<Packet mut&> missing = nothing();
+    assert(inspectOptional(Option<Packet &const>::Value((Packet &const)&q)) == 28);
+    let mut missing : Option<Packet &mut> = nothing();
     assert(missing.isNone());
-    Option<Packet const&> snapshotValue = snapshot();
+    Option<Packet &const> snapshotValue = snapshot();
     assert(snapshotValue.isValue());
-    Packet const& saved = snapshotValue.unwrap();
+    Packet &const saved = snapshotValue.unwrap();
     assert(saved.count == 9 && saved.inner.tag == -5);
-    int32 values[] = numbers((int32)4);
+    let mut values : int32[] = numbers((int32)4);
     assert(len(values) == 4);
     assert(values[0] == 10 && values[3] == 40);
     fill(values, (int32)4);
     assert(values[0] == 12 && values[3] == 42);
-    int32 mut& copied = echo(&values[0]).unwrap();
+    let mut copied : int32 &mut = echo(&values[0]).unwrap();
     values[0] = (int32)99;
     assert(copied == 12);
-    int32 emptyValues[] = numbers((int32)0);
+    let mut emptyValues : int32[] = numbers((int32)0);
     assert(len(emptyValues) == 0);
     fill(emptyValues, (int32)0);
     wipe();
     assert(saved.count == 9 && values[3] == 42);
     assert(wide(1, 2, 3, 4, 5) == 15);
     assert(arrays_alias(values, values) == 1);
-    Packet records[] = get_packets((int32)2);
+    let mut records : Packet[] = get_packets((int32)2);
     assert(len(records) == 2 && records[1].inner.weight == 4.5);
     fill_packets(records, (int32)2);
     assert(records[0].count == 12 && records[1].count == 15);
     {
-        int64 i = 0;
+        let mut i : int64 = 0;
         while (i < 500) {
 
-        Packet next = transform(p);
+        let mut next : Packet = transform(p);
         update(&next);
         assert(next.count == 16);
     
@@ -114,31 +114,31 @@ void main() {
         }
     }
     assert(packed_layout() == 1);
-    Packed compact;
+    let mut compact : Packed;
     compact.tag = (int8)-2;
     compact.value = 1.25;
     compact.count = (int32)4;
-    Packed changed = packed_transform(compact);
+    let mut changed : Packed = packed_transform(compact);
     assert(changed.tag == -1 && changed.value == 1.75 && changed.count == 6);
     packed_update(&changed);
     assert(changed.value == 11.75 && changed.count == 9);
-    Packed const& savedCompact = packed_snapshot().unwrap();
+    Packed &const savedCompact = packed_snapshot().unwrap();
     assert(savedCompact.tag == -3 && savedCompact.value == 1.25);
-    Packed compactArray[] = packed_numbers((int32)2);
+    let mut compactArray : Packed[] = packed_numbers((int32)2);
     packed_fill(compactArray, (int32)2);
     assert(compactArray[0].value == 2.25 && compactArray[1].value == 3.5);
     assert(compactArray[0].count == 5 && compactArray[1].count == 10);
-    PackedOuter outer;
+    let mut outer : PackedOuter;
     outer.lead = (int8)2;
     outer.normal = p;
     outer.packed = compact;
-    PackedOuter outerCopy = packed_outer(outer);
+    let mut outerCopy : PackedOuter = packed_outer(outer);
     assert(outerCopy.lead == 2 && outerCopy.normal.count == p.count + 5 && outerCopy.packed.value == 3.25);
-    NormalOuter normal;
+    let mut normal : NormalOuter;
     normal.lead = (int8)3;
     normal.packed = compact;
     normal.tail = 2.0;
-    NormalOuter normalCopy = normal_outer(normal);
+    let mut normalCopy : NormalOuter = normal_outer(normal);
     assert(normalCopy.lead == 3 && normalCopy.packed.count == 10 && normalCopy.tail == 5.0);
     println("abi-values-ok");
 

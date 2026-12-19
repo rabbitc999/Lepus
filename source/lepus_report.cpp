@@ -94,7 +94,8 @@ const std::map<std::string, TokenName> &tokenDisplayNames()
         { "BREAK", { "跳出(break)", "break(break)" } },
         { "CONTINUE", { "继续(continue)", "continue(continue)" } },
         { "WILDCARD", { "通配符(_)", "wildcard(_)" } },
-        { "INTERFACE", { "接口(interface)", "interface(interface)" } },
+        { "TRAIT", { "接口(trait)", "trait(trait)" } },
+        { "INTERFACE", { "旧接口关键字(interface)", "obsolete interface keyword(interface)" } },
         { "TYPE_TAG", { "内部类型标签(__typeTag)", "internal type tag(__typeTag)" } },
         /* 运算符与标点。 */
         { "INCREMENT", { "自增(++)", "increment(++)" } },
@@ -138,6 +139,8 @@ const std::map<std::string, TokenName> &tokenDisplayNames()
         { "COLON", { "冒号(:)", "colon(:)" } },
         { "SCOPE", { "作用域(::)", "scope(::)" } },
         { "AMP", { "按位与(&)", "bitwise-and(&)" } },
+        { "REF_MUT", { "可写引用(&mut)", "mutable reference(&mut)" } },
+        { "REF_CONST", { "只读引用(&const)", "read-only reference(&const)" } },
         { "PIPE", { "按位或(|)", "bitwise-or(|)" } },
         { "CARET", { "按位异或(^)", "bitwise-xor(^)" } },
         { "TILDE", { "按位取反(~)", "bitwise-not(~)" } },

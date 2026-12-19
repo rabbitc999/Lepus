@@ -1,5 +1,4 @@
 #include "core_assets.hpp"
-#include "../../library/caspp/core_assets.hpp"
 #include "../lepus_runtime_allocator.hpp"
 #ifdef LEPUS_GENERATOR_NO_MAIN
 #include "../lepus_stdlib.hpp"
@@ -577,7 +576,6 @@ int runCli(int argc, char **argv)
             {"../../library/ipage/source/ipage/sql.hpp", "ipage/sql.hpp"},
             {"../../library/ipage/source/ipage/dialect.hpp", "ipage/dialect.hpp"},
             {"../../library/ipage/source/ipage/model.hpp", "ipage/model.hpp"},
-            {"../../library/caspp/core_assets.hpp", "caspp/core_assets.hpp"},
             {"../../library/allocator/lepus_allocator.hpp", "runtime/lepus_allocator.hpp"},
             {"../../source/allocator/lepus_allocator.hpp", "runtime/lepus_allocator.hpp"},
             {"../library/allocator/lepus_allocator.hpp", "runtime/lepus_allocator.hpp"},
@@ -697,26 +695,14 @@ int runCli(int argc, char **argv)
         {"ast.hpp", mc / "source/ast/ast.hpp"},
         {"preprocess.cpp", mc / "source/preprocess/preprocess.cpp"},
         {"preprocess.hpp", mc / "source/preprocess/preprocess.hpp"},
-        {"bigint.cpp", mc / "source/bignum/bigint.cpp"},
-        {"bigint.hpp", mc / "source/bignum/bigint.hpp"},
-        {"bigfloat.cpp", mc / "source/bignum/bigfloat.cpp"},
-        {"bigfloat.hpp", mc / "source/bignum/bigfloat.hpp"},
-        {"bigfloat_math.hpp", mc / "source/bignum/bigfloat_math.hpp"},
-        {"bigfloat_math_detail.hpp", mc / "source/bignum/bigfloat_math_detail.hpp"},
-        {"bigfloat_transcendental.cpp", mc / "source/bignum/bigfloat_transcendental.cpp"},
-        {"bigfloat_trigonometry.cpp", mc / "source/bignum/bigfloat_trigonometry.cpp"},
     };
     for (const char *name : {"ast_type.cpp", "ast_node.cpp", "ast_data.cpp", "ast_storage_detail.hpp"})
         ok = copy(mc / "source/ast" / name, Memory::String("runtime/") + name) && ok;
-    for (const char *name : {"lepus_bigint.c", "lepus_bigint.h", "lepus_bigint_bits.c", "lepus_bigint_conversion.c", "lepus_bigint_division.c", "lepus_bigint_internal.h", "lepus_bigint_modular.c", "lepus_bigint_multiplication.c", "lepus_bigint_ntt.inc", "lepus_bigint_number_theory.c", "lepus_bigint_primality.c", "lepus_bigint_roots.c", "bigfloat_roots.cpp", "lepus_bigfloat.h", "lepus_bigfloat.c", "lepus_bigfloat_internal.h", "lepus_bigfloat_arithmetic.c", "lepus_bigfloat_conversion.c", "lepus_bigfloat_roots.c", "lepus_bigfloat_math.h", "lepus_bigfloat_math_internal.h", "lepus_bigfloat_transcendental.c", "lepus_bigfloat_logarithm.c", "lepus_bigfloat_trigonometry.c", "bigfloat_c_adapter.hpp", "lepus_bigint_schoolbook.c", "lepus_bigint_toom.c"})
-        ok = copy(mc / "source/bignum" / name, Memory::String("runtime/") + name) && ok;
     for (const char *name : {"lepus_memory.c", "lepus_memory.h", "lepus_buffer.c", "lepus_buffer.h", "lepus_sequence.c", "lepus_sequence.h", "lepus_index.c", "lepus_index.h", "lepus_json.c", "lepus_json.h", "lepus_json_internal.h", "lepus_toml.c", "lepus_toml.h"})
         ok = copy(mc / "source/runtime_c" / name, Memory::String("runtime_c/") + name) && ok;
     for (const auto &[name, source] : runtime) ok = copy(source, "runtime/" + name) && ok;
     for (const char *name : runtime::assets::kCoreAssets)
         ok = copy(mc / "source/ircode" / name, Memory::String("runtime/") + name) && ok;
-    for (const char *name : Cas::Assets::kCoreAssets)
-        ok = copy(mc / "library/caspp" / name, Memory::String("caspp/") + name) && ok;
     for (const char *name : {"sql.hpp", "sql.cpp", "dialect.hpp", "dialect.cpp", "model.hpp", "field.hpp"})
         ok = copy(mc / "library/ipage/source/ipage" / name, Memory::String("ipage/") + name) && ok;
     ok = copy(mc / "library/ipage/LICENSE", "ipage/LICENSE") && ok;

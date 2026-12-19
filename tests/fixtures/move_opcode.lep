@@ -4,13 +4,13 @@ opcode Unique {
     drop = __std_bint_drop;
 };
 
-Unique relay(Unique value) {
+fn relay(Unique value) -> Unique {
     return move value;
 }
 
-void consume(Unique value) {}
+fn consume(Unique value) {}
 
-void main() {
+fn main() {
     Unique original = Unique::new(7);
     int64 before;
     unsafe { memcpy(&before, &original, 8); }
@@ -21,7 +21,7 @@ void main() {
     assert(before == after);
     consume(move returned);
     Unique captured = Unique::new(9);
-    let release = void fn move[captured]() {
+    let release = fn move[captured] () -> void {
         consume(move captured);
     };
     release();

@@ -1,4 +1,4 @@
-void main() {
-    int64 value = true + false;
+fn main() {
+    let mut value : int64 = true + false;
     let __ignored1 = value;
 }

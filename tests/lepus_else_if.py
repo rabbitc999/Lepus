@@ -15,18 +15,18 @@ def main():
     compiler=parser.parse_args().lepus.resolve()
     valid='''
 int64 calls=0;
-bool check(int64 input,int64 expected){calls=calls+1;return input==expected;}
-int64 statement(int64 input){
+fn check(int64 input,int64 expected) -> bool {calls=calls+1;return input==expected;}
+fn statement(int64 input) -> int64 {
     if(check(input,0)){return 10;}
     else if(check(input,1)){return 11;}
     elif(check(input,2)){return 12;}
     else /* between keywords */ if(check(input,3)){return 13;}
     else{return 14;}
 }
-String expression(int64 input){
+fn expression(int64 input) -> String {
     return if(input==0){"zero"} else if(input==1){"one"} elif(input==2){"two"} else{"other"};
 }
-void main(){
+fn main() {
     calls=0;assert(statement(0)==10 && calls==1);
     calls=0;assert(statement(1)==11 && calls==2);
     calls=0;assert(statement(2)==12 && calls==3);
@@ -39,8 +39,8 @@ void main(){
     assert(value==2);
 }
 '''
-    invalid=('void main(){let value=if(false){1}else if(true){2};}',
-             'void main(){if(false){}else if(true) return;else{}}')
+    invalid=('fn main() {let value=if(false){1}else if(true){2};}',
+             'fn main() {if(false){}else if(true) return;else{}}')
     with tempfile.TemporaryDirectory(prefix='else-if-') as directory:
         for index,source in enumerate((valid,*invalid)):
             path=Path(directory)/f'case{index}.lep';path.write_text(source,encoding='utf-8')

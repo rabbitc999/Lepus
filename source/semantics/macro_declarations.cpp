@@ -18,7 +18,8 @@ Memory::Set<int> g_macroMemberReads;
 bool ExpandAstMacroMembers(int owner)
 {
     const auto declaration = N(owner);
-    if (declaration.kind != MNode::StructDecl && declaration.kind != MNode::InterfaceDecl && declaration.kind != MNode::EnumDecl) return true;
+    if (declaration.kind != MNode::StructDecl && declaration.kind != MNode::InterfaceDecl && declaration.kind != MNode::EnumDecl && declaration.kind != MNode::ImplDecl) return true;
+    if (declaration.kind == MNode::ImplDecl && declaration.i != 0) return true;
     if (!g_macroRegistry) return true;
     const auto slot = declaration.kind == MNode::EnumDecl ? 1u : 0u;
     if (declaration.kids.size() <= slot) return true;

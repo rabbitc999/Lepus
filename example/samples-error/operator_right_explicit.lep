@@ -1,15 +1,15 @@
 /* 声明了 `RightAdd` 但形参接不住左操作数：右向归它自己，不再借 `Add` 兜底。
  * 注意 `5` 是 int64，`RightAdd<int64,int32>` 声明的是 `int32 + A`。 */
 
-struct A : Add<int64,int64>, RightAdd<int64,int32> {
-    int64 v;
+struct A {
+    int64 v; } impl Add<int64,int64> for A {} impl RightAdd<int64,int32> for A {}; impl A {
 
-    int64 leftAdd(int64 other) { return self.v + other; }
-    int64 rightAdd(int32 other) { return 99; }
+    fn leftAdd(int64 other) -> int64 { return self.v + other; }
+    fn rightAdd(int32 other) -> int64 { return 99; }
 };
 
-void main() {
-    A a;
+fn main() {
+    let mut a : A;
     a.v = 5;
     println("5 + a = {}", 5 + a);
 }

@@ -1,11 +1,11 @@
 module modules::type_alias_models;
 
 const int64 width = 3;
-struct SizedStorage<N:int64> { int64 length() { return N; } };
+struct SizedStorage<N:int64> { }; impl SizedStorage<N> { fn length() -> int64 { return N; } };
 type alias ScopedStorage<N:int64 = width> = SizedStorage<N>;
 
-interface Counter { int64 count(); };
-interface Gauge { type Reading; Reading reading(); };
+trait Counter { fn count() -> int64 ; };
+trait Gauge { type Reading; fn reading() -> Reading ; };
 type alias Countable = Counter;
 type alias Measurable = Gauge;
 

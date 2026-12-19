@@ -10,9 +10,8 @@ Pass a predicate to separate traversal from selection. A closure also retains th
 
 <!-- verify-book -->
 ```lepus
-List<int64> filter(List<int64> xs, bool fn(int64) keep)
-{
-    List<int64> out;
+fn filter(List<int64> xs, bool fn(int64) keep) -> List<int64> {
+    let mut out : List<int64>;
     for (int64 x in xs)
     {
         if (keep(x))
@@ -23,18 +22,17 @@ List<int64> filter(List<int64> xs, bool fn(int64) keep)
     return out;
 }
 
-void main()
-{
-    List<int64> xs;
+fn main() {
+    let mut xs : List<int64>;
     xs.push(3);
     xs.push(8);
     xs.push(15);
     xs.push(42);
-    List<int64> evens = filter(xs, fn(int64 x)
+    let mut evens : List<int64> = filter(xs, fn(int64 x)
     {
         x % 2 == 0
     });
-    List<int64> big = filter(xs, fn(int64 x)
+    let mut big : List<int64> = filter(xs, fn(int64 x)
     {
         x > 10
     });
@@ -65,11 +63,10 @@ Copying a reference copies the reference, not its target, and does not extend ta
 
 <!-- verify-book -->
 ```lepus
-void main()
-{
-    int64 n = 1;
-    let read = int64 fn() { n };
-    let explicitRead = int64 fn const() { n };
+fn main() {
+    let mut n : int64 = 1;
+    let read = fn () -> int64 { n };
+    let explicitRead = fn const () -> int64 { n };
     n = 2;
     println("{} {}", read(), explicitRead());
 }
@@ -85,11 +82,9 @@ Both closures borrow n read-only. After n becomes 2, both read 2. const restrict
 
 <!-- verify-book -->
 ```lepus
-void main()
-{
-    int64 n = 1;
-    let tick = int64 fn mut(int64 step)
-    {
+fn main() {
+    let mut n : int64 = 1;
+    let tick = fn mut (int64 step) -> int64 {
         n += step;
         return n;
     };
@@ -109,11 +104,9 @@ tick borrows n mutably. Its call adds the parameter 3 to the source 1, stores 4 
 
 <!-- verify-book -->
 ```lepus
-void main()
-{
-    int64 n = 5;
-    let counter = int64 fn copy(int64 step)
-    {
+fn main() {
+    let mut n : int64 = 5;
+    let counter = fn copy (int64 step) -> int64 {
         n += step;
         return n;
     };
@@ -137,15 +130,13 @@ Strings and collections follow their copy rules. Closures containing noncopyable
 
 <!-- verify-book -->
 ```lepus
-void main()
-{
-    String text = "inside";
-    let take = String fn move()
-    {
+fn main() {
+    let mut text : String = "inside";
+    let take = fn move () -> String {
         text += "!";
         return text;
     };
-    String text = "outside";
+    let mut text : String = "outside";
     println("{} {}", take(), text);
     println("{}", take());
 }
@@ -166,13 +157,13 @@ Creating owned transfers text into its environment. Creating writer then attempt
 
 <!-- verify-book-error: check -->
 ```lepus
-void main() {
-    String text = "ready";
-    let owned = String fn move() {
+fn main() {
+    let mut text : String = "ready";
+    let owned = fn move () -> String {
         return text;
     };
     println("{}", owned());
-    let writer = String fn mut() {
+    let writer = fn mut () -> String {
         text += "!";
         return text;
     };
@@ -190,15 +181,15 @@ The closure next mutably borrows total. The factory’s local total expires on r
 
 <!-- verify-book-error: check -->
 ```lepus
-int64 fn() bad() {
-    int64 total = 0;
-    let next = int64 fn mut() {
+fn bad() -> (int64 fn()) {
+    let mut total : int64 = 0;
+    let next = fn mut () -> int64 {
         total += 1;
         return total;
     };
     return next;
 }
-void main() {}
+fn main() {}
 ```
 
 ```text
@@ -209,14 +200,12 @@ void main() {}
 
 <!-- verify-book -->
 ```lepus
-void main()
-{
-    int64 a = 2;
-    int64 b = 3;
-    int64 c = 4;
-    int64 d = 5;
-    let mixed = int64 fn [copy a, mut b, const c, move d](int64 step)
-    {
+fn main() {
+    let mut a : int64 = 2;
+    let mut b : int64 = 3;
+    let mut c : int64 = 4;
+    let mut d : int64 = 5;
+    let mixed = fn [copy a, mut b, const c, move d] (int64 step) -> int64 {
         a += step;
         b += step;
         d += step;
@@ -224,7 +213,7 @@ void main()
     };
     a = 100;
     c = 10;
-    int64 d = 200;
+    let mut d : int64 = 200;
     println("{}", mixed(1));
     println("{} {} {} {}", a, b, c, d);
 }
@@ -239,7 +228,7 @@ a is copied, b mutably borrowed, c read-only borrowed and d moved. After constru
 
 The call uses internal a=3, source b=4, source c=10 and internal d=6, yielding 23. External output remains 100, 4, 10, 200.
 
-Other locals used by the closure default to `const&`. One mode after the list can set a different default. For example, `fn [mut b] copy(int64 step)` mutably borrows b and copies the other captures. The example above can also use `fn copy[a] mut[b] const[c] move[d](int64 step)`. Generic closures place the list after their type parameters, as in `fn<T> [mut b] copy(T step)`.
+Other locals used by the closure default to `&const`. One mode after the list can set a different default. For example, `fn [mut b] copy(int64 step)` mutably borrows b and copies the other captures. The example above can also use `fn copy[a] mut[b] const[c] move[d](int64 step)`. Generic closures place the list after their type parameters, as in `fn<T> [mut b] copy(T step)`.
 
 The compiler rejects duplicate names, unknown names, and names that match a parameter. Explicit entries capture variables even when the body does not use them. Array and resource rules still apply.
 
@@ -247,47 +236,40 @@ The compiler rejects duplicate names, unknown names, and names that match a para
 
 <!-- verify-book -->
 ```lepus
-int64 fn() makeNamedCounter()
-{
-    int64 current = 0;
-    int64 next() move
-    {
+fn makeNamedCounter() -> (int64 fn()) {
+    let mut current : int64 = 0;
+    fn next() move -> int64 {
         current++;
         return current;
     }
     return next;
 }
 
-void main()
-{
-    int64 base = 10;
-    int64 read()
-    {
+fn main() {
+    let mut base : int64 = 10;
+    fn read() -> int64 {
         return base;
     }
-    int64 increment() mut
-    {
+    fn increment() mut -> int64 {
         base++;
         return base;
     }
-    int64 isolated() copy
-    {
+    fn isolated() copy -> int64 {
         base += 100;
         return base;
     }
-    int64 initial = read();
-    int64 changed = increment();
-    int64 snapshot = isolated();
+    let mut initial : int64 = read();
+    let mut changed : int64 = increment();
+    let mut snapshot : int64 = isolated();
     println("{} {} {} {}", initial, changed, snapshot, base);
 
     let counter = makeNamedCounter();
-    int64 first = counter();
-    int64 second = counter();
+    let mut first : int64 = counter();
+    let mut second : int64 = counter();
     println("{} {}", first, second);
 
-    int64 callback(int64 value);
-    callback = int64 fn(int64 value)
-    {
+    fn callback(int64 value) -> int64 ;
+    callback = fn (int64 value) -> int64 {
         return value + 1;
     };
     println("{}", callback(5));
@@ -306,26 +288,22 @@ makeNamedCounter moves its local current into the returned next function. In mai
 
 <!-- verify-book -->
 ```lepus
-T fn(T) compose<T>(T fn(T) a, T fn(T) b)
-{
+fn compose<T>(T fn(T) a, T fn(T) b) -> (T fn(T)) {
     return fn copy(T x)
     {
         a(b(x))
     };
 }
 
-int64 increment(int64 value)
-{
+fn increment(int64 value) -> int64 {
     return value + 1;
 }
 
-int64 twice(int64 value)
-{
+fn twice(int64 value) -> int64 {
     return value * 2;
 }
 
-void main()
-{
+fn main() {
     let combined = compose(increment, twice);
     println("{}", combined(6));
 }
@@ -339,8 +317,7 @@ compose returns a function and copies a and b so its environment survives the ca
 
 <!-- verify-book -->
 ```lepus
-void main()
-{
+fn main() {
     int64 fn(int64) fac;
     fac = fn(x)
     {
@@ -375,13 +352,13 @@ The parameter states a function signature and accepts an ordinary function of th
 
 <!-- verify-book -->
 ```lepus
-int64 twice(int64 n) {
+fn twice(int64 n) -> int64 {
     return n * 2;
 }
-int64 apply(int64 fn(int64) action, int64 n) {
+fn apply(int64 fn(int64) action, int64 n) -> int64 {
     return action(n);
 }
-void main() {
+fn main() {
     println("{}", apply(twice, 21));
 }
 ```

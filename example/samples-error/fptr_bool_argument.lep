@@ -1,8 +1,8 @@
-int64 identity(int64 value) {
+fn identity(int64 value) -> int64 {
     return value;
 }
 
-void main() {
+fn main() {
     int64 fn(int64) callback = identity;
     let __ignored1 = callback(true);
 }

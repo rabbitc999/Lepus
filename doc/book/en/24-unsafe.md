@@ -16,11 +16,11 @@ Begin with an unsafe function that only adds integers to demonstrate call contex
 
 <!-- verify-book -->
 ```lepus
-unsafe int64 addOffset(int64 address, int64 bytes) {
+unsafe fn addOffset(int64 address, int64 bytes) -> int64 {
     return address + bytes;
 }
 
-void main() {
+fn main() {
     unsafe {
         println("{}", addOffset(100, 8));
     }
@@ -42,12 +42,11 @@ RawStorage<T> allocates capacity without constructing every element. initAt init
 
 <!-- verify-book -->
 ```lepus
-
-void main() {
-    RawStorage<String> slots = RawStorage<String>::allocate(4);
+fn main() {
+    let mut slots : RawStorage<String> = RawStorage<String>::allocate(4);
     unsafe {
         initAt<String>(slots.pointer(0), "hello");
-        String result = takeAt<String>(slots.pointer(0));
+        let mut result : String = takeAt<String>(slots.pointer(0));
         assert(!slots.isInitialized(0));
         println("{} / {}", result, slots.capacity());
     }
@@ -66,12 +65,11 @@ Taking a value does not reduce capacity, so the output is hello and four. Closin
 
 <!-- verify-book -->
 ```lepus
-
-void main() {
-    RawStorage<int64> slots = RawStorage<int64>::allocate(3);
+fn main() {
+    let mut slots : RawStorage<int64> = RawStorage<int64>::allocate(3);
     unsafe {
-        BarePtr<int64> p = barePointer<int64>(slots.pointer(0));
-        BarePtr<int64> q = p + 2;
+        let mut p : BarePtr<int64> = barePointer<int64>(slots.pointer(0));
+        let mut q : BarePtr<int64> = p + 2;
         assert(q.castTo<uint8>() - p.castTo<uint8>() == 16);
         assert((2 + p) - q == 0);
         q = q - 1;
@@ -91,17 +89,17 @@ Subtracting one leaves q one element or eight bytes beyond p, producing `1 / 8`.
 
 ### Multilevel bare pointers and null comparisons
 
-`T*` is a read-only bare pointer and `T mut*` is writable. Both levels of `T**` are read-only. Both levels of `T mut* mut*` are writable. Use `null` on one side of `==` or `!=` with a bare pointer on the other side. The comparison is safe. Dereferencing requires an `unsafe` block.
+`T*` is a read-only bare pointer and `T *mut` is writable. Both levels of `T**` are read-only. Both levels of `T *mut *mut` are writable. Use `null` on one side of `==` or `!=` with a bare pointer on the other side. The comparison is safe. Dereferencing requires an `unsafe` block.
 
 <!-- verify-book -->
 ```lepus
-void main() {
-    int64** empty;
+fn main() {
+    let mut empty : int64**;
     assert(empty == null);
-    int64 value = 7;
+    let mut value : int64 = 7;
     unsafe {
-        int64* pointer = cast<int64*>(&value);
-        int64** outer = cast<int64**>(&pointer);
+        let mut pointer : int64* = cast<int64*>(&value);
+        let mut outer : int64** = cast<int64**>(&pointer);
         assert(null != outer);
         println("{}", **outer);
     }
@@ -121,17 +119,16 @@ Memory primitives follow their byte-level contracts and cannot generally replace
 
 <!-- verify-book -->
 ```lepus
-
-void main() {
-    RawStorage<int64> source = RawStorage<int64>::allocate(1);
-    RawStorage<uint8> target = RawStorage<uint8>::allocate(8);
+fn main() {
+    let mut source : RawStorage<int64> = RawStorage<int64>::allocate(1);
+    let mut target : RawStorage<uint8> = RawStorage<uint8>::allocate(8);
     unsafe {
-        BarePtr<int64> from = barePointer<int64>(source.pointer(0));
-        BarePtr<uint8> to = barePointer<uint8>(target.pointer(0));
+        let mut from : BarePtr<int64> = barePointer<int64>(source.pointer(0));
+        let mut to : BarePtr<uint8> = barePointer<uint8>(target.pointer(0));
         memset<int64>(from, (uint8)42, 8);
         memcpy<uint8,int64>(to, from, 8);
-        uint8 mut& first = dereference<uint8>(to);
-        uint8 mut& last = dereference<uint8>(to + 7);
+        let mut first : uint8 &mut = dereference<uint8>(to);
+        let mut last : uint8 &mut = dereference<uint8>(to + 7);
         println("{} / {}", (int64)*first, (int64)*last);
         assert(!source.isInitialized(0));
     }
@@ -163,7 +160,7 @@ The public C API uses opaque handles for registries, strings and host records. P
 
 Operations with fixed semantics, such as address calculations, scalar reads, byte copying and filling, can lower to LLVM instructions or intrinsics. Operations that maintain allocations, liveness and owned values use the corresponding runtime service. Lowering this chapter's eight-byte `memset` to an LLVM memory intrinsic still does not establish the initialization state of `RawStorage<String>`.
 
-Choose whether an operation handles bytes or constructs, copies, moves or destroys a value before selecting its interface. Owned values retain their language semantics, and C buffers follow their library's release contract. These responsibilities remain when optimization changes the call sequence.
+Choose whether an operation handles bytes or constructs, copies, moves or destroys a value before selecting its trait. Owned values retain their language semantics, and C buffers follow their library's release contract. These responsibilities remain when optimization changes the call sequence.
 
 ### Counterexample: an unsafe call from safe code
 
@@ -171,10 +168,10 @@ The function only adds integers, and its calling permission is still checked. Th
 
 <!-- verify-book-error: check -->
 ```lepus
-unsafe int64 offset(int64 base, int64 bytes) {
+unsafe fn offset(int64 base, int64 bytes) -> int64 {
     return base+bytes;
 }
-void main() {
+fn main() {
     println("{}", offset(100, 8));
 }
 ```

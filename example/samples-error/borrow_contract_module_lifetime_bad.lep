@@ -1,6 +1,6 @@
 import borrow_fail;
-int64 mut& invalid(int64 mut& stable) {
-    int64 local = 2;
+fn invalid(int64 &mut stable) -> int64 &mut {
+    let mut local : int64 = 2;
     return borrow_fail::first(&local, stable);
 }
-void main() {}
+fn main() {}

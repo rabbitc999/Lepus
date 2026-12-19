@@ -18,7 +18,7 @@ def main():
         try:
             for layout in ('lines', 'long_line'):
                 separator = '\n' if layout == 'lines' else ' '
-                text = 'void main() { /* 😀 中文 */' + separator.join(f'int64 value{i} = {i};' for i in range(1600)) + ' value1599; }'
+                text = 'fn main() { /* 😀 中文 */' + separator.join(f'int64 value{i} = {i};' for i in range(1600)) + ' value1599; }'
                 uri = (Path(folder) / (layout + '.lep')).as_uri()
                 server.send(dict(method='textDocument/didOpen', params=dict(textDocument=dict(uri=uri, text=text, version=1))))
                 budget = timing_budget()

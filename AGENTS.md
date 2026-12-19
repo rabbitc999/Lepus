@@ -28,7 +28,7 @@
 - 一键构建入口：在仓库根目录跑 `sh build.sh`（生成解析器 → 静态 LLVM 编译器 → npm 可用时打 VSIX → LaTeX 可用时编书稿 → 汇总 dist/）。跳过文法生成用 `sh build.sh --no-gen`，并行度用 `sh build.sh --jobs 4`；该脚本内部设置 `LEPUS_STATIC_LLVM=1`，产物名与 `tools/compiler_path.py` 同源，不要用零散 `make` 命令拼装最终交付。
 - 项目内的库副本只在本仓库演进，不同步或修改外部 HareParse 仓库。
 - C/C++ 按职责拆分，文件使用下划线命名；非模板实现优先放入独立编译单元，接口沿用现有命名与 ABI。
-- Lepus 标准库公开复合类型（struct、enum、interface、opcode）使用大驼峰，方法及模块级函数使用小驼峰；模块使用小写下划线命名，例如 `std::big_number`。构造器沿用类型名，私有实现和 C ABI 符号遵循各自协议。迁移现有公开名称时核对调用点、双语文档及编辑器索引。
+- Lepus 标准库公开复合类型（struct、enum、trait、opcode）使用大驼峰，方法及模块级函数使用小驼峰；模块使用小写下划线命名，例如 `std::big_number`。构造器沿用类型名，私有实现和 C ABI 符号遵循各自协议。迁移现有公开名称时核对调用点、双语文档及编辑器索引。
 - 公开类型、函数及所有具名 C/C++ 函数定义使用中文 Doxygen 块注释；功能、各参数及返回说明分行，解释实际行为。
 - 格式遵循根目录 .clang-format；生成资产从生成源维护，不直接批量整理。
 - 所有临时目录位于仓库根目录 tmp/，子进程继承同一 TMPDIR、TMP、TEMP，不得创建同级 tmp/。

@@ -24,16 +24,16 @@ def main():
             result = run(compiler, backend, source, 'out', output)
             assert result.returncode == 0, result
             assert result.returncode == 0 and result.stdout == 'for intervals OK\n' and (not result.stderr), result
-        rejected = {'int8_255': 'for(int8 x in 0..=255){}', 'int8_256': 'for(int8 x in 0..=256){}', 'uint8_256': 'for(uint8 x in 0..=256){}', 'uint8_half_256': 'for(uint8 x in 0..256){}', 'int8_below': 'for(int8 x in -129..=0){}', 'uint8_negative': 'for(uint8 x in -1..=2){}', 'signed64_overflow': 'for(int64 x in 0..=18446744073709551615){}', 'constant_expression': 'for(int8 x in 0..=100+100){}', 'named_constant': 'const int64 stop=255;for(int8 x in 0..=stop){}', 'reversed': 'for(int8 x in 10..=0){}', 'non_integer': 'for(float64 x in std::core::rangeEq<float64>(0,1)){}', 'float_endpoint': 'for(int8 x in 0.0..=1.0){}', 'string_endpoint': 'for(x in "a"..="b"){}', 'reference_variable': 'for(int8 mut& x in std::core::rangeEq<int8 mut&>(0,1)){}', 'borrow_escape': 'int8 fn() saved=int8 fn(){return (int8)0;};for(int8 x in 0..=1){saved=int8 fn(){x};}', 'left_open': 'for(x in (0,1)){}', 'left_open_right_closed': 'for(x in (0,1]){}'}
+        rejected = {'int8_255': 'for(int8 x in 0..=255){}', 'int8_256': 'for(int8 x in 0..=256){}', 'uint8_256': 'for(uint8 x in 0..=256){}', 'uint8_half_256': 'for(uint8 x in 0..256){}', 'int8_below': 'for(int8 x in -129..=0){}', 'uint8_negative': 'for(uint8 x in -1..=2){}', 'signed64_overflow': 'for(int64 x in 0..=18446744073709551615){}', 'constant_expression': 'for(int8 x in 0..=100+100){}', 'named_constant': 'const int64 stop=255;for(int8 x in 0..=stop){}', 'reversed': 'for(int8 x in 10..=0){}', 'non_integer': 'for(float64 x in std::core::rangeEq<float64>(0,1)){}', 'float_endpoint': 'for(int8 x in 0.0..=1.0){}', 'string_endpoint': 'for(x in "a"..="b"){}', 'reference_variable': 'for(int8 &mut x in std::core::rangeEq<int8 &mut>(0,1)){}', 'borrow_escape': 'int8 fn() saved=fn () -> int8 {return (int8)0;};for(int8 x in 0..=1){saved=fn () -> int8 {x};}', 'left_open': 'for(x in (0,1)){}', 'left_open_right_closed': 'for(x in (0,1]){}'}
         for name, body in rejected.items():
             source = work / (name + '.lep')
-            source.write_text('void main(){' + body + '}\n', encoding='utf-8')
+            source.write_text('fn main() {' + body + '}\n', encoding='utf-8')
             result = run(compiler, '--check', source)
             assert result.returncode != 0 and result.stderr, (name, result)
             assert 'terminate called' not in result.stderr, (name, result)
         for name, body in {'dynamic_overflow': 'int64 stop=256;for(uint8 x in 0..=stop){}', 'dynamic_reverse': 'int64 start=4;int64 stop=2;for(int8 x in start..=stop){}'}.items():
             source = work / (name + '.lep')
-            source.write_text('void main(){' + body + '}\n', encoding='utf-8')
+            source.write_text('fn main() {' + body + '}\n', encoding='utf-8')
             for backend in ('run',):
                 output = work / (name + '-' + backend + EXE)
                 result = run(compiler, backend, source, 'out', output)

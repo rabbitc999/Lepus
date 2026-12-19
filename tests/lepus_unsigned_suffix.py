@@ -50,13 +50,13 @@ def main():
             check(f'void main(){{let x={expression};return;}}', False, 'u 后缀整数字面量不能使用一元负号')
             print(f'[通过] 拒绝 {expression}', flush=True)
         for declaration in ('uint8 x=256u;', 'uint8 x=0x100u;', 'uint8 x=b_100000000u;', 'int64 x=1u;', 'uint8 x=1u;x=256u;'):
-            check('void main(){' + declaration + '}', False)
-        check('void main(){let x=18446744073709551616u;}', False, '超出 64 位')
+            check('fn main() {' + declaration + '}', False)
+        check('fn main() {let x=18446744073709551616u;}', False, '超出 64 位')
         for expression in ('1.0u', '0x1_uu'):
             check(f'void main(){{let x={expression};return;}}', False)
-        check('@annotation U(value:uint64=18446744073709551615u)\n@U struct Tagged {};\n@annotation Small(value:uint8)\n@Small(255u) struct Narrow {};\nvoid main(){return;}', True)
-        check('@annotation Signed(value:int64)\n@Signed(1u) struct Tagged {};\nvoid main(){return;}', False, 'u 后缀整数字面量只能用于无符号注解参数')
-        check('@annotation Small(value:uint8)\n@Small(256u) struct Tagged {};\nvoid main(){return;}', False, '超出声明类型范围')
+        check('@annotation U(value:uint64=18446744073709551615u)\n@U struct Tagged {};\n@annotation Small(value:uint8)\n@Small(255u) struct Narrow {};\nfn main() {return;}', True)
+        check('@annotation Signed(value:int64)\n@Signed(1u) struct Tagged {};\nfn main() {return;}', False, 'u 后缀整数字面量只能用于无符号注解参数')
+        check('@annotation Small(value:uint8)\n@Small(256u) struct Tagged {};\nfn main() {return;}', False, '超出声明类型范围')
         print('[通过] 越界、换符号、非法后缀及注解参数检查', flush=True)
 if __name__ == '__main__':
     main()

@@ -34,13 +34,13 @@ Complete examples have a main function and expected output. Interactive examples
 | [14](14-error-handling.md) | Error Handling |
 | [15](15-testing-debugging.md) | Testing and Debugging |
 | [16](16-log-search.md) | A Log Search Tool |
-| [17](17-interfaces.md) | Interfaces and Runtime Polymorphism |
+| [17](17-interfaces.md) | Traits and Runtime Polymorphism |
 | [18](18-generics.md) | Generics |
 | [19](19-closures.md) | Function Values and Closures |
 | [20](20-iterators.md) | Iterators |
 | [21](21-concurrency.md) | Concurrency and Threads |
 | [22](22-macros.md) | Preprocessing and Macros |
-| [23](23-annotations-reflection.md) | Annotations, Reflection and Compile-Time Annotations |
+| [23](23-annotations-reflection.md) | Compile-time Annotations and Ownership Directives |
 | [24](24-unsafe.md) | Unsafe Code |
 | [25](25-c-interop.md) | Interoperating with C |
 | [26](26-aot-export.md) | Release Build |

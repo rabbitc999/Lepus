@@ -8,13 +8,11 @@
  */
 struct Box { int64 n; }
 
-Option<int64> pick(Map<String,int64> const& m, String k)
-{
+fn pick(Map<String,int64> &const m, String k) -> Option<int64> {
     return m.getOption(k);
 }
 
-void main()
-{
+fn main() {
     Map<String, int64> ages;
     ages.put("amy", 11);
     ages.put("bob", 22);

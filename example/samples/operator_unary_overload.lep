@@ -8,32 +8,32 @@
  * 所以 `-m` 降级成一次方法调用，接收者当 `self` 传进去。
  */
 
-struct Money : Negate<Money, Money>, BitNot<Money, Money>, Positive<Money, Money> {
-    int64 cents;
+struct Money {
+    int64 cents; } impl Negate<Money, Money> for Money {} impl BitNot<Money, Money> for Money {} impl Positive<Money, Money> for Money {}; impl Money {
 
     /** `-m`：换成欠款（负数）。 */
-    Money negate(Money value) {
+    fn negate(Money value) -> Money {
         Money result;
         result.cents = 0 - self.cents;
         return result;
     }
 
     /** `~m`：按位取反（这里用 `-x-1` 代替，表达"一元按位非"这条通路）。 */
-    Money bitNot(Money value) {
+    fn bitNot(Money value) -> Money {
         Money result;
         result.cents = 0 - self.cents - 1;
         return result;
     }
 
     /** `+m`：原样返回。 */
-    Money positive(Money value) {
+    fn positive(Money value) -> Money {
         Money result;
         result.cents = self.cents;
         return result;
     }
 };
 
-void main() {
+fn main() {
     Money price;
     price.cents = 250;
 

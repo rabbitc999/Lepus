@@ -3,12 +3,12 @@
 int64 counter = 0;
 int64 table[3];
 
-int64 bump() {
+fn bump() -> int64 {
     counter = counter + 1;
     return counter;
 }
 
-void main() {
+fn main() {
     int64 a = 1, b = 2, c = 3;          /* 逗号多声明 */
     table[0] = 5;
     table[1] = 6;

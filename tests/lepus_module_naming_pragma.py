@@ -16,9 +16,9 @@ def main():
     with tempfile.TemporaryDirectory(prefix='lepus-naming-pragma-') as directory:
         folder = Path(directory)
         source = folder / 'main.lep'
-        (folder / 'Legacy.lep').write_text('module Legacy;\nint64 read(){return 1;}\n', encoding='utf-8')
+        (folder / 'Legacy.lep').write_text('module Legacy;\nfn read() -> int64 {return 1;}\n', encoding='utf-8')
         source.write_text('#NoNamingCheck // 使用这个指令\nmodule LocalBad;\nimport Legacy;\n'
-                          'void main(){int64 unused_local=0;println("{}",read());}\n', encoding='utf-8')
+                          'fn main() {int64 unused_local=0;println("{}",read());}\n', encoding='utf-8')
         arguments = [str(compiler), 'check', str(source), '--warning-profile=editor',
                      '--warn=unused-local', '--diagnostics=json', '--incremental',
                      '--cache-dir', str(folder / 'cache')]

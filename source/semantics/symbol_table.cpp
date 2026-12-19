@@ -208,6 +208,14 @@ Memory::Map<Memory::String, Memory::Vector<Memory::String>> g_interfaceBases;
 Memory::Vector<Memory::String> g_interfaceOrder;
 
 /**
+ * 否定接口实现：`impl !Send for Type {}` 登记的类型名 → 被拒绝的接口集合。
+ * 自动推导与非显式检查都先看这里，否定优先于结构推导。
+ */
+Memory::Map<Memory::String, Memory::Set<Memory::String>> g_negativeInterfaces;
+/** 记录每个“目标类型|trait”实现块对应的声明节点，用于重放去重与重复实现诊断。 */
+Memory::Map<Memory::String, int> g_traitImplSources;
+
+/**
  * 已经被调用过的接口方法（`接口|方法`）：`LowerProgram` 收尾时给它们各生成一个
  * **分派函数**（接口引用是"地址 + 类型号"的胖引用，分派函数按类型号挑到具体实现）。
  */

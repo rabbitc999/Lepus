@@ -46,8 +46,8 @@ def main():
         invoke([args.cc, '-shared', '-fPIC', provider, '-o', library])
         convention = work / 'convention.lep'
         convention.write_text('@Native("C", "' + library.as_posix() + '", "") '
-                              'int32 readHTTPValue(int32 value); '
-                              'void main(){println("{}",readHTTPValue((int32)42));}', encoding='utf-8')
+                              'fn readHTTPValue(int32 value) -> int32 ; '
+                              'fn main() {println("{}",readHTTPValue((int32)42));}', encoding='utf-8')
         assert invoke([compiler, 'run', convention]).strip() == b'42'
         unicode_library = work / ('原生 入口' + library.suffix)
         unicode_library.write_bytes(library.read_bytes())
@@ -57,7 +57,7 @@ def main():
             ('missing-symbol', library, '__absent_native_symbol__', '动态库中找不到 C 符号')):
             probe = work / (label + '.lep')
             probe.write_text('@Native("C", "' + path.as_posix() + '", "' + symbol + '") '
-                             'int32 scalar(int32 value); void main(){println("{}",scalar((int32)42));}', encoding='utf-8')
+                             'fn scalar(int32 value) -> int32 ; fn main() {println("{}",scalar((int32)42));}', encoding='utf-8')
             result = subprocess.run([str(compiler), 'run', str(probe), '--out', str(work / label)],
                                     cwd=ROOT, env=dict(env, LEPUS_LANG='zh'), capture_output=True,
                                     encoding='utf-8', timeout=120)
@@ -80,21 +80,19 @@ def main():
         invoke([compiler, 'gen', 'abi', ROOT / 'doc/examples/abi_contracts/import.h',
                 '--library', library.as_posix(), '--out', imported])
         with imported.open('a', encoding='utf-8') as stream:
-            stream.write('\nvoid main(){assert(c_identity((int32)7)==C_FIRST);'
-                         'let cb=int32 fn(int32 x){return x;};'
+            stream.write('\nfn main() {assert(c_identity((int32)7)==C_FIRST);'
+                         'let cb=fn (int32 x) -> int32 {return x;};'
                          'assert(c_apply(cb,(int32)3)==7);return;}\n')
         invoke([compiler, 'run', imported])
         for label, body, expected_failure in (
             ('direct', 'panic("callback failure");return x;', b'callback failure'),
-            ('nested', 'return apply(int32 fn(int32 y){panic("callback failure");return y;},x);', b'callback failure'),
-            ('binary', 'uint8 data[1];data[0]=(uint8)2;std::binary::BinaryReader reader=std::binary::BinaryReader::fromArray(data,1);reader.readBool();return x;',
-             '二进制读取：bool 字节必须为 0 或 1'.encode('utf-8'))):
+            ('nested', 'return apply(fn (int32 y) -> int32 {panic("callback failure");return y;},x);', b'callback failure')):
             failure = work / ('callback-failure-' + label + '.lep')
             failure.write_text(('import std::binary;\n' if label == 'binary' else '') + '@Native("C", "' + library.as_posix() + '", "callback_owned") '
-                               'String owned(int32 fn(int32) cb) ["free_owned"]; '
+                               'fn owned(int32 fn(int32) cb) -> String ["free_owned"]; '
                                '@Native("C", "' + library.as_posix() + '", "apply") '
-                               'int32 apply(int32 fn(int32) cb,int32 x); '
-                               'void main(){let cb=int32 fn(int32 x){' + body + '};'
+                               'fn apply(int32 fn(int32) cb,int32 x) -> int32 ; '
+                               'fn main() {let cb=fn (int32 x) -> int32 {' + body + '};'
                                'String text=owned(cb);}', encoding='utf-8')
             marker = work / ('released-' + label + '.txt')
             env['LEPUS_ABI_FREE_MARKER'] = str(marker)

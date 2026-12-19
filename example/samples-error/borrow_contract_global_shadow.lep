@@ -1,2 +1,2 @@
-int64 global=1;@Borrow(ret,a)
-int64 mut& f(int64 mut& a){int64 global=2;return &global;}void main(){}
+let mut global : int64=1;@Borrow(ret,a)
+fn f(int64 &mut a) -> int64 &mut {let mut global : int64=2;return &global;}fn main() {}

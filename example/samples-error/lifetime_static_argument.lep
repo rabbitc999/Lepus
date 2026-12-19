@@ -1,7 +1,7 @@
 /* @StaticSource(slot) 要求调用点传 'static 来源，局部变量不行 */
 @StaticSource(slot)
-int64 mut& install(int64 mut& slot) { return slot; }
-void main() {
-    int64 x = 1;
+fn install(int64 &mut slot) -> int64 &mut { return slot; }
+fn main() {
+    let mut x : int64 = 1;
     std::core::println("{}", install(&x));
 }

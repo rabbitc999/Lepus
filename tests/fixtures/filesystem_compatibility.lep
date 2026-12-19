@@ -1,6 +1,6 @@
 import std::io;
 import std::date_time;
-void main() {
+fn main() {
     String root = __ROOT__;
     assert(createDirectories(root).isOk());
     assert(createDirectories(root).isOk());

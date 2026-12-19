@@ -23,7 +23,7 @@ ADVANCED = [
 
 def program(body, declarations='', imports=''):
     """为独立用例添加统一入口和成功标记，断言承担结果校验。"""
-    return imports + '\n' + declarations + '\nvoid main()\n{\n' + body + '\n    println("limits-ok");\n}\n'
+    return imports + '\n' + declarations + '\nfn main() {\n' + body + '\n    println("limits-ok");\n}\n'
 
 
 def catalog():
@@ -36,21 +36,21 @@ def catalog():
             cases.append(dict(group=group, name=name, source=source.read_text(encoding='utf-8'),
                               origin=str(source.relative_to(ROOT)), expected=expected.read_text(encoding='utf-8'),
                               outcome='success'))
-    functions = 'int64 inc(int64 x) { return x + 1; }\nint64 twice(int64 x) { return x * 2; }\n'
-    factory = 'T fn(T) choose<T>(T fn(T) a, T fn(T) b) { return a; }\n'
+    functions = 'fn inc(int64 x) -> int64 { return x + 1; }\nfn twice(int64 x) -> int64 { return x * 2; }\n'
+    factory = 'fn choose<T>(T fn(T) a, T fn(T) b) -> T fn(T) { return a; }\n'
     probes = [
         ('generic_function_return_explicit', factory + functions,
          '    let f = choose<int64>(inc, twice);\n    assert(f(6) == 7);', 'success'),
         ('generic_function_return_inferred', factory + functions,
          '    let f = choose(inc, twice);\n    assert(f(6) == 7);', 'success'),
         ('generic_function_return_composed', functions +
-         'T fn(T) compose<T>(T fn(T) a, T fn(T) b) { return fn copy(T x) { a(b(x)) }; }\n',
+         'fn compose<T>(T fn(T) a, T fn(T) b) -> T fn(T) { return fn copy(T x) { a(b(x)) }; }\n',
          '    let f = compose(inc, twice);\n    assert(f(6) == 13);', 'success'),
         ('generic_function_return_nested', factory + functions +
-         'T invoke<T>((T fn(T)) fn(T fn(T), T fn(T)) factory, T fn(T) a, T fn(T) b, T x) { return factory(a, b)(x); }\n',
+         'fn invoke<T>((T fn(T)) fn(T fn(T), T fn(T)) factory, T fn(T) a, T fn(T) b, T x) -> T { return factory(a, b)(x); }\n',
          '    assert(invoke<int64>(choose<int64>, inc, twice, 6) == 7);', 'success'),
         ('generic_function_return_mismatch', functions +
-         'T fn(T) wrong<T>(T fn(T) a, T fn(T) b) { return 42; }\n',
+         'fn wrong<T>(T fn(T) a, T fn(T) b) -> T fn(T) { return 42; }\n',
          '    let f = wrong<int64>(inc, twice);\n    println("{}", f(6));', 'reject'),
     ]
     for name, declarations, body, outcome in probes:
@@ -83,7 +83,7 @@ def catalog():
         cases.append(dict(group='pressure', name=name, source=program(body), expected='limits-ok\n', outcome='bounded'))
     extra = [
         ('recursion', '    assert(sum(128) == 8256);',
-         'int64 sum(int64 n) { if (n == 0) { return 0; } return n + sum(n - 1); }'),
+         'fn sum(int64 n) -> int64 { if (n == 0) { return 0; } return n + sum(n - 1); }'),
         ('call_chain', '    assert(f0(7) == 103);',
          '\n'.join('int64 f' + str(i) + '(int64 x) { return ' + ('x' if i == 95 else 'f' + str(i + 1) + '(x)') + ' + 1; }' for i in range(96))),
         ('generic_instantiations', '\n'.join('    Box<int64, ' + str(i) + '> a' + str(i) + '; a' + str(i) + '.value = ' + str(i) + ';' for i in range(48)) + '\n    assert(a47.value == 47);',

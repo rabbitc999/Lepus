@@ -20,7 +20,7 @@ def main():
     compiler = parser.parse_args().lepus.resolve()
     rng = random.Random(220)
     quote = lambda s: json.dumps(s, ensure_ascii=False)
-    blocks = ['import std::encoding;', 'import std::date_time;', 'import std::csv;', 'import std::utf8;', 'void main(){']
+    blocks = ['import std::encoding;', 'import std::date_time;', 'import std::csv;', 'import std::utf8;', 'fn main() {']
     checks = 0
     for size in (0, 1, 2, 3, 4, 5, 7, 16, 31, 32, 63, 64, 127):
         data = rng.randbytes(size)

@@ -9,19 +9,19 @@
 module custom;
 
 struct MyBox<T> {
-    T value;
+    T value; }; impl MyBox<T> {
 
-    static MyBox<T> of(T input) {
+    static fn of(T input) -> MyBox<T> {
         MyBox<T> result;
         result.value = input;
         return result;
     }
 
-    T get() {
+    fn get() -> T {
         return self.value;
     }
 
-    void set(T input) {
+    fn set(T input) {
         self.value = input;
     }
 };
@@ -31,7 +31,7 @@ struct Point {
     int64 x;
 };
 
-void main() {
+fn main() {
     MyBox<int64> plain = MyBox<int64>::of(1);                    /* 裸名 + 静态方法 */
     custom::MyBox<int64> qualified = custom::MyBox<int64>::of(2); /* 限定名 + 静态方法 */
     custom::MyBox<int64>::of(28).set(9);                     /* 限定名调用实例方法 */

@@ -41,7 +41,7 @@ def main():
         cases={name:((ROOT/'example/samples-error'/('generic_type_'+name+'.lep')).read_text(encoding='utf-8'),diagnostic) for name,diagnostic in diagnostics.items()}
         for name, (code, diagnostic) in cases.items():
             if 'main()' not in code:
-                code += 'void main(){}'
+                code += 'fn main() {}'
             invalid = work / (name + '.lep')
             invalid.write_text(code, encoding='utf-8')
             result = run(compiler, 'check', invalid, 'json')

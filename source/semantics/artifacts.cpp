@@ -476,6 +476,8 @@ void ResetState()
     g_interfaces.clear();
     g_interfaceBases.clear();
     g_interfaceOrder.clear();
+    g_negativeInterfaces.clear();
+    g_traitImplSources.clear();
     g_usedInterfaceMethods.clear();
     g_typeIdIndex.clear();
     g_debugTypeIds.clear();

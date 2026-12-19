@@ -4,207 +4,226 @@
 **English** · [简体中文](../21-并发与线程.md)
 <!-- END LANGUAGE NAVIGATION -->
 
-Independent work can run in threads; network waits can also be interleaved in one thread. Begin with task lifetime before choosing an execution model.
+Sequential tools finish one job before starting the next. When two jobs are independent, tasks can run in parallel; when work mostly waits for network input, one thread can interleave several connections. These approaches manage resources differently, so this chapter starts with how a task begins, communicates and finishes.
+
+Concurrency primitives live in the auto-loaded `std::core` module, with no extra imports: tasks are created with `spawn` / `spawnWith`, channels with `channel`, and shared state is managed by `Arc`, `Weak`, `Atomic`, `RwLock` and `Mutex`. The `Send` / `Sync` marker traits decide whether values can cross tasks or be shared.
 
 ## 21.1 Create and Join a Task
 
 <!-- verify-book -->
 ```lepus
-import std::thread;
-
-void worker()
-{
+fn worker() -> int64 {
     println("worker");
+    return 7;
 }
 
-void main()
-{
-    Thread task = create(worker);
-    wait(task);
-    println("done");
+fn main() {
+    let mut task = spawn(worker);
+    let value = task.join();
+    println("done {}", value);
 }
 ```
 
 ```text
 worker
-done
+done 7
 ```
 
-The import supplies the thread API. worker is a static entry with no parameters. create starts the task and returns a handle; scheduling may start before or after create returns. wait establishes the output order by joining the task before main prints done. Do not join the same handle twice.
+`spawn(worker)` accepts a parameterless static function `T fn()` and returns a `Task<T>` handle. A task must return a value; `void` is not allowed. That return value is the result obtained when the task finishes. The task may start before or after `spawn` returns, so do not infer scheduling order from source position. `join` waits for the task and retrieves its result, so `done 7` always appears after `worker`.
+
+The task handle is `@MoveOnly`; copying it does not clone the underlying task. A handle cannot be joined twice after completion. Without `join`, main simply does not actively wait for the task, and the order of the two lines is no longer guaranteed.
 
 ## 21.2 Supply Initial Data
 
 <!-- verify-book -->
 ```lepus
-import std::thread;
-
-void report(int64 score)
-{
+fn report(int64 score) -> int64 {
     println("score:{}", score);
+    return score;
 }
 
-void main()
-{
-    int64 score = 70;
-    Thread task = createWith(report, score);
+fn main() {
+    let mut score : int64 = 70;
+    let mut task = spawnWith<int64, int64>(score, report);
     score = 90;
-    wait(task);
-    println("main:{}", score);
+    let seen = task.join();
+    println("main:{} {}", score, seen);
 }
 ```
 
 ```text
 score:70
-main:90
+main:90 70
 ```
 
-createWith transfers initial data under the cross-thread copy rules. The task receives 70; changing the caller's variable to 90 does not update that copy. wait establishes the final output order.
+The parameter of `report` belongs to the task. `spawnWith<T, A>(argument, work)` copies an initial value that satisfies the cross-thread transfer rules at creation time. Changing the caller's local `score` to 90 afterwards does not change the 70 received by the task.
 
-References, resources and borrowed closures are not arbitrary transferable arguments. Threads use isolated contexts. A copyable configuration struct can carry several ordinary values.
+Cross-thread values include scalars, strings, containers and recursively copyable ordinary value structs. References, arrays, owning resources and `Any` cannot cross threads, and capturing closures cannot be task entries. A copyable struct can carry a configuration with several values. `join` establishes the final output order.
 
-## 21.3 Communicate with Messages
+## 21.3 Communicate Through Channels
+
+`channel<T>(capacity)` creates a bounded multi-producer multi-consumer channel and returns `(Sender<T>, Receiver<T>)`. Capacity must be between 1 and 1048576, and a run keeps at most 1024 active channels. `Sender<T>` is copyable, and all copies refer to the same queue; `Receiver<T>` is `@MoveOnly`, so the receiving end has a single owner.
+
+Senders call `send`, `trySend` or `sendFor`: success returns `READY`, while a full queue, closed channel or timeout returns the corresponding status code. Receivers call `receive`, `tryReceive` or `receiveFor`, obtaining a `Receive<T>` with `status` and `value`; read `value` only when `isReady()` is true. `close()` closes the sending side, and the receiver drains queued messages before receiving `CLOSED`.
 
 <!-- verify-book -->
 ```lepus
-import std::thread;
-
-void receiver()
-{
-    String message = receive();
-    println("received:{}", message);
+fn producer(Sender<int64> out) -> int64 {
+    assert(out.send(10) == READY);
+    assert(out.send(20) == READY);
+    out.close();
+    return 1;
 }
 
-void main()
-{
-    Thread task = create(receiver);
-    send(task, "ready");
-    wait(task);
-    println("joined");
+fn main() {
+    let (sender, receiver) = channel<int64>(2);
+    let mut task = spawnWith<int64, Sender<int64>>(sender, producer);
+    let a = receiver.receive();
+    let b = receiver.receive();
+    assert(a.isReady() && b.isReady() && a.value + b.value == 30);
+    assert(receiver.receive().status == CLOSED);
+    println("sum={} done={}", a.value + b.value, task.join());
 }
 ```
 
 ```text
-received:ready
-joined
+sum=30 done=1
 ```
 
-receiver waits on its inbox instead of polling a caller-local variable. main sends ready, the task prints it and finishes, and wait allows main to print joined afterward.
-
-Longer protocols need an explicit end condition. An empty message is not a closed channel. Use `std::concurrency::Channel<T>` when typed messages and close states are needed; consult the library reference for signatures.
+`producer` receives only the copyable sending end, enqueues two messages and closes it. Main keeps the receiving end and reads 10 and 20 in FIFO order. Receiving again after close yields `CLOSED`, and the final `join` confirms task completion. An empty string is not the same as a closed channel; a typed channel uses `CLOSED` to express termination explicitly.
 
 ### Claim shared state with compare-and-exchange
 
-`AtomicInt64::create(0)` creates a shared integer slot. Passing its handle through `createWith` gives the task access to that same slot. `compareExchange(expected, desired)` performs the comparison and write as one atomic operation. A match writes `desired` and returns `true`. A mismatch returns `false`. With a separate `get()` and `set()`, another thread could claim the same work between the calls.
+`Atomic<T>` is an atomic slot supporting `load`, `store`, `swap`, `fetchAdd` and `compareExchange`. To share it across tasks, place it in `Arc<T>`: copying `Arc<Atomic<int64>>` only increments the reference count, and all copies access the same slot. `compareExchange(expected, desired)` performs the comparison and write as one atomic operation: when the current value equals `expected`, it writes `desired` and returns `true`; otherwise it returns `false`. With a separate `load()` followed by `store()`, another task could claim the same work between the two calls.
 
-The example uses `0` for unclaimed, and `1` and `2` for the two claimants. The main thread collects both results through a channel and uses `wait` to join the tasks. Scheduling determines which task wins, so the program checks the number of successes and the allowed final values.
-
-A single comparison protects this integer slot. Other fields updated after a successful claim need their own synchronization protocol. On failure, exit, reload, or retry according to the protocol. If a slot can change from `0` to another value and back to `0`, the comparison sees its current value and cannot detect the intervening changes.
+The example uses 0 for unclaimed, and 1 and 2 for the two tasks. Main collects both exchange results through a channel and joins the tasks. Scheduling decides the winner, so the program checks the number of successes and the allowed final slot values.
 
 <!-- verify-book -->
 ```lepus
-import std::concurrency;
-import std::thread;
-
 struct Claim {
-    AtomicInt64 state;
-    Channel<bool> outcomes;
+    Arc<Atomic<int64>> state;
+    Sender<bool> outcomes;
     int64 id;
-};
+}
 
-void claim(Claim job) {
-    bool won = job.state.compareExchange(0, job.id);
+fn claim(Claim job) -> int64 {
+    let slot = job.state.get();
+    let won : bool = slot.compareExchange(0, job.id);
     assert(job.outcomes.send(won) == READY);
+    return job.id;
 }
 
-void main() {
-    Claim job;
-    job.state = AtomicInt64::create(0);
-    job.outcomes = Channel<bool>::create(2);
+fn main() {
+    let state = Arc<Atomic<int64>>::create(Atomic<int64>::create(0));
+    let (sender, receiver) = channel<bool>(2);
+    let mut job : Claim;
+    job.state = state;
+    job.outcomes = sender;
     job.id = 1;
-    Thread first = createWith(claim, job);
+    let mut first = spawnWith<int64, Claim>(job, claim);
     job.id = 2;
-    Thread second = createWith(claim, job);
+    let mut second = spawnWith<int64, Claim>(job, claim);
 
-    let a = job.outcomes.receive();
-    let b = job.outcomes.receive();
+    let a = receiver.receive();
+    let b = receiver.receive();
     assert(a.isReady() && b.isReady() && a.value != b.value);
-    wait(first);
-    wait(second);
-    assert(job.state.get() == 1 || job.state.get() == 2);
-    job.outcomes.close();
-    println("one claimant won");
+    let x = first.join();
+    let y = second.join();
+    let slot = state.get();
+    let valid = slot.load() == 1 || slot.load() == 2;
+    assert(valid);
+    println("claimed={} state_ok={}", x + y, valid);
 }
 ```
 
 ```text
-one claimant won
+claimed=3 state_ok=1
 ```
 
-## 21.4 Timeout and Cancellation
+A single comparison protects only this integer slot. Other fields updated after a successful claim need their own synchronization protocol. On failure, exit, reload or retry according to the protocol. If a slot can change from 0 to another value and back to 0, compare-and-exchange sees only the current value and cannot detect intervening changes.
 
-waitFor(task, millis) uses a nonnegative millisecond limit. true means completion; false means timeout without consuming the handle. tryWait uses a zero limit. A timed-out task still needs lifecycle management.
+## 21.4 Timeout, Close and Cancellation
 
-requestStop is cooperative. A task responds through stopRequested or cancellable waits; it is not forcibly killed during an arbitrary update. waitResult and waitResultFor expose status, error and trace. ThreadGroup can manage joining and cancelling several tasks.
-
-### Share one monotonic deadline across several waits
-
-Passing `250` milliseconds to each of two waits lets each call spend that much time. To share a budget, create a `Duration` with `Duration::fromMillis(250)` and compute a deadline with `Instant::now().plus(budget)`. Call `deadline.remaining().toMillisCeil()` before each timed operation. `Instant` comes from a monotonic clock and measures elapsed time or deadlines. The clock origin is platform-dependent. Use `std::date_time` for dates and wall-clock times.
-
-`Duration::fromNanos` and `Duration::fromMillis` accept nonnegative integers. A millisecond value whose nanosecond conversion exceeds `int64` triggers an assertion. `Instant.plus` saturates at the largest representable instant. `end.durationSince(start)` returns a nonnegative interval, with zero for reversed endpoints. `start.elapsed()` uses the current instant as its endpoint. `deadline.remaining()` uses the current instant as its starting point and returns zero once the deadline arrives.
-
-Millisecond APIs take whole numbers. `toMillisCeil()` rounds a positive remainder smaller than one millisecond up to one, so it does not become a zero-time attempt early. The rounding adds less than one millisecond. Zero milliseconds means an immediate attempt. If your protocol must stop accepting results at the deadline, check for zero remaining time first. The example queues both messages ahead of time to give deterministic output. Each receive still derives its timeout from the same deadline.
+Receive status codes are defined in `std::core`: `READY` is 0, `TIMEOUT` is 1, `CLOSED` is 2, `CANCELLED` is 3, `FULL` is 4, `FAILED` is 5 and `INVALID` is 6. Timed communication takes a nonnegative millisecond count; -1 waits indefinitely. A timeout does not damage the channel and simply returns `TIMEOUT`; `tryReceive` and `trySend` are zero-time attempts.
 
 <!-- verify-book -->
 ```lepus
-import std::clock;
-import std::concurrency;
-
-void main() {
-    let replies = Channel<int64>::create(2);
-    assert(replies.send(10) == READY);
-    assert(replies.send(20) == READY);
-    replies.close();
-
-    let start = Instant::now();
-    let budget = Duration::fromMillis(250);
-    let deadline = start.plus(budget);
-
-    let first = replies.receiveFor(deadline.remaining().toMillisCeil());
-    let second = replies.receiveFor(deadline.remaining().toMillisCeil());
-    assert(first.isReady() && second.isReady());
-    assert(start.remaining().toNanos() == 0);
-    assert(Duration::fromNanos(1).toMillisCeil() == 1);
-    println("sum={}", first.value + second.value);
+fn main() {
+    let (sender, receiver) = channel<int64>(1);
+    assert(receiver.tryReceive().status == TIMEOUT);
+    assert(sender.send(10) == READY);
+    assert(sender.trySend(20) == FULL);
+    let value = receiver.receiveFor(50);
+    assert(value.isReady() && value.value == 10);
+    sender.close();
+    assert(receiver.receive().status == CLOSED);
+    println("value={} statuses={} {}", value.value, TIMEOUT, CLOSED);
 }
 ```
 
 ```text
-sum=30
+value=10 statuses=1 2
 ```
 
-## 21.5 Choose Around Ownership and Waiting
-
-The HTTP server's sockets belong to their creating context and cannot simply be copied through createWith. Chapter 28 interleaves nonblocking connections on one thread. A slow connection does not block other clients, but CPU-heavy work is not thereby parallelized across cores.
-
-### Use a wait to order output
-
-The main thread prints the last line after the task ends.
+`Task.cancel()` issues a cooperative cancellation request. A task responds through `stopRequested()` or a cancellable `sleepFor` wait. It is not forcibly killed in the middle of an assignment, which could leave resources half-updated or break the language's cleanup rules. `sleepFor(millis)` takes nonnegative milliseconds and returns `READY`; negative values are rejected. `Task.isFinished()` queries whether the task has finished, while `join` still reclaims the task and retrieves its result.
 
 <!-- verify-book -->
 ```lepus
-import std::thread;
-
-void task() {
-    println("finished");
+fn waitForStop() -> int64 {
+    while (!stopRequested()) { }
+    return -1;
 }
-void main() {
-    Thread worker = create(task);
-    wait(worker);
-    println("joined");
+
+fn main() {
+    let mut task = spawn(waitForStop);
+    sleepFor(10);
+    task.cancel();
+    let result = task.join();
+    println("stopped={} finished={}", result, task.isFinished());
 }
 ```
 
 ```text
-finished
-joined
+stopped=-1 finished=1
 ```
+
+To inspect a task failure as data, return an explicit status value or result struct from the task; do not infer success merely from the absence of an error message. Cancellation must be observed and returned by the task itself, and a timeout does not mean the task failed.
+
+## 21.5 Choose Tasks, Channels or Shared State
+
+The HTTP file server's sockets belong to their creating context and cannot be passed to `spawnWith` directly. Chapter 27 manages several nonblocking connections in one thread: when no data is ready this round, it advances the next connection, and when data arrives it makes a small step.
+
+This concurrency avoids one slow client blocking other connections, but it does not automatically parallelize CPU-heavy computation across cores. Choose tasks, channels or shared state based on data ownership and where work waits:
+
+- When tasks only pass messages, prefer `channel` for explicit ownership and termination states.
+- When several tasks read and write the same data, use `Arc<Atomic<T>>`, `Arc<RwLock<T>>` or `Mutex<T>`.
+- `RwLock<T>` read guards allow read access and write guards allow write access; both guards are `!Send` and `!Sync` and cannot cross tasks.
+- Task entries must be non-capturing static functions; pass an explicit `Arc` handle for shared mutable state instead of relying on globals.
+
+A cross-thread read-write lock can be accessed by copying the inner lock handle. In the example below, a task adds 5 to the shared value, and main waits and reads the result:
+
+<!-- verify-book -->
+```lepus
+fn addFive(int64 &mut value) -> int64 {
+    value = value + 5;
+    return value;
+}
+
+fn update(Arc<RwLock<int64>> shared) -> int64 {
+    let lock = shared.get();
+    return lock.withWrite(addFive);
+}
+
+fn main() {
+    let mut shared = Arc<RwLock<int64>>::create(RwLock<int64>::create(1));
+    let mut task = spawnWith<int64, Arc<RwLock<int64>>>(shared, update);
+    let updated = task.join();
+    println("updated={}", updated);
+}
+```
+
+```text
+updated=6
+```
+
+`withWrite` runs a closure under the write lock and writes the result back; `withRead` provides read-only access; `Mutex<T>::withLock` provides exclusive access. Closures may access the protected value, but do not wait for another task or acquire the same lock again inside the callback, or the program can deadlock.

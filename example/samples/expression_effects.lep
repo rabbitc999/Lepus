@@ -1,8 +1,8 @@
 // 目标位置只求值一次；不同对象可在一个表达式中各更新一次。
 int64 calls=0;
-int64 index(){ calls+=1; return 0; }
+fn index() -> int64 { calls+=1; return 0; }
 struct Pair { int64 left; int64 right; };
-void main(){
+fn main() {
     int64 a[4]; int64 i=0,j=2,result=0;
     a[index()]+=1;
     assert(calls==1 && a[0]==1);
@@ -17,10 +17,10 @@ void main(){
     Pair p; p.left=1; p.right=2;
     result=p.left++ + p.right++;
     assert(result==3 && p.left==2 && p.right==3);
-    int64 mut& left=&p.left;
+    int64 &mut left=&p.left;
     result=left++ + p.right++;
     assert(result==5 && p.left==3 && p.right==4);
-    int64 mut& first=&a[0];
+    int64 &mut first=&a[0];
     result=first++ + a[1]++;
     assert(result==8 && a[0]==6 && a[1]==4);
     List<int64> list; list.push(5); i=0;

@@ -1,1 +1,1 @@
-struct Key : Equal<bool, Key>, Hash<int64> { int64 id; bool leftEqual(Key value) { return self.id == value.id; } uint64 hash(int64 value) { return (uint64)value; } }; void main() { }
+struct Key { int64 id; } impl Equal<bool, Key> for Key {} impl Hash<int64> for Key {}; impl Key { fn leftEqual(Key value) -> bool { return self.id == value.id; } fn hash(int64 value) -> uint64 { return (uint64)value; } }; fn main() { }

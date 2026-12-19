@@ -4,7 +4,7 @@ int64 matrix[2][3];
 SnapshotRecord records[4];
 int64 heapValues[] = new [6];
 
-export void setup() {
+export fn setup() {
     int64 row = 0;
     while (row < 2) {
         int64 column = 0;
@@ -23,38 +23,38 @@ export void setup() {
     while (index < 6) { heapValues[index] = index * 2; index = index + 1; }
 }
 
-export int64 dataSum(int64 count) {
+export fn dataSum(int64 count) -> int64 {
     int64 index = 0; int64 total = 0;
     while (index < count) { total = total + matrix[index / 3][index % 3]; index = index + 1; }
     return total;
 }
 
-export int64 recordSum(int64 count) {
+export fn recordSum(int64 count) -> int64 {
     int64 index = 0; int64 total = 0;
     while (index < count) {
-        SnapshotRecord const& item = &records[index];
+        SnapshotRecord &const item = &records[index];
         total = total + item.x + item.y + item.values[0] + item.values[1];
         index = index + 1;
     }
     return total;
 }
 
-export int64 heapSum(int64 count) {
+export fn heapSum(int64 count) -> int64 {
     int64 index = 0; int64 total = 0;
     while (index < count) { total = total + heapValues[index]; index = index + 1; }
     return total;
 }
 
-export int64 pointerSum(int64 const& values, int64 count) {
+export fn pointerSum(int64 &const values, int64 count) -> int64 {
     int64 index = 0; int64 total = 0;
     while (index < count) { total = total + values[index]; index = index + 1; }
     return total;
 }
 
-export int64 matrixAddress() { return (int64)std::core::address(&matrix[0][0]); }
-export int64 heapAddress() { return (int64)std::core::address(&heapValues[0]); }
+export fn matrixAddress() -> int64 { return (int64)std::core::address(&matrix[0][0]); }
+export fn heapAddress() -> int64 { return (int64)std::core::address(&heapValues[0]); }
 
-void main() {
+fn main() {
     setup();
     assert(dataSum(0) == 0 && dataSum(6) == 42);
     assert(recordSum(0) == 0 && recordSum(4) == 112);

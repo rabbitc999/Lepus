@@ -11,7 +11,7 @@ Body;
 $macro EMPTY()() -> {
 println("repeated empty groups");
 }
-void main() {
+fn main() {
     $SHOW<int64>[readonly](x, y){{
         int64 total = 2 + 3;
         if (total > 0) {

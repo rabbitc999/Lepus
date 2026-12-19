@@ -45,7 +45,7 @@ def main():
         raise AssertionError('转换器不能重新引入孤立编号子节')
     for image in ('lepus-compilation.png', 'lepus-aot.png'):
         assert (ROOT/'doc/book/images'/image).read_bytes()==(ROOT/'doc/images'/image).read_bytes(),image
-    fixture = "1. 先声明：\n\n   ```lepus\n   int64 value = 1;\n   ```\n\n2. 再读取：\n\n   ```lepus\n   println(\"{}\", value);\n   ```\n\n- 无序说明：\n\n  ```text\n  output\n  ```"
+    fixture = "1. 先声明：\n\n   ```lepus\n   int64 value = 1;\n   ```\n\n2. 再读取：\n\n   ```fn println(\"{}\", value) -> lepus ;\n   ```\n\n- 无序说明：\n\n  ```text\n  output\n  ```"
     rendered = Converter().convert(fixture)
     assert r'\begin{enumerate}[start=2]' in rendered
     assert 'minipage' not in rendered and 'samepage' not in rendered
@@ -100,6 +100,9 @@ def main():
                 else:
                     list_depth += 1 if direction == 'begin' else -1
             assert list_depth == 0, target
+            historical = any(marker in text for marker in ('当前发行版已移除', '已整体移除', '（能力已移除）'))
+            if historical:
+                continue
             for input_json,code,output in re.findall(r'<!-- verify-book(?:-input:\s*("(?:\\.|[^"\\])*"))? -->\s*```lepus\n(.*?)```\s*```text\n(.*?)```',text,re.S):
                 count+=1;file=work/f'example{count}.lep';file.write_text(code,encoding='utf-8')
                 programs.append((source,file,work/f'output{count}',output,json.loads(input_json) if input_json else None))
@@ -124,6 +127,8 @@ def main():
         for entry in CHAPTERS:
             chapter = (ROOT/'doc/book'/entry['zh']).read_text(encoding='utf-8')
             cases = negative_block.findall(chapter)
+            if any(marker in chapter for marker in ('当前发行版已移除', '已整体移除', '（能力已移除）')):
+                continue
             assert len(cases) == chapter.count('<!-- verify-book-error:'), entry['zh']
             for mode, invalid, diagnostic in cases:
                 diagnostic_code = re.fullmatch(r'LEP\d{4}', mode)

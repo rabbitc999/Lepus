@@ -11,9 +11,9 @@ Use `if` in initializers, assignments, arguments, returns and nested expressions
 `else if` is equivalent to `elif` and can be mixed with it. Statements and value expressions share branch selection and short-circuit condition evaluation. Parentheses around the condition are optional: `if ready { 1 }` equals `if (ready) { 1 }`. Braces remain required, and a value expression still needs a final else.
 
 ```lepus
-int32 value;
+let mut value : int32;
 value = if (ready) { 1 } elif (cached) { 2 } else {
-    int32 fallback = 3;
+    let mut fallback : int32 = 3;
     yield fallback;
 };
 ```
@@ -26,13 +26,13 @@ Expected types flow from the surrounding initialization, assignment, parameter o
 
 ## Custom propagation
 
-The automatically imported std::core module defines TryBranch<T,R>, Try<T,R>, TryMove<T,R> and FromResidual<F,R>. The source declares its unique output T and residual R. The enclosing return type F must provide a suitable static fromResidual method. An exact residual match takes priority; a concrete implementation may also convert to an interface. Equally applicable conversion receivers are ambiguous, and arbitrary conversion chains are not searched. Static receivers are checked at compile time. A source interface value or reference can dynamically dispatch its splitting method.
+The automatically imported std::core module defines TryBranch<T,R>, Try<T,R>, TryMove<T,R> and FromResidual<F,R>. The source declares its unique output T and residual R. The enclosing return type F must provide a suitable static fromResidual method. An exact residual match takes priority; a concrete implementation may also convert to a trait. Equally applicable conversion receivers are ambiguous, and arbitrary conversion chains are not searched. Static receivers are checked at compile time. A source trait value or reference can dynamically dispatch its splitting method.
 
-Standard-library failures return `Result<T, Error>` while retaining the concrete error inside the owned interface value. If IoError implements Error, `?` can propagate a custom `Result<T, IoError>` into `Result<U, Error>`, including conversion of the standard error residual wrapper. An Option source still yields its concrete success value, which can be placed into `Option<Interface>`; None propagates as the destination Option's None. Custom Try, TryMove and FromResidual protocols also accept legal concrete-to-interface residual conversions.
+Standard-library failures return `Result<T, Error>` while retaining the concrete error inside the owned trait value. If IoError implements Error, `?` can propagate a custom `Result<T, IoError>` into `Result<U, Error>`, including conversion of the standard error residual wrapper. An Option source still yields its concrete success value, which can be placed into `Option<Trait>`; None propagates as the destination Option's None. Custom Try, TryMove and FromResidual protocols also accept legal concrete-to-trait residual conversions.
 
-Interface types can be generic arguments and owned payloads. `Fail(IoError error)` checks the dynamic type and binds the concrete error; `Fail(_)` covers remaining errors without binding, and `Fail(_ error)` retains an interface binding. Repeated outer enum tags with distinct payload patterns are tried in source order. Open interfaces require a fallback. See the [complete multi-tag example](../../example/samples/interface_payload_match.lep).
+Trait types can be generic arguments and owned payloads. `Fail(IoError error)` checks the dynamic type and binds the concrete error; `Fail(_)` covers remaining errors without binding, and `Fail(_ error)` retains a trait binding. Repeated outer enum tags with distinct payload patterns are tried in source order. Open traits require a fallback. See the [complete multi-tag example](../../example/samples/interface_payload_match.lep).
 
-Single interface payloads also support `Fail::IoError(error)`, or `IoError(error)` when the tag is unique and there is no variant-name collision. Multiple payloads retain `Tag(Type a, Type b, ordinary)`; ordinary payloads may bind directly without a type annotation. These forms share type compatibility, duplicate detection, source ordering and exhaustiveness checks.
+Single trait payloads also support `Fail::IoError(error)`, or `IoError(error)` when the tag is unique and there is no variant-name collision. Multiple payloads retain `Tag(Type a, Type b, ordinary)`; ordinary payloads may bind directly without a type annotation. These forms share type compatibility, duplicate detection, source ordering and exhaustiveness checks.
 
 A named value uses the read-only branch method. Explicit `move value?` uses intoBranch. Owned temporaries prefer the move protocol and may fall back to the read protocol. The source is evaluated once. Propagation performs normal cleanup and exits the current function or lambda.
 

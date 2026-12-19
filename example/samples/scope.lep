@@ -9,44 +9,44 @@
  *    那个又回来了。同一个块里**不许**重名。
  * 2. **生命周期**：运行时数组（`T a[] = new [n]`）与堆上的字符串（拼出来的、切出来的、
  *    `format` 出来的）都归**声明它的块**所有，离开块时自动释放；
- *    `T mut&` 是"手动所有"，自己 `drop`。
+ *    `T &mut` 是"手动所有"，自己 `drop`。
  *
  * 跑完**不会**出现"程序结束时堆上还有 … 字节没有 delete"那句提示 —— 说明这些
  * 临时串、数组、结点都还给堆了。
  */
 
-struct Node { int64 value; Option<Node mut&> next; };
-Option<Node mut&> chain(int64 n) {
-    Option<Node mut&> head = Option<Node mut&>::None;
+struct Node { int64 value; Option<Node &mut> next; };
+fn chain(int64 n) -> Option<Node &mut> {
+    Option<Node &mut> head = Option<Node &mut>::None;
     for (int64 i = 0; i < n; i = i + 1) {
 
-        Node mut& node = new Node;
+        Node &mut node = new Node;
         node.value = i; node.next = head;
-        head = Option<Node mut&>::Value(node);
+        head = Option<Node &mut>::Value(node);
 
     }
     return head;
 }
-String show(Option<Node mut&> head) {
+fn show(Option<Node &mut> head) -> String {
     String text = "";
-    Option<Node mut&> cursor = head;
+    Option<Node &mut> cursor = head;
     while (cursor.isValue()) {
-        Node mut& node = cursor.unwrap();
+        Node &mut node = cursor.unwrap();
         text = text + format("{} ", node.value);
         cursor = node.next;
     }
     return text;
 }
-void release(Option<Node mut&> head) {
-    Option<Node mut&> cursor = head;
+fn release(Option<Node &mut> head) {
+    Option<Node &mut> cursor = head;
     while (cursor.isValue()) {
-        Node mut& node = cursor.unwrap();
+        Node &mut node = cursor.unwrap();
         cursor = node.next;
         node.drop();
     }
 }
 
-void main() {
+fn main() {
     int64 x = 1;
     String tag = "外层";
 
@@ -84,7 +84,7 @@ void main() {
     println("循环外：i={}", i);
 
     /* 手动所有：这条链自己 drop 回去 */
-    Option<Node mut&> head = chain(4);
+    Option<Node &mut> head = chain(4);
     println("链：{}", show(head));
     release(head);
 }

@@ -6,7 +6,7 @@
  * 每一步都取模、指数每次折半：最多约 log2(exp) 次乘法。
  */
 
-int64 mod_pow(int64 base, int64 exp, int64 mod) {
+fn mod_pow(int64 base, int64 exp, int64 mod) -> int64 {
     int64 result = 1;
     int64 b = base % mod;
     int64 e = exp;
@@ -20,7 +20,7 @@ int64 mod_pow(int64 base, int64 exp, int64 mod) {
     return result;
 }
 
-void main() {
+fn main() {
     int64 base = 0;
     int64 exp = 0;
     int64 mod = 0;

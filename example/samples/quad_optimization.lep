@@ -1,5 +1,5 @@
 // 未使用结果、窄类型、复制快照和循环控制流的综合回归。
-void main(){
+fn main() {
     int64 total=0;
     {
         int64 i=0;

@@ -8,12 +8,12 @@ from native_lsp_transport import Transport, position
 ROOT = Path(__file__).resolve().parents[1]
 
 FUNCTIONS = '''/// 整数重载文档
-int64 choose(int64 value) { return value; }
+fn choose(int64 value) -> int64 { return value; }
 /// 字符串重载文档
-String choose(String value) { return value; }
-int64 defaults(int64 first, int64 second = 7) { return first + second; }
-int64 many(int64 first, int64 ...rest) { return first; }
-T identity<T>(T value) { return value; }
+fn choose(String value) -> String { return value; }
+fn defaults(int64 first, int64 second = 7) -> int64 { return first + second; }
+fn many(int64 first, int64 ...rest) -> int64 { return first; }
+fn identity<T>(T value) -> T { return value; }
 '''
 MACROS = '''/// 单参数宏文档
 $macro report(value) -> {
@@ -61,7 +61,7 @@ def main():
             return result['signatures']
 
         try:
-            prefix = FUNCTIONS + 'void main() { choose('
+            prefix = FUNCTIONS + 'fn main() { choose('
             both = request(prefix)
             items = signatures(both, 2)
             assert '整数重载文档' in items[0]['documentation']['value'], both
@@ -77,16 +77,16 @@ def main():
             narrowed = request(prefix + '42', both)
             signatures(narrowed, 1)
             assert narrowed['activeSignature'] == 0, narrowed
-            signatures(request(FUNCTIONS + 'void main() { defaults(1, '), 1)
-            variadic = request(FUNCTIONS + 'void main() { many(1, 2, ')
+            signatures(request(FUNCTIONS + 'fn main() { defaults(1, '), 1)
+            variadic = request(FUNCTIONS + 'fn main() { many(1, 2, ')
             signatures(variadic, 1)
             assert variadic['signatures'][0]['activeParameter'] == 1, variadic
-            signatures(request(FUNCTIONS + 'void main() { identity("x"'), 1)
-            complete = FUNCTIONS + 'void main() { choose("hello"); }'
+            signatures(request(FUNCTIONS + 'fn main() { identity("x"'), 1)
+            complete = FUNCTIONS + 'fn main() { choose("hello"); }'
             hover = request(complete, method='textDocument/hover', at=complete.rfind('choose') + 2)
             value = hover['contents']['value']
             assert '字符串重载文档' in value and '整数重载文档' not in value, hover
-            macro_prefix = MACROS + 'void main() { $report('
+            macro_prefix = MACROS + 'fn main() { $report('
             macro_both = request(macro_prefix)
             signatures(macro_both, 2, '宏')
             macro_both['activeSignature'] = 1
@@ -94,10 +94,10 @@ def main():
             assert kept['activeSignature'] == 1, kept
             macro_one = request(macro_prefix + '1, ')
             assert 'left, right' in signatures(macro_one, 1, '宏')[0]['label'], macro_one
-            brackets = request(MACROS + 'void main() { $report[')
+            brackets = request(MACROS + 'fn main() { $report[')
             assert '[items]' in signatures(brackets, 1, '宏')[0]['label'], brackets
-            signatures(request(MACROS + 'void main() { $plus(1, '), 1, '宏')
-            complete = MACROS + 'void main() { $report(1, 2); }'
+            signatures(request(MACROS + 'fn main() { $plus(1, '), 1, '宏')
+            complete = MACROS + 'fn main() { $report(1, 2); }'
             hover = request(complete, method='textDocument/hover', at=complete.rfind('$report') + 2)
             value = hover['contents']['value']
             assert '双参数宏文档' in value and '单参数宏文档' not in value, hover

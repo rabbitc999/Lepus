@@ -1,16 +1,16 @@
 module std::audio;
 
 @Native("C", "./@LIBRARY@", "lepus_audio_open")
-bool open();
+fn open() -> bool ;
 @Native("C", "./@LIBRARY@", "lepus_audio_load")
-int64 load(String path);
+fn load(String path) -> int64 ;
 @Native("C", "./@LIBRARY@", "lepus_audio_play")
-bool play(int64 id);
+fn play(int64 id) -> bool ;
 @Native("C", "./@LIBRARY@", "lepus_audio_stop")
-bool stop(int64 id);
+fn stop(int64 id) -> bool ;
 @Native("C", "./@LIBRARY@", "lepus_audio_is_playing")
-bool isPlaying(int64 id);
+fn isPlaying(int64 id) -> bool ;
 @Native("C", "./@LIBRARY@", "lepus_audio_unload")
-bool unload(int64 id);
+fn unload(int64 id) -> bool ;
 @Native("C", "./@LIBRARY@", "lepus_audio_close")
-void close();
+fn close() ;

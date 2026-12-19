@@ -1,1 +1,1 @@
-T same<T>(T a,T b){return a;}void main(){same(1,"bad");}
+fn same<T>(T a,T b) -> T {return a;}fn main() {same(1,"bad");}

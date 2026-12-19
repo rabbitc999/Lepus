@@ -7,28 +7,28 @@
  * 4) 不对称的运算符（`-` / `/` / `%` / 移位）不参与交换，反向必须显式声明。
  */
 
-struct Vec : Add<int64, int64>, Subtract<int64, int64>, Less<bool, int64> {
-    int64 v;
+struct Vec {
+    int64 v; } impl Add<int64, int64> for Vec {} impl Subtract<int64, int64> for Vec {} impl Less<bool, int64> for Vec {}; impl Vec {
 
-    int64 leftAdd(int64 other) { return self.v + other; }
-    int64 leftSub(int64 other) { return self.v - other; }
-    bool leftLess(int64 other) { return self.v < other; }
+    fn leftAdd(int64 other) -> int64 { return self.v + other; }
+    fn leftSub(int64 other) -> int64 { return self.v - other; }
+    fn leftLess(int64 other) -> bool { return self.v < other; }
 };
 
-struct Money : Add<int64, int64>, RightAdd<int64, int64> {
-    int64 cents;
+struct Money {
+    int64 cents; } impl Add<int64, int64> for Money {} impl RightAdd<int64, int64> for Money {}; impl Money {
 
-    int64 leftAdd(int64 other) { return self.cents + other; }    /* m + 5 */
-    int64 rightAdd(int64 other) { return other - self.cents; }   /* 5 + m：显式右接口 */
+    fn leftAdd(int64 other) -> int64 { return self.cents + other; }    /* m + 5 */
+    fn rightAdd(int64 other) -> int64 { return other - self.cents; }   /* 5 + m：显式右接口 */
 };
 
-struct Key : Equal<bool, int64> {
-    int64 v;
+struct Key {
+    int64 v; } impl Equal<bool, int64> for Key {}; impl Key {
 
-    bool leftEqual(int64 other) { return self.v == other; }
+    fn leftEqual(int64 other) -> bool { return self.v == other; }
 };
 
-void main() {
+fn main() {
     Vec a;
     a.v = 10;
     println("a + 5 = {}", a + 5);

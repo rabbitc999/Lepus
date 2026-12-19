@@ -12,12 +12,12 @@ provenance/control-flow checking. See [current capabilities](17-capabilities.md)
 
 ```lepus
 struct Point { int64 x; int64 y; };
-void shift(Point p) { p.x = p.x + 10; }
-void main() {
-    Point a;
+fn shift(Point p) { p.x = p.x + 10; }
+fn main() {
+    let mut a : Point;
     a.x = 1;
     a.y = 2;
-    Point b = a;
+    let mut b : Point = a;
     b.x = 99;
     shift(a);
     println("a=({}, {}) b=({}, {})", a.x, a.y, b.x, b.y);
@@ -40,20 +40,20 @@ a new declaration using the same name, with a new storage identity. See [ownersh
 ## 2. Non-null and optional references
 
 ```lepus
-T mut&     // 可变引用
-T const&   // 只读引用
-T &        // 与 T const& 等价
+T &mut     // 可变引用
+T &const   // 只读引用
+T &        // 与 T &const 等价
 ```
 
-A reference binds a valid source. To represent an optional reference, use `Option<T const&>` or
-`Option<T mut&>`: Value contains a valid reference; None contains no reference. This does not add
+A reference binds a valid source. To represent an optional reference, use `Option<T &const>` or
+`Option<T &mut>`: Value contains a valid reference; None contains no reference. This does not add
 a nullable reference to the language.
 
 ```lepus
-int64 value = 7;
-int64 mut& alias = &value;
+let mut value : int64 = 7;
+let mut alias : int64 &mut = &value;
 alias = 9;
-Option<int64 const&> optional = Option<int64 const&>::Value(&value);
+Option<int64 &const> optional = Option<int64 &const>::Value(&value);
 ```
 
 Mutability and source lifetime must both be valid. Returning the address of a local, value parameter
@@ -82,13 +82,15 @@ reference. Explicit finalization avoids duplicate cleanup according to
 lifecycle state; it does not restore an invalid value. Defer and scope(exit) register scope-exit actions.
 
 ```lepus
-struct Resource : Drop {
+struct Resource {
     String name;
-    void drop() { println("drop {}", self.name); }
-};
-void main() {
+}
+impl Drop for Resource {
+    fn drop() { println("drop {}", self.name); }
+}
+fn main() {
     {
-        Resource r;
+        let mut r : Resource;
         r.name = "conn";
         println("using");
     }
@@ -102,7 +104,7 @@ drop conn
 after block
 ```
 
-`T mut& p = new T;` creates manually allocated storage that must be deleted as specified; ending the
+`let mut p : T &mut = new T;` creates manually allocated storage that must be deleted as specified; ending the
 reference's scope is not a promise to release its target. Files, processes, databases and other host
 handles follow their Drop/Closeable contracts. See [validation](11-algorithm-validation.md) for
 non-idempotent destruction, allocation identities and automatic cleanup.
@@ -114,8 +116,8 @@ non-idempotent destruction, allocation identities and automatic cleanup.
 | Need | Mechanism |
 | --- | --- |
 | Independent owned value | Ordinary assignment/value argument under the actual type's copy contract |
-| Read-only access without a copy | `T const&` or `T &`, keeping the source alive |
-| Modify the source | `T mut&`, respecting permission and lifetime |
+| Read-only access without a copy | `T &const` or `T &`, keeping the source alive |
+| Modify the source | `T &mut`, respecting permission and lifetime |
 | Transfer resources | `move value`; the old binding is unusable, with redeclaration after a complete move |
 | Optional value or reference | `Option<T>` or `Option<T &>` |
 | Recoverable application error | `Result<T,E>` and explicit propagation protocols |

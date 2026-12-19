@@ -30,7 +30,7 @@ def main():
         paths = [library.as_posix(), str(library).replace('/', '\\'), str(library).replace('/', '\\').replace('\\', '\\\\'), library.relative_to(work).as_posix().replace('/', '\\')]
         for index, path in enumerate(paths):
             source = work / f'path-{index}.lep'
-            source.write_text('@Native("C", "' + path + '", "identity") int32 identity(int32 n);\nvoid main() { std::core::println("{}", identity((int32)7)); return; }\n', encoding='utf-8')
+            source.write_text('@Native("C", "' + path + '", "identity") int32 identity(int32 n);\nfn main() { std::core::println("{}", identity((int32)7)); return; }\n', encoding='utf-8')
             prefix = work / f'path-{index}'
             result = run([compiler, 'run', source, '--out', prefix])
             assert result.stdout == '7\n' and (not result.stderr), result.stdout + result.stderr
@@ -44,9 +44,9 @@ def main():
         (nested / 'api.lep').write_text('module nested::api;\n' + signature, encoding='utf-8')
         (nested / 'second.lep').write_text('module nested::second;\n' + signature, encoding='utf-8')
         imported = work / 'imported.lep'
-        imported.write_text('import nested::api;\nvoid main() { std::core::println("{}", nested::api::identity((int32)8)); return; }\n', encoding='utf-8')
+        imported.write_text('import nested::api;\nfn main() { std::core::println("{}", nested::api::identity((int32)8)); return; }\n', encoding='utf-8')
         included = work / 'included.lep'
-        included.write_text('import nested::second;\nvoid main() { std::core::println("{}", nested::second::identity((int32)8)); return; }\n', encoding='utf-8')
+        included.write_text('import nested::second;\nfn main() { std::core::println("{}", nested::second::identity((int32)8)); return; }\n', encoding='utf-8')
         for source in (imported, included):
             prefix = work / source.stem
             result = run([compiler, 'run', source, '--out', prefix])
@@ -67,7 +67,7 @@ def main():
         relocated_result = run([compiler, 'run', relocated_source, '--out', relocated / 'output'])
         assert relocated_result.stdout == '108\n', relocated_result.stdout + relocated_result.stderr
         raw = work / 'raw.lep'
-        raw.write_text('@Native("C", "./native paths/' + library.name + '", "identity") int32 identity(int32 n);\nvoid main() { std::core::println("{}", identity((int32)8)); return; }\n', encoding='utf-8')
+        raw.write_text('@Native("C", "./native paths/' + library.name + '", "identity") int32 identity(int32 n);\nfn main() { std::core::println("{}", identity((int32)8)); return; }\n', encoding='utf-8')
         assert run([compiler, 'run', raw, '--raw', '--out', work / 'raw']).stdout == '8\n'
     print('Lepus ABI path checks passed')
 if __name__ == '__main__':

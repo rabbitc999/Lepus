@@ -1,1 +1,1 @@
-void main(){int64 value=while(false){yield 1;}else{};}
+fn main() {int64 value=while(false){yield 1;}else{};}

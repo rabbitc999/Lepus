@@ -43,13 +43,13 @@ def main():
                 assert 'error' in response and response['error']['code'] == -32602, response
 
             text = '''struct Box<T> { T item; };
-    void main() {
+    fn main() {
         List<int32> values;
         for(let item in values) { println("{}", item); }
         Box<int32> box;
         let number = box.item;
-        let combine = (int64 fn(int64)) fn(int64 fn(int64) a, int64 fn(int64) b) {
-            int64 fn copy(int64 x) { a(b(x)) }
+        let combine = fn (int64 fn(int64) a, int64 fn(int64) b) -> (int64 fn(int64)) {
+            fn copy (int64 x) -> int64 { a(b(x)) }
         };
         let c3 = combine(fn(x) { x * 5 }, fn(x) { x - 1 });
 
@@ -76,10 +76,10 @@ def main():
             completions = query('completion', text, text.index('item);'))
             assert any(c['label'] == 'item' and c['detail'] == 'int32 item' for c in completions), completions
 
-            generic = '''T identity<T>(T value){return value;}
-    int64 pick(int64 value){return value;}
-    String pick(String value){return value;}
-    void main(){int32 small=1; let first=identity<int32>(small); let second=identity(small); let selected=pick(1);}
+            generic = '''fn identity<T>(T value) -> T {return value;}
+    fn pick(int64 value) -> int64 {return value;}
+    fn pick(String value) -> String {return value;}
+    fn main() {int32 small=1; let first=identity<int32>(small); let second=identity(small); let selected=pick(1);}
     '''
             open_text(generic)
             for marker, expected in [('first=', 'int32 first'), ('second=', 'int32 second'), ('selected=', 'int64 selected')]:
@@ -87,13 +87,13 @@ def main():
                 assert expected in hover['contents']['value'], (marker, hover)
             refs = query('references', generic, generic.index('pick(int64'), context=dict(includeDeclaration=True))
             assert len(refs) == 2, refs
-            detailed = 'void main(){let                                       values=List<List<int32>>(); let unknown=missing();}'
+            detailed = 'fn main() {let                                       values=List<List<int32>>(); let unknown=missing();}'
             open_text(detailed)
             detail = query('hover', detailed, detailed.index('let'))['contents']['value']
             assert 'List<List<int32>>' in detail and '泛型实参 1' in detail, detail
             detail = query('hover', detailed, detailed.index('unknown='))['contents']['value']
             assert '尚不能唯一确定类型' in detail, detail
-            incomplete = 'struct Entry{int64 value;}; void main(){List<Entry> values;for(let item in values){item.'
+            incomplete = 'struct Entry{int64 value;}; fn main() {List<Entry> values;for(let item in values){item.'
             open_text(incomplete)
             completions = query('completion', incomplete, len(incomplete))
             assert any(item['label'] == 'value' for item in completions), completions
@@ -101,7 +101,7 @@ def main():
             category_macro = '''$macro Categories(a:value,b:expr) -> {
     a+b
 }
-    void main(){int64 result=$Categories(1,2);}
+    fn main() {int64 result=$Categories(1,2);}
     '''
             open_text(category_macro)
             category_help = query('signatureHelp', category_macro, category_macro.index('(1,2)') + 3)
@@ -115,7 +115,7 @@ def main():
             result_macro = '''$macro Example<T:res,U:b>(a,b) -> {
     cast<T>(a) + cast<T>(b)
 }
-    void main(){ int32 value=$Example((int64)1,(int16)2); }
+    fn main() { int32 value=$Example((int64)1,(int16)2); }
     '''
             open_text(result_macro)
             result_help = query('signatureHelp', result_macro, result_macro.index('((int64)1,') + 1)
@@ -132,7 +132,7 @@ def main():
         }
     }
 }
-    void main() { $example(1,2,3,4,5,6)(3,2,4,1); }
+    fn main() { $example(1,2,3,4,5,6)(3,2,4,1); }
     '''
             open_text(macro)
             help = query('signatureHelp', macro, macro.index('(3,2,4,1)') + 5)
@@ -160,7 +160,7 @@ def main():
         yield next;
     }
 }
-    void main(){int64 value=$make();}
+    fn main() {int64 value=$make();}
     """
             open_text(hygienic)
             preview = server.query('lepus/expandMacro', dict(textDocument=dict(uri=uri)))
@@ -169,13 +169,13 @@ def main():
             assert 'temporary' in preview['text'] and 'bindingIdentity' not in preview['text'], preview
             assert 'temporaries' not in preview, preview
 
-            text = '''int64 inc(int64 x) { return x + 1; }
-    void main() {
+            text = '''fn inc(int64 x) -> int64 { return x + 1; }
+    fn main() {
         // 😀 x inc "x"
         int64 x = 1;
         { int64 x = 2; println("{}", x); }
         println("{}", x);
-        let callback = int64 fn(int64 x) { x + 1 };
+        let callback = fn (int64 x) -> int64 { x + 1 };
         let __boom = inc(x);
     }
     '''
@@ -189,21 +189,21 @@ def main():
             assert len(edit['documentChanges'][0]['edits']) == 3, edit
             rejected('rename', text, at, newName='return')
             rejected('rename', text, at, newName='inc')
-            duplicate = 'void main(){int64 source=1; println("{}",source); int64 later=2;}'
+            duplicate = 'fn main() {int64 source=1; println("{}",source); int64 later=2;}'
             open_text(duplicate)
             rejected('rename', duplicate, duplicate.index('source'), newName='later')
-            loops = 'void main(){{\n    int64 index=0;\n    while (index<2) {\nprintln("{}",index);\n        index++;\n    }\n} int64 index=9; let __boom = index;}'
+            loops = 'fn main() {{\n    int64 index=0;\n    while (index<2) {\nprintln("{}",index);\n        index++;\n    }\n} int64 index=9; let __boom = index;}'
             open_text(loops)
             refs = query('references', loops, loops.index('index=0'), context=dict(includeDeclaration=True))
             assert len(refs) == 4, refs
             refs = query('references', loops, loops.index('index=9'), context=dict(includeDeclaration=True))
             assert len(refs) == 2, refs
-            prototype = 'int64 declared(int64 value); void main(){int64 value=3; let __boom = value;}'
+            prototype = 'fn declared(int64 value) -> int64 ; fn main() {int64 value=3; let __boom = value;}'
             open_text(prototype)
             refs = query('references', prototype, prototype.index('value);'), context=dict(includeDeclaration=True))
             assert len(refs) == 1, refs
 
-            fields = 'struct Counter{int64 value; int64 read(){return value;}}; void main(){Counter c; c.value=1; Counter d; d.value=2; int64 value=3; let __boom = c.read()+value;}'
+            fields = 'struct Counter{int64 value; }; impl Counter { fn read() -> int64 {return value;}}; fn main() {Counter c; c.value=1; Counter d; d.value=2; int64 value=3; let __boom = c.read()+value;}'
             open_text(fields)
             refs = query('references', fields, fields.index('value;'), context=dict(includeDeclaration=True))
             assert len(refs) == 4, refs
@@ -213,24 +213,24 @@ def main():
             assert len(refs) == 3, refs
             refs = query('references', fields, fields.index('read()'), context=dict(includeDeclaration=True))
             assert len(refs) == 2, refs
-            captures = 'void main(){String label="😀";int64 number=1;let callback=int64 fn(){number+1};let __boom = callback()+number;}'
+            captures = 'fn main() {String label="😀";int64 number=1;let callback=fn () -> int64 {number+1};let __boom = callback()+number;}'
             open_text(captures)
             refs = query('references', captures, captures.index('number=1'), context=dict(includeDeclaration=True))
             assert len(refs) == 3 and refs[0]['range']['start'] == position(captures, captures.index('number=1')), refs
-            opaque = '$macro use(x) -> {\nprintln("{}",number);\n}\nvoid main(){int64 number=1;$use(number);return;}'
+            opaque = '$macro use(x) -> {\nprintln("{}",number);\n}\nfn main() {int64 number=1;$use(number);return;}'
             open_text(opaque)
             rejected('rename', opaque, opaque.index('number=1'), newName='input')
-            opaque_macro = '$macro first(x) -> {\nx\n}\n$macro second(x) -> {\n$first(x)\n}\nvoid main(){int64 value=$second(1);return;}'
+            opaque_macro = '$macro first(x) -> {\nx\n}\n$macro second(x) -> {\n$first(x)\n}\nfn main() {int64 value=$second(1);return;}'
             open_text(opaque_macro)
             rejected('rename', opaque_macro, opaque_macro.index('first(x)'), newName='renamed')
-            simple_macro = '$macro only(x) -> {\nx\n}\nvoid main(){int64 value=$only(1);return;}'
+            simple_macro = '$macro only(x) -> {\nx\n}\nfn main() {int64 value=$only(1);return;}'
             open_text(simple_macro)
             edit = query('rename', simple_macro, simple_macro.index('only(x)'), newName='renamed')
             assert len(edit['documentChanges'][0]['edits']) == 2, edit
 
             module = root / 'alpha.lep'
-            module.write_text('module alpha; int64 compute(int64 value) { return value; }', encoding='utf-8')
-            text = 'import alpha; void main(){ let __boom = alpha::compute(1); }'
+            module.write_text('module alpha; fn compute(int64 value) -> int64 { return value; }', encoding='utf-8')
+            text = 'import alpha; fn main() { let __boom = alpha::compute(1); }'
             open_text(text)
             refs = query('references', text, text.index('compute'), context=dict(includeDeclaration=True))
             assert len(refs) == 2 and {r['uri'] for r in refs} == {uri, module.as_uri()}, refs
@@ -244,21 +244,21 @@ def main():
                 return format(digest, 'x')
             assert all(c['expectedHash'] == source_hash(text if c['textDocument']['uri'] == uri else module.read_text(encoding='utf-8')) for c in edit['documentChanges']), edit
             assert any(c['textDocument']['uri'] == module.as_uri() and c['textDocument']['version'] is None for c in edit['documentChanges'])
-            unsaved = 'module alpha;\n// 未保存修改\nint64 compute(int64 value){return value+1;}'
+            unsaved = 'module alpha;\n// 未保存修改\nfn compute(int64 value) -> int64 {return value+1;}'
             server.send(dict(method='textDocument/didOpen', params=dict(textDocument=dict(uri=module.as_uri(), text=unsaved, version=7))))
             edit = query('rename', text, text.index('compute'), newName='calculate')
             assert any(c['textDocument']['uri'] == module.as_uri() and c['textDocument']['version'] == 7 and c['edits'][0]['range']['start']['line'] == 2 for c in edit['documentChanges']), edit
             assert any(c['expectedHash'] == source_hash(unsaved) for c in edit['documentChanges'] if c['textDocument']['uri'] == module.as_uri()), edit
             assert '未保存修改' not in module.read_text(encoding='utf-8')
 
-            text = '''int64 pick(int64 value){return value;}
-    String pick(String value){return value;}
-    void main(){let callback = pick;}
+            text = '''fn pick(int64 value) -> int64 {return value;}
+    fn pick(String value) -> String {return value;}
+    fn main() {let callback = pick;}
     '''
             open_text(text)
             rejected('rename', text, text.rindex('pick'), newName='choose')
 
-            text = '''void main() {
+            text = '''fn main() {
         String value = "owned";
         String fn() closure = fn move() { value };
         println("{}", value);
@@ -269,20 +269,20 @@ def main():
             diagnostic = server.diagnostic(uri, version, lambda ds: any(d.get('code') == 'LEP1205' for d in ds))
             moved = next(d for d in diagnostic['diagnostics'] if d.get('code') == 'LEP1205')
             assert {r['location']['range']['start']['line'] for r in moved['relatedInformation']} == {1, 2}, moved
-            text = '''String build() {
+            text = '''fn build() -> String {
         return {
             String value = "owned";
             defer { println("{}", value); }
             yield (value);
         };
     }
-    void main(){}
+    fn main() {}
     '''
             open_text(text)
             diagnostic = server.diagnostic(uri, version, lambda ds: any('延迟清理仍借用' in d['message'] for d in ds))
             conflict = next(d for d in diagnostic['diagnostics'] if '延迟清理仍借用' in d['message'])
             assert any('defer' in item['message'] for item in conflict.get('relatedInformation', [])), conflict
-            large = 'void main(){int64 target=1;\n' + 'target = target + 1;\n' * 1000 + '}'
+            large = 'fn main() {int64 target=1;\n' + 'target = target + 1;\n' * 1000 + '}'
             open_text(large)
             started = time.monotonic()
             refs = query('references', large, large.index('target'), context=dict(includeDeclaration=True))

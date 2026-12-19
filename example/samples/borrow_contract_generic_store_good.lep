@@ -1,2 +1,2 @@
 @Borrow(out,b)
-T f<T>(T mut& a,T mut& b){T mut& out=b;return out;}void main(){int64 a=1;int64 b=2;assert(f(&a,&b)==2);}
+fn f<T>(T &mut a,T &mut b) -> T {T &mut out = b;return out;}fn main() {let mut a=1;let mut b=2;assert(f(&a,&b)==2);}

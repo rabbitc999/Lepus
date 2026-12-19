@@ -3,6 +3,8 @@
 <!-- LANGUAGE NAVIGATION -->
 **English** · [简体中文](../10-枚举与模式匹配.md)
 <!-- END LANGUAGE NAVIGATION -->
+> This release removes some standard-library modules and the big-number/reflection features used by this chapter. Treat the examples as design reference and adapt them to the kept modules in [the standard library overview](../../07-stdlib-overview.md) before running them on the current compiler.
+
 
 A request may be pending, successful or failed, with different data required for each exclusive state. Enums encode that choice instead of combining unrelated flags and optional fields into potentially invalid states.
 
@@ -20,10 +22,9 @@ enum Packet
 {
     Data(String text), Empty
 };
-void main()
-{
-    Packet packet = Data("original");
-    String label = match (packet)
+fn main() {
+    let mut packet : Packet = Data("original");
+    let mut label : String = match (packet)
     {
         Data(text) =>
         {
@@ -35,7 +36,7 @@ void main()
             "empty"
         }
     };
-    String original = match (packet)
+    let mut original : String = match (packet)
     {
         Data(text) =>
         {
@@ -65,7 +66,7 @@ When the target enum and its arguments are known, a uniquely matching single-pay
 
 ## 10.2 Multiple payloads and wildcards
 
-Write multiple payloads in declaration order. Bind ordinary payloads directly, or use _ when their values are unnecessary. Interface payload refinement uses Type value inside an explicit outer variant; Chapter 17 explains the concrete-type test.
+Write multiple payloads in declaration order. Bind ordinary payloads directly, or use _ when their values are unnecessary. Trait payload refinement uses Type value inside an explicit outer variant; Chapter 17 explains the concrete-type test.
 
 <!-- verify-book -->
 ```lepus
@@ -74,8 +75,7 @@ enum Event
     Idle,
     Message(String sender, String text)
 };
-void main()
-{
+fn main() {
     let event = Message("Ada", "ready");
     match (event)
     {
@@ -117,10 +117,9 @@ enum BookPacket
     $std::macro::Clone<BookPacket>(clone);
 }
 
-void main()
-{
-    BookPacket first = Text("value");
-    BookPacket second = first.clone();
+fn main() {
+    let mut first : BookPacket = Text("value");
+    let mut second : BookPacket = first.clone();
     assert(!(first == Empty));
     println("{} {}", first == second, first.hash(first) == second.hash(second));
 }
@@ -149,8 +148,8 @@ enum Signal {
     Idle, Data(int64 value)
 };
 
-void main() {
-    Signal item = Data(42);
+fn main() {
+    let mut item : Signal = Data(42);
     match (item) {
         Data(value) => {
             println("{}", value);

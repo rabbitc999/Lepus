@@ -226,6 +226,7 @@ struct MVar
     std::shared_ptr<MType> type;   /* 前端类型（含数组维数 / 引用） */
     Memory::String emitted;        /* 降级后的名字（局部变量重名时改名） */
     bool isConst = false;          /* `const T x` 声明的：不能再赋值 */
+    bool isCell = false;           /* cell 可变声明：可取 &cell 共享可写引用。 */
     bool elementReference = false; /* foreach 隐藏引用，源码变量自动解引用。 */
     Memory::String elementList{};  /* 原生列表元素以容器和索引作为可写引用。 */
     Memory::String elementIndex{};

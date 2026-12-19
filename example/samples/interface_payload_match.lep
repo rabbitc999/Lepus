@@ -1,12 +1,11 @@
-interface A { int64 value(); };
-interface B { int64 code(); };
-struct Success : A { int64 value() { return 7; } };
-struct E : B { int64 code() { return 11; } };
-struct F : B { int64 code() { return 22; } };
-struct Other : B { int64 code() { return 33; } };
+trait A { fn value() -> int64 ; };
+trait B { fn code() -> int64 ; };
+struct Success { } impl A for Success {}; impl Success { fn value() -> int64 { return 7; } };
+struct E { } impl B for E {}; impl E { fn code() -> int64 { return 11; } };
+struct F { } impl B for F {}; impl F { fn code() -> int64 { return 22; } };
+struct Other { } impl B for Other {}; impl Other { fn code() -> int64 { return 33; } };
 
-int64 classify(Result<A, B> res)
-{
+fn classify(Result<A, B> res) -> int64 {
     int64 result = 0;
     match (res)
     {
@@ -19,8 +18,7 @@ int64 classify(Result<A, B> res)
     return result;
 }
 
-void main()
-{
+fn main() {
     Success success;
     E e;
     F f;

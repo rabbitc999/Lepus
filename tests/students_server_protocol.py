@@ -20,8 +20,7 @@ def main():
 import httpd;
 import school_auth;
 import std::clock;
-void main()
-{
+fn main() {
 '''+ '\n'.join(checks)+'''
     let one=crypto::token();let two=crypto::token();
     assert(one.isOk()&&two.isOk());

@@ -78,7 +78,7 @@ def main():
         env = dict(os.environ, PYTHONUTF8='1', TMPDIR=str(temporary), TMP=str(temporary), TEMP=str(temporary))
         env.pop('OS', None)
         probe = work / 'architecture_probe.cpp'
-        probe.write_text('int main() { return 0; }\n')
+        probe.write_text('fn main() -> int { return 0; }\n')
         result = subprocess.run([cxx, str(probe), '-o', str(work / 'architecture_probe')], env=env, capture_output=True)
         if result.returncode:
             if args.available:

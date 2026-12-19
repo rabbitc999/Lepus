@@ -1,5 +1,5 @@
-interface Invalid {
+trait Invalid {
     int64 value;
 };
 
-void main() { }
+fn main() { }

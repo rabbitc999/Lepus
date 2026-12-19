@@ -1,12 +1,12 @@
 import syntax_helpers;
 int64 stressClosed = 0;
 int64 stressDeferred = 0;
-struct StressHandle : Closeable {
-    int64 id;
-    void close() { stressClosed++; }
+struct StressHandle {
+    int64 id; } impl Closeable for StressHandle {}; impl StressHandle {
+    fn close() { stressClosed++; }
 }
-struct StressValues : Iterator<StressHandle> {
-    Option<StressHandle> iterator(int64 index) {
+struct StressValues { } impl Iterator<StressHandle> for StressValues {}; impl StressValues {
+    fn iterator(int64 index) -> Option<StressHandle> {
         if (index >= 3) { return None; }
         StressHandle value; value.id = index + 1;
         return Value(move value);
@@ -16,7 +16,7 @@ $macro LAST_IN(mut &out, source: expr) -> stmt {
 for (let item in source) {} else { out = item; }
 }
 
-void main() {
+fn main() {
     List<String> words = ["first", "last"];
     List<String> empty;
     List<int64> values = [3, 5, 7];
@@ -33,10 +33,10 @@ void main() {
             None => { assert(false); }
         }
         assert(afterLoop(nested)[0] == "last");
-        int64 last = 0;
+        let mut last = 0;
         $LAST_IN(last, values);
         assert(last == 7);
-        let ending = for (let advance = fn(int64 n) { n + 1 }, index = 0;
+        let ending = for (let mut advance = fn(int64 n) { n + 1 }, index = 0;
         advance(index) < 4; index = advance(index)) {}
         else { index };
         assert(ending == 3);

@@ -1,2 +1,2 @@
 module extra;
-int64 extraValue() { return 1; }
+fn extraValue() -> int64 { return 1; }

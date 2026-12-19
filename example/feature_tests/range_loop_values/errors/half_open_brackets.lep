@@ -1,1 +1,1 @@
-void main(){for(let item in [1,3)){}}
+fn main() {for(let item in [1,3)){}}

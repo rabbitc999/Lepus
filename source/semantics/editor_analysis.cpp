@@ -57,7 +57,7 @@ Memory::String EditorTypeText(const std::shared_ptr<MType> &type, std::size_t de
         }
         return text + ")";
     }
-    if (type->kind == MType::Ptr) return EditorTypeText(type->elem, depth + 1) + (type->readOnly ? " const&" : " mut&");
+    if (type->kind == MType::Ptr) return EditorTypeText(type->elem, depth + 1) + (type->readOnly ? " &const" : (type->cell ? " &cell" : " &mut"));
     if (type->kind == MType::Array)
     {
         auto text = EditorTypeText(type->elem, depth + 1);

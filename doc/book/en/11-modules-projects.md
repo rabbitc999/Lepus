@@ -20,17 +20,15 @@ Mutable module globals are private to their declaring module. To publish a read-
 
 Module declarations give names an owner. Import required modules and qualify names to choose declarations explicitly, especially with identically named types. Do not depend on import order to resolve ambiguity.
 
-After import, unambiguous functions, constants, interfaces, enums and structs can all use short names; the rule is not limited to functions. The module constant above may also be written DEFAULT_PORT, with config::DEFAULT_PORT used to remove ambiguity. Generic calls may still infer their arguments. Name resolution and type inference remain separate checks: a unique name does not make every argument type valid.
+After import, unambiguous functions, constants, traits, enums and structs can all use short names; the rule is not limited to functions. The module constant above may also be written DEFAULT_PORT, with config::DEFAULT_PORT used to remove ambiguity. Generic calls may still infer their arguments. Name resolution and type inference remain separate checks: a unique name does not make every argument type valid.
 
 <!-- verify-book -->
 ```lepus
-inline int64 square(int64 value)
-{
+inline fn square(int64 value) -> int64 {
     return value * value;
 }
 
-void main()
-{
+fn main() {
     println("{}", square(3));
 }
 ```
@@ -108,10 +106,10 @@ A single file can declare a module and qualify a function call with it.
 ```lepus
 module book_demo;
 
-int64 answer() {
+fn answer() -> int64 {
     return 42;
 }
-void main() {
+fn main() {
     println("{}", book_demo::answer());
 }
 ```

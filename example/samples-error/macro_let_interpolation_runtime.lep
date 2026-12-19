@@ -3,7 +3,7 @@ $let message = f"value={value}"
 message
 }
 
-void main() {
-    int64 input = 5;
+fn main() {
+    let mut input : int64 = 5;
     println("{}", $BAD(input));
 }

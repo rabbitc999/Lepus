@@ -16,7 +16,7 @@ def main():
         work = Path(directory)
         (work/'provider.lep').write_text(
             'module provider;\n/** Public value. */\nconst int64 PUBLIC = 41;\n'
-            'int64 hidden = 1;\nint64 read() { return provider::hidden; }\n', encoding='utf-8')
+            'int64 hidden = 1;\nfn read() -> int64 { return provider::hidden; }\n', encoding='utf-8')
         env = dict(os.environ, LEPUS_LANG='zh', LEPUS_QUIET='1')
 
         def invoke(name, text, mode):
@@ -28,18 +28,18 @@ def main():
             return subprocess.run(args,cwd=work,env=env,capture_output=True,encoding='utf-8',timeout=180)
 
         visible = invoke('visible',
-            'import provider; void main() { assert(provider::PUBLIC + provider::read() == 42);'
+            'import provider; fn main() { assert(provider::PUBLIC + provider::read() == 42);'
             ' assert(PUBLIC == 41); println("visibility OK"); }', 'run')
         assert visible.returncode==0 and visible.stdout=='visibility OK\n',visible
         for name,value in [('qualified','provider::hidden'),('bare','hidden')]:
-            result=invoke(name,'import provider; void main() { int64 observed = '+value+'; }','check')
+            result=invoke(name,'import provider; fn main() { int64 observed = '+value+'; }','check')
             assert result.returncode!=0 and 'hidden' in result.stderr,result
-        mutation=invoke('constant-write','import provider; void main() { provider::PUBLIC = 0; }','check')
+        mutation=invoke('constant-write','import provider; fn main() { provider::PUBLIC = 0; }','check')
         assert mutation.returncode!=0,mutation
         default=invoke('default-borrow',
-            'int64 mut& first(int64 mut& a,int64 mut& b){return a;} '
-            'int64 mut& escape(int64 mut& stable){int64 temporary=2; '
-            'int64 mut& alias=first(&stable,&temporary); return alias;} void main(){}','check')
+            'fn first(int64 &mut a,int64 &mut b) -> int64 &mut {return a;} '
+            'fn escape(int64 &mut stable) -> int64 &mut {int64 temporary=2; '
+            'int64 &mut alias=first(&stable,&temporary); return alias;} fn main() {}','check')
         assert default.returncode!=0 and 'LEP1204' in default.stderr,default
 
         (work/'nested').mkdir()
@@ -48,7 +48,7 @@ def main():
         io=invoke('streams', '''
 import std::io;
 import std::path;
-void main() {
+fn main() {
     let input = std::io::FileStream::open("nested/input.bin", "rb").take();
     let temporary = std::io::createTempFile(".").unwrap();
     let output = std::io::FileStream::open(temporary, "wb").take();

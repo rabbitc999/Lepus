@@ -1,16 +1,16 @@
-enum Choice<T> : Add<Choice<T>, Choice<T>> {
-    None, Value(T value);
+enum Choice<T> {
+    None, Value(T value); } impl Add<Choice<T>, Choice<T>> for Choice<T>{}; impl Choice<T> {
 
-    Choice<T> leftAdd(Choice<T> other) {
+    fn leftAdd(Choice<T> other) -> Choice<T> {
         return other;
     }
 
-    int64 kind() {
+    fn kind() -> int64 {
         return 7;
     }
 };
 
-void main() {
+fn main() {
     Choice<int64> left = Choice<int64>::None;
     Choice<int64> right = Choice<int64>::Value(9);
     Choice<int64> result = left + right;

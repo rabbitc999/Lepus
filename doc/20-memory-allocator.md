@@ -14,7 +14,7 @@
 
 ## new 与作用域清理
 
-[std_parse_random_path_memory.lep](../example/samples/std_parse_random_path_memory.lep) 使用 new 和作用域释放观察分配。拥有值按所有权规则清理，已释放分配的旧别名仍然失效。
+std_parse_random_path_memory.lep 使用 new 和作用域释放观察分配。拥有值按所有权规则清理，已释放分配的旧别名仍然失效。
 
 ## 用样例观察内存统计
 

@@ -37,7 +37,7 @@ Lepus 普通执行从语义检查后的 AST 直接生成 LLVM IR，再经 LLVM O
 
 ```lepus
 @Native("C", "./host.dll", "hostApply")
-int64 hostApply(int64 fn(int64) function, int64 value);
+fn hostApply(int64 fn(int64) function, int64 value) -> int64 ;
 ```
 
 第三个参数是库里真实导出的符号名，声明用的是 Lepus 侧的本地名字，两者可以不同。
@@ -45,7 +45,7 @@ int64 hostApply(int64 fn(int64) function, int64 value);
 - **路径**按**声明所在的源文件目录**解析，导入模块里的声明同样如此；路径分隔符会归一化。
 - **产物要和动态库放在同一目录**：Windows 加载器在进程启动时按 exe 目录和 `PATH` 找库。Linux 用
   `host.so`，其余照旧。
-- **类型映射**：标量按值；`T mut&` / `T const&` 对应 C 的 `T *` / `const T *`；`String` 对应
+- **类型映射**：标量按值；`T &mut` / `T &const` 对应 C 的 `T *` / `const T *`；`String` 对应
   `const char *`；结构体按值且默认 C 布局，`packed` 对接 `#pragma pack`；数组用 `T[]` 且长度另给；
   `Option<T &>` 是唯一能把空指针送过边界的通道。
 - **函数值可以过边界**：`int64 fn(int64)` 传到 C 侧就是 `int64_t (*)(int64_t)`，C 可以直接调用它，
@@ -124,7 +124,7 @@ CAS 的符号变换入口采用 C 帧和 C 拥有记录。表达式副本独立�
 
 聚合值封送可用 `lepus_abi_tracked_temporary` 将原始块登记到既有临时清理队列，需要 `LEPUS_ABI_CAP_TRACKED_TEMPORARY`。它沿用现有聚合返回和导出参数的生命周期，登记失败回收刚分配的块；提前 `lepus_abi_temporary_release` 会移除登记，防止地址复用后误释放。块内拥有字段仍须按语言布局另行复制／清理，不将登记解释为调用返回时立即销毁。
 
-内置宿主演示现由 `source/abi/abi_demo.c` 提供 31 个纯 C 入口，历史 `demo_cpp_*` 名称继续兼容。类型、接口、继承与外部实现关系以普通 Lepus 声明文本保存，按完整名称检测后追加，避免未使用演示的程序改变类型编号；可空引用按标准 Option 的标签和八字节逻辑槽读取，不将逻辑地址强转为 C 指针。
+内置宿主演示现由 `source/abi/abi_demo.c` 提供 31 个纯 C 入口，历史 `demo_cpp_*` 名称继续兼容。类型、trait、继承与外部实现关系以普通 Lepus 声明文本保存，按完整名称检测后追加，避免未使用演示的程序改变类型编号；可空引用按标准 Option 的标签和八字节逻辑槽读取，不将逻辑地址强转为 C 指针。
 
 ## 生成的 C ABI 适配
 

@@ -1,10 +1,10 @@
 int64 labelClosed = 0;
 int64 labelTrace = 0;
-struct LabelHandle : Closeable {
-    int64 id;
-    void close() { labelClosed++; }
+struct LabelHandle {
+    int64 id; } impl Closeable for LabelHandle {}; impl LabelHandle {
+    fn close() { labelClosed++; }
 }
-void main() {
+fn main() {
     a: while (true) {
         LabelHandle value; value.id = 1;
         loop { break a; }

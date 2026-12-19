@@ -1,29 +1,29 @@
 import defaults_helper;
 int64 seed = 3;
 int64 count = 0;
-int64 read(int64 const& value=&seed){return value;}
-int64 next() { count=count+1; return seed; }
-int64 add(int64 a, int64 b=next()) {return a+b;}
-String text(String value="o"+"k") {return value;}
-T identity<T>(T value, int64 unused=7) {return value;}
+fn read(int64 &const value=&seed) -> int64 {return value;}
+fn next() -> int64 { count=count+1; return seed; }
+fn add(int64 a, int64 b=next()) -> int64 {return a+b;}
+fn text(String value="o"+"k") -> String {return value;}
+fn identity<T>(T value, int64 unused=7) -> T {return value;}
 struct Box {
- int64 value;
- Box(int64 x=8){self.value=x;}
- int64 plus(int64 x=2){return self.value+x;}
- static int64 scale(int64 x=4){return x*2;}
+ int64 value; }; impl Box {
+ fn Box(int64 x=8) {self.value=x;}
+ fn plus(int64 x=2) -> int64 {return self.value+x;}
+ static fn scale(int64 x=4) -> int64 {return x*2;}
 };
-int64 sum(int64 x=5, int64... values){for(int64 v in values){x=x+v;}return x;}
-struct Packed {int64 value;Packed(int64 x=4,int64... rest){self.value=x+rest.len();}};
-struct Made {int64 value;static Made create(int64 n=11){self.value=n;}};
-float64 widen(float64 n=2){return n;}
-int64 overloaded(int64 x,int64 y=3){return x+y;}
-int64 overloaded(String x){return 9;}
-T explicitDefault<T>(T value=7){return value;}
-int64 twice(int64 x){return x*2;}
-int64 apply(int64 x, int64 fn(int64) callback=twice){return callback(x);}
-int64 nested(int64 n=add(1)){return n;}
-struct StaticPack {static int64 count(int64 x=4,int64... rest){return x+rest.len();}};
-void main(){
+fn sum(int64 x=5, int64... values) -> int64 {for(int64 v in values){x=x+v;}return x;}
+struct Packed {int64 value; }; impl Packed {fn Packed(int64 x=4,int64... rest) {self.value=x+rest.len();}};
+struct Made {int64 value; }; impl Made {static fn create(int64 n=11) -> Made {self.value=n;}};
+fn widen(float64 n=2) -> float64 {return n;}
+fn overloaded(int64 x,int64 y=3) -> int64 {return x+y;}
+fn overloaded(String x) -> int64 {return 9;}
+fn explicitDefault<T>(T value=7) -> T {return value;}
+fn twice(int64 x) -> int64 {return x*2;}
+fn apply(int64 x, int64 fn(int64) callback=twice) -> int64 {return callback(x);}
+fn nested(int64 n=add(1)) -> int64 {return n;}
+struct StaticPack { }; impl StaticPack {static fn count(int64 x=4,int64... rest) -> int64 {return x+rest.len();}};
+fn main() {
  int64 seed=100;
  assert(add(1)==4 && count==1);
  assert(add(1,9)==10 && count==1);

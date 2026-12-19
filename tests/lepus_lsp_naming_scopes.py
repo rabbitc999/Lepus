@@ -45,19 +45,19 @@ def main():
         requests[0]['params'] = dict(rootUri=folder.as_uri(), capabilities={'textDocument': {'definition': {'linkSupport': True}}})
         (folder/'a').mkdir()
         (folder/'a/iter').mkdir()
-        (folder/'a/iter/child.lep').write_text('module a::iter::child; int64 hidden(){return 1;}\n', encoding='utf-8')
-        (folder/'a/iter.lep').write_text('module a::iter;\nstruct LocalType { int64 field; int64 method(){return 1;} };\nint64 localFunction(){return 1;}\n', encoding='utf-8')
-        bad = '/* 😀 */ struct bad_type { int64 Bad_Method(){return 1;} }; int64 Bad_Function(){return 0;} void main(){}'
+        (folder/'a/iter/child.lep').write_text('module a::iter::child; fn hidden() -> int64 {return 1;}\n', encoding='utf-8')
+        (folder/'a/iter.lep').write_text('module a::iter;\nstruct LocalType { int64 field; }; impl LocalType { fn method() -> int64 {return 1;} };\nfn localFunction() -> int64 {return 1;}\n', encoding='utf-8')
+        bad = '/* 😀 */ struct bad_type { }; impl bad_type { fn Bad_Method() -> int64 {return 1;} }; fn Bad_Function() -> int64 {return 0;} fn main() {}'
         document(folder, 'bad.lep', bad)
-        good = 'struct GoodType { GoodType() {} int64 goodMethod(){return 1;} }; void main(){}'
+        good = 'struct GoodType { }; impl GoodType { fn GoodType() {} fn goodMethod() -> int64 {return 1;} }; fn main() {}'
         requests.append(dict(method='textDocument/didChange', params=dict(
             textDocument=dict(uri=documents['bad.lep'], version=2), contentChanges=[dict(text=good)])))
         document(folder, 'good.lep', good)
-        invalid_module = '/* 😀 */ module useful::BadName; void main(){}'
+        invalid_module = '/* 😀 */ module useful::BadName; fn main() {}'
         document(folder, 'bad-module.lep', invalid_module)
         requests.append(dict(method='textDocument/didChange', params=dict(
             textDocument=dict(uri=documents['bad-module.lep'], version=2),
-            contentChanges=[dict(text='module useful::good_name; void main(){}')])))
+            contentChanges=[dict(text='module useful::good_name; fn main() {}')])))
         requests.append(dict(method='textDocument/didChange', params=dict(
             textDocument=dict(uri=documents['bad-module.lep'], version=3),
             contentChanges=[dict(text='#NoNamingCheck // 使用这个指令\n' + invalid_module)])))
@@ -65,7 +65,7 @@ def main():
         imports = document(folder, 'imports.lep', 'import std::', 'completion', 'std::')
         import_root = document(folder, 'import-root.lep', 'import ', 'completion', 'import ')
         import_local = document(folder, 'import-local.lep', 'import a::iter::', 'completion', 'a::iter::')
-        std = document(folder, 'std.lep', 'void main(){std::', 'completion', 'std::')
+        std = document(folder, 'std.lep', 'fn main() {std::', 'completion', 'std::')
         # `__` 前缀是编译器/宿主协议：标准库模块补全一个都不该带出来。
         modules = ('std::core', 'std::iter', 'std::math', 'std::number_theory', 'std::numerics',
                    'std::text', 'std::path', 'std::date_time', 'std::linear_algebra', 'std::macro',
@@ -74,19 +74,19 @@ def main():
                     f'import {module};\nvoid main(){{ {module}::', 'completion', module + '::')
                    for index, module in enumerate(modules)}
         macro = document(folder, 'std-macro.lep',
-            'import std::macro;\nvoid main(){ $std::macro::', 'completion', '$std::macro::')
+            'import std::macro;\nfn main() { $std::macro::', 'completion', '$std::macro::')
         function = document(folder, 'function.lep',
-            'import std::date_time;\nvoid main(){DateTime value;let output=std::date_time::formatUtc(value);}',
+            'import std::date_time;\nfn main() {DateTime value;let output=std::date_time::formatUtc(value);}',
             'definition', 'std::date_time::formatUt')
-        local = document(folder, 'local.lep', 'import a::iter;\nvoid main(){a::iter::', 'completion', 'a::iter::')
-        unrelated = document(folder, 'unrelated.lep', 'import a::iter;\nvoid main(){b::iter::', 'completion', 'b::iter::')
-        member = document(folder, 'member.lep', 'import a::iter;\nvoid main(){a::iter::LocalType::', 'completion', 'LocalType::')
-        field = document(folder, 'field.lep', 'import std::date_time;\nvoid main(){DateTime date; date.year; return;}', 'hover', 'date.year')
-        type_hover = document(folder, 'type.lep', 'import std::linear_algebra;\nvoid main(){LuFactorization value;return;}', 'hover', 'LuFactorization')
-        constant_source = 'import std::math;\nvoid main(){float64 value=std::math::PI;}'
+        local = document(folder, 'local.lep', 'import a::iter;\nfn main() {a::iter::', 'completion', 'a::iter::')
+        unrelated = document(folder, 'unrelated.lep', 'import a::iter;\nfn main() {b::iter::', 'completion', 'b::iter::')
+        member = document(folder, 'member.lep', 'import a::iter;\nfn main() {a::iter::LocalType::', 'completion', 'LocalType::')
+        field = document(folder, 'field.lep', 'import std::date_time;\nfn main() {DateTime date; date.year; return;}', 'hover', 'date.year')
+        type_hover = document(folder, 'type.lep', 'import std::linear_algebra;\nfn main() {LuFactorization value;return;}', 'hover', 'LuFactorization')
+        constant_source = 'import std::math;\nfn main() {float64 value=std::math::PI;}'
         constant_hover = document(folder, 'constant-hover.lep', constant_source, 'hover', 'std::math::P')
         constant_definition = document(folder, 'constant-definition.lep', constant_source, 'definition', 'std::math::P')
-        contextual = 'void main(){int64 root=1; int64 copy=root; println(copy); let f=fn copy(){return copy;};}'
+        contextual = 'fn main() {int64 root=1; int64 copy=root; println(copy); let f=fn copy(){return copy;};}'
         coloring = document(folder, 'contextual.lep', contextual, 'semanticTokens/full', 'println')
         local_link = document(folder, 'local-link.lep', contextual, 'definition', 'println(cop')
         requests += [dict(id=sequence, method='shutdown'), dict(method='exit')]
@@ -191,7 +191,7 @@ def main():
             try:
                 client.query('initialize', {'rootUri': folder.as_uri()})
                 uri = (folder / f'concurrent-{index}.lep').as_uri()
-                source = 'module shared::BadName; void main() {}'
+                source = 'module shared::BadName; fn main() {}'
                 barrier.wait(timeout=30)
                 client.send(dict(method='textDocument/didOpen', params=dict(
                     textDocument=dict(uri=uri, text=source, version=1))))

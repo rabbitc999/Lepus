@@ -12,8 +12,7 @@ Begin with if-produced values, then range accumulation, loop results and nested 
 
 <!-- verify-book -->
 ```lepus
-String classify(int64 value)
-{
+fn classify(int64 value) -> String {
     if value < 0
     {
         return "负数";
@@ -28,8 +27,7 @@ String classify(int64 value)
     }
 }
 
-void main()
-{
+fn main() {
     println("{} {} {}", classify(-3), classify(0), classify(8));
 }
 ```
@@ -50,10 +48,9 @@ Parentheses around a condition are optional. `if (p % 2 == 1)` and `if p % 2 == 
 
 <!-- verify-book -->
 ```lepus
-void main()
-{
-    int32 p = 5;
-    bool odd = if p % 2 == 1
+fn main() {
+    let mut p : int32 = 5;
+    let mut odd : bool = if p % 2 == 1
     {
         true
     }
@@ -61,7 +58,7 @@ void main()
     {
         false
     };
-    int32 category = if (p % 3 == 1)
+    let mut category : int32 = if (p % 3 == 1)
     {
         1
     }
@@ -79,7 +76,7 @@ void main()
     }
     else
     {
-        bool value = true;
+        let mut value : bool = true;
         yield value;
     };
     println("{} {}", odd, category);
@@ -101,9 +98,8 @@ For-in traverses a range or iterator protocol. `a..b` excludes its upper bound, 
 
 <!-- verify-book -->
 ```lepus
-void main()
-{
-    int64 total = 0;
+fn main() {
+    let mut total : int64 = 0;
     for (int64 k in 0..5)
     {
         total = total + k;
@@ -129,16 +125,16 @@ Use a three-part for when initialization, condition, and update belong together.
 
 <!-- verify-book -->
 ```lepus
-void main() {
-    int64 i = 99;
-    int64 total = 0;
+fn main() {
+    let mut i : int64 = 99;
+    let mut total : int64 = 0;
     for (int64 i = 0; i < 5; i++) {
         if (i == 2) { continue; }
         total += i;
     } else { assert(i == 5); }
     for (let last in 1..4) {} else { assert(last == 3); }
     for (let empty in 0..0) {} else { assert(empty == 0); }
-    int64 rounds = 0;
+    let mut rounds : int64 = 0;
     loop {
         rounds++;
         if (rounds == 2) { break; }
@@ -161,9 +157,8 @@ A value-producing loop uses yield. An else branch handles completion without suc
 
 <!-- verify-book -->
 ```lepus
-void main()
-{
-    int64 found = for (int64 value in 0..10)
+fn main() {
+    let mut found : int64 = for (int64 value in 0..10)
     {
         if (value > 5)
         {
@@ -174,7 +169,7 @@ void main()
     {
         yield -1;
     };
-    String label = while (false)
+    let mut label : String = while (false)
     {
         "运行"
     }
@@ -203,9 +198,8 @@ Increment and compound assignment mutate their target. Split dependent reads and
 
 <!-- verify-book -->
 ```lepus
-void main()
-{
-    int64 visited = 0;
+fn main() {
+    let mut visited : int64 = 0;
     outer: loop
     {
         loop
@@ -216,8 +210,8 @@ void main()
         visited += 100;
     }
 
-    int64 total = 0;
-    List<int64> values;
+    let mut total : int64 = 0;
+    let mut values : List<int64>;
     values.push(2);
     values.push(4);
     values.push(6);
@@ -244,8 +238,8 @@ After skipping a negative value, the loop still processes later elements.
 
 <!-- verify-book -->
 ```lepus
-void main() {
-    int64 total = 0;
+fn main() {
+    let mut total : int64 = 0;
     for (value in -1..3) {
         if (value < 0) {
             continue;

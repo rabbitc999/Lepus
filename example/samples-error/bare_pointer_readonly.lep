@@ -1,4 +1,4 @@
-void main() {
-    int64* pointer;
+fn main() {
+    let mut pointer : int64*;
     unsafe { *pointer = 1; }
 }

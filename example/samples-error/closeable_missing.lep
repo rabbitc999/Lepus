@@ -2,8 +2,8 @@
  *
  * 期望报错：接口要求的方法一个都不能少。
  */
-struct Widget : Closeable {
+struct Widget {
     int64 id;
-};
+} impl Closeable for Widget {};
 
-void main() { }
+fn main() { }

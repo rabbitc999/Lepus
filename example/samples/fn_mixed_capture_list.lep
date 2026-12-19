@@ -1,17 +1,14 @@
-int64 apply(int64 fn(int64) callback, int64 value)
-{
+fn apply(int64 fn(int64) callback, int64 value) -> int64 {
     return callback(value);
 }
 
-void main()
-{
+fn main() {
     int64 a = 1;
     int64 b = 2;
     int64 c = 3;
     int64 read = 4;
     int64 implicitRead = 5;
-    let mixed = int64 fn [mut a, move b, copy c, const read](int64 x)
-    {
+    let mixed = fn [mut a, move b, copy c, const read] (int64 x) -> int64 {
         a += x;
         b += x;
         c += x;

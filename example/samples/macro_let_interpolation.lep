@@ -22,7 +22,7 @@ $let message = f"[{value}]"
 message
 }
 
-void main() {
+fn main() {
     const String local = f"local={BASE + 5}";
     assert($WRAP(local) == "[local=7]");
     $SHOW_INTERPOLATION();

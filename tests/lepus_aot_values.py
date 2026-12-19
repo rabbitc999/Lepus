@@ -51,26 +51,26 @@ API int64_t resource_live(void) { return live; }
 '''
 
 SOURCE = '''@Native("C", "@LIB@", "resource_new")
-int64 resource_new();
+fn resource_new() -> int64 ;
 @Native("C", "@LIB@", "resource_copy")
-int64 resource_copy(int64 handle);
+fn resource_copy(int64 handle) -> int64 ;
 @Native("C", "@LIB@", "resource_drop")
-void resource_drop(int64 handle);
+fn resource_drop(int64 handle) ;
 @Native("C", "@LIB@", "resource_set")
-void resource_set(int64 handle, int64 value);
+fn resource_set(int64 handle, int64 value) ;
 @Native("C", "@LIB@", "resource_get")
-int64 resource_get(int64 handle);
+fn resource_get(int64 handle) -> int64 ;
 @Native("C", "@LIB@", "resource_live")
-int64 resource_live();
+fn resource_live() -> int64 ;
 opcode Resource
 {
     new = resource_new;
     copy = resource_copy;
     drop = resource_drop;
     int64 number;
-    String label;
-    int64 read() { return resource_get(self.opcode); }
-    void write(int64 value) { resource_set(self.opcode, value); }
+    String label; }; impl Resource {
+    fn read() -> int64 { return resource_get(self.opcode); }
+    fn write(int64 value) { resource_set(self.opcode, value); }
 };
 @MoveOnly
 opcode Unique
@@ -80,8 +80,7 @@ opcode Unique
     int64 number;
 };
 struct Pair { Resource first; Resource second; };
-void exercise()
-{
+fn exercise() {
     Resource first = Resource::new();
     first.number = 8;
     first.label = "hello";
@@ -104,8 +103,7 @@ void exercise()
     Unique moved = move unique;
     assert(moved.number == 42);
 }
-void main()
-{
+fn main() {
     exercise();
     assert(resource_live() == 0);
     exercise();
@@ -129,9 +127,8 @@ def verify(invoke, compiler, cc, work):
         assert (result.returncode, result.stdout) == (0, expected.stdout), (result, expected)
     print('[通过] LLVM 列表整数、浮点、字符串、嵌套值、结构体、深复制和引用写回', flush=True)
     invalid = work / 'list_bounds.lep'
-    invalid.write_text('''int64 index(int64 value) { return value; }
-void main()
-{
+    invalid.write_text('''fn index(int64 value) -> int64 { return value; }
+fn main() {
     List<int64> values;
     values.push(7);
     println("before list access");
@@ -169,12 +166,10 @@ void main()
     source.write_text(declaration + """
 Resource shared = Resource::new();
 int64 transient;
-export int64 readShared()
-{
+export fn readShared() -> int64 {
     return shared.read();
 }
-export int64 nextScalar()
-{
+export fn nextScalar() -> int64 {
     transient += 1;
     return transient;
 }

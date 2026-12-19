@@ -6,7 +6,7 @@
 
 <img src="doc/images/lepus-logo.png" alt="Lepus jade rabbit logo" width="120" align="right" />
 
-Lepus is a statically typed language that compiles to native code. Assignment, argument passing and return copy values by default; sharing requires an explicit reference (`T const&` read-only, `T mut&` writable) or a move, and the language has no pointers or address arithmetic. There is no GC: resources are released deterministically when they leave scope.
+Lepus is a statically typed language that compiles to native code. Assignment, argument passing and return copy values by default; sharing requires an explicit reference (`T &const` read-only, `T &mut` writable) or a move, and the language has no pointers or address arithmetic. There is no GC: resources are released deterministically when they leave scope.
 
 Name, type, generic, borrow and lifetime checks all run at compile time, and hygienic macros expand during semantic analysis. Any retains concrete type information; generics and inheritance match on concrete types, known calls may be devirtualized or inlined, and copies may be removed when behavior is preserved.
 
@@ -77,8 +77,7 @@ The [English book](doc/book/en/README.md) has the technical chapters and appendi
 
 From the repository root:
 
-```sh
-sh gen.sh          # generate the parser first; requires HareParse
+```shsh gen.sh          # generate the parser first; requires HareParse
 make               # build lepus and build/lepus-frontend/libparser.a
 ./lepus example/samples/hello.lep
 sh check.sh        # run the passing and the failing samples
@@ -91,8 +90,7 @@ generated locally and are not committed to the repository.
 Regenerate for the initial build and after changing these source files; commit the sources,
 not the generated parser files:
 
-```sh
-sh gen.sh          # regenerate the front end from lepus.gram with IELR (needs the [HareParse](https://github.com/rabbitc999/HareParse) grammar generator)
+```shsh gen.sh          # regenerate the front end from lepus.gram with IELR (needs the [HareParse](https://github.com/rabbitc999/HareParse) grammar generator)
 ```
 
 - `source/lepus.gram` / `source/lepus_token.gram` (the grammar)
@@ -113,8 +111,7 @@ SQLite and miniz are downloaded at build time at pinned versions, with no copies
 
 ## Quick usage
 
-```sh
-./lepus run  example/samples/hello.lep        # checked native compilation (default)
+```sh./lepus run  example/samples/hello.lep        # checked native compilation (default)
 ./lepus new  hello-lepus                       # create a new application project
 ```
 
@@ -129,8 +126,7 @@ VS Code uses GDB/MI to debug a native program with DWARF source locations and va
 Syntax errors carry **file, line and column**, echo the offending line, and underline it at the
 error position with a caret run sized to the token:
 
-```text
-syntax error: example/samples-error/syntax_extern_impl_removed.lep line 2 col 8: expected one of identifier / constant(const) / mutable(mut) / new(new) (17 candidates), found impl(impl)
+```textsyntax error: example/samples-error/syntax_extern_impl_removed.lep line 2 col 8: expected one of identifier / constant(const) / mutable(mut) / new(new) (17 candidates), found impl(impl)
    |
  2 | extern impl Value : Some = binding;
    |        ~~~~
@@ -145,8 +141,7 @@ syntax error: example/samples-error/syntax_extern_impl_removed.lep line 2 col 8:
 - Diagnostic text follows the display language (`LEPUS_LANG=zh|en` or `--lang`); the same error
   reads:
 
-  ```text
-  期望 标识符 / 常量(const) / 可变(mut) / 新建(new) 等 17 个之一，实际是 实现(impl)
+  ```text  期望 标识符 / 常量(const) / 可变(mut) / 新建(new) 等 17 个之一，实际是 实现(impl)
   expected one of identifier / constant(const) / mutable(mut) / new(new) (17 candidates), found impl(impl)
   ```
 
@@ -155,10 +150,9 @@ syntax error: example/samples-error/syntax_extern_impl_removed.lep line 2 col 8:
 
 ## Language tour
 
-```c
-struct Item { int64 value; };
+```cstruct Item { int64 value; };
 
-void main() {
+fn main() {
     List<Item> items;
     Item item;
     item.value = 7;
@@ -169,7 +163,7 @@ void main() {
 ```
 
 Value semantics is the default: assignment, argument passing and return all copy; share explicitly
-by taking a reference (`T const&` read-only, `T mut&` writable), and there are no pointers and no
+by taking a reference (`T &const` read-only, `T &mut` writable), and there are no pointers and no
 address arithmetic. There is no GC, so resources are released deterministically when they leave
 scope. The standard library ships containers, iterators, JSON/TOML, regex, paths and processes,
 networking, SQL, linear algebra, concurrency and more. See
@@ -180,8 +174,7 @@ networking, SQL, linear algebra, concurrency and more. See
 A project can set the run mode, compiler path and search directories in `lepus.toml`; command-line
 arguments win. Example:
 
-```toml
-[lepus]
+```toml[lepus]
 run = "run"
 opt_level = 2
 main = "src/main.lep"
@@ -200,8 +193,7 @@ See [deployment](doc/en/06-deployment.md).
 
 ## Repository layout
 
-```text
-lepus/
+```textlepus/
 ├── lepus.gram / lepus_token.gram   grammar: token declarations and productions
 ├── gen.sh / Makefile               build and self-checks
 ├── source/                         compiler front end, exporter and glue

@@ -1,4 +1,4 @@
-void main() {
+fn main() {
     RawList<String> values;
     int64 i = 0;
     while (i < 140) { values.push(format("value {}", i)); i = i + 1; }

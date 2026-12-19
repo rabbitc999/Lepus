@@ -43,7 +43,7 @@ def summary(values):
 def program(value):
     """生成有宏及局部类型推断的固定规模程序，只替换实际字面量。"""
     locals = '\n'.join(f'int64 fixed{i}={i};' for i in range(200))
-    return '$macro once(n) -> { n }\nvoid main(){\n' + locals + f'\nlet count=$once({value});assert(count=={value});}}\n'
+    return '$macro once(n) -> { n }\nfn main() {\n' + locals + f'\nlet count=$once({value});assert(count=={value});}}\n'
 
 
 def measure(binary, count, cpu):

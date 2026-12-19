@@ -10,9 +10,8 @@ Imagine recording an exam score. It starts at 70 and gains five points after rev
 
 <!-- verify-book -->
 ```lepus
-void main()
-{
-    int64 score = 70;
+fn main() {
+    let mut score : int64 = 70;
     score += 5;
     let count = 2;
     const int64 limit = 100;
@@ -24,7 +23,7 @@ void main()
 75 2 100
 ```
 
-The first statement in main, `int64 score = 70;`, declares score, selects the int64 type, and initializes it to 70. The right-hand expression supplies the first value for the new variable.
+The first statement in main, `let mut score : int64 = 70;`, declares score, selects the int64 type, and initializes it to 70. The right-hand expression supplies the first value for the new variable.
 
 `score += 5;` updates that existing variable. It adds five to the current value and stores the result, 75, without creating a new score or changing its type.
 
@@ -34,7 +33,7 @@ The three output placeholders receive score, count, and limit in that order. Cha
 
 ## 3.2 Choose a representation
 
-Common integer types include int8, int16, int32, int64, and unsigned uint counterparts. Width and signedness determine their ranges. int64 is a useful starting point for ordinary counters; narrower types become useful for formats, foreign interfaces, and explicit range requirements.
+Common integer types include int8, int16, int32, int64, and unsigned uint counterparts. Width and signedness determine their ranges. int64 is a useful starting point for ordinary counters; narrower types become useful for formats, foreign traits, and explicit range requirements.
 
 float32 and float64 represent floating-point values; bool holds true or false. `'A'` is a character literal, while `"A"` is a string. Chapter 12 develops text handling.
 
@@ -42,27 +41,23 @@ The following larger example uses two functions as type labels. They share a nam
 
 <!-- verify-book -->
 ```lepus
-int64 floatingKind(float32 value)
-{
+fn floatingKind(float32 value) -> int64 {
     return 32;
 }
 
-int64 floatingKind(float64 value)
-{
+fn floatingKind(float64 value) -> int64 {
     return 64;
 }
 
-uint64 unsignedValue(uint64 value)
-{
+fn unsignedValue(uint64 value) -> uint64 {
     return value;
 }
 
-void main()
-{
+fn main() {
     let one = 1u;
     let single = 1.0f;
-    uint8 narrow = 255u;
-    uint64 maximum = 18446744073709551615u;
+    let mut narrow : uint8 = 255u;
+    let mut maximum : uint64 = 18446744073709551615u;
     println("{} {} {} {}", unsignedValue(one), floatingKind(single),
             floatingKind(1.0), narrow);
     println("{}", maximum);
@@ -88,10 +83,9 @@ Conversions also produce values:
 
 <!-- verify-book -->
 ```lepus
-void main()
-{
-    int64 original = 42;
-    int32 narrowed = cast<int32>(original);
+fn main() {
+    let mut original : int64 = 42;
+    let mut narrowed : int32 = cast<int32>(original);
     println("{}", narrowed);
 }
 ```
@@ -116,9 +110,9 @@ Store an intermediate result before computing the subtotal.
 
 <!-- verify-book -->
 ```lepus
-void main() {
-    int64 count = 3;
-    int64 subtotal = count * 4;
+fn main() {
+    let mut count : int64 = 3;
+    let mut subtotal : int64 = count * 4;
     println("{}", subtotal);
 }
 ```

@@ -1,6 +1,6 @@
 /* control.lep —— if / elif / else（else 后面必须跟大括号）、while、for（降级成 while）。 */
 
-int64 classify(int64 value) {
+fn classify(int64 value) -> int64 {
     if (value < 0) {
         return -1;
     } elif (value == 0) {
@@ -10,7 +10,7 @@ int64 classify(int64 value) {
     }
 }
 
-void main() {
+fn main() {
     int64 i = 0;
     int64 sum = 0;
     {

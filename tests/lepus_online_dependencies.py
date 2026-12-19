@@ -81,12 +81,12 @@ def main():
                 shutil.copy2(args.lepus.resolve(), compiler)
             app = work / 'app'
             app.mkdir()
-            leaf = publish('leaf.zip', {'lepus.toml': config('leaf'), 'modules/lib/leaf.lep': 'module lib::leaf;\n/// 叶子依赖函数。\nint64 value(){return 21;}\n'})
-            middle = publish('middle.tar.gz', {'lepus.toml': config('middle', 'leaf=' + json.dumps(leaf) + '\n'), 'modules/lib/middle.lep': 'module lib::middle;\nimport lib::leaf;\nint64 value(){return lib::leaf::value()+1;}\n'}, 'tar')
-            top = publish('top.zip', {'lepus.toml': config('top', 'middle=' + json.dumps(middle) + '\nleaf=' + json.dumps(leaf) + '\n'), 'modules/lib/top.lep': 'module lib::top;\nimport lib::middle;\nimport lib::leaf;\nint64 value(){return lib::middle::value()+lib::leaf::value();}\n'}, prefix='top-0.1.0/')
+            leaf = publish('leaf.zip', {'lepus.toml': config('leaf'), 'modules/lib/leaf.lep': 'module lib::leaf;\n/// 叶子依赖函数。\nfn value() -> int64 {return 21;}\n'})
+            middle = publish('middle.tar.gz', {'lepus.toml': config('middle', 'leaf=' + json.dumps(leaf) + '\n'), 'modules/lib/middle.lep': 'module lib::middle;\nimport lib::leaf;\nfn value() -> int64 {return lib::leaf::value()+1;}\n'}, 'tar')
+            top = publish('top.zip', {'lepus.toml': config('top', 'middle=' + json.dumps(middle) + '\nleaf=' + json.dumps(leaf) + '\n'), 'modules/lib/top.lep': 'module lib::top;\nimport lib::middle;\nimport lib::leaf;\nfn value() -> int64 {return lib::middle::value()+lib::leaf::value();}\n'}, prefix='top-0.1.0/')
             (app / 'lepus.toml').write_text(config('app', 'top=' + json.dumps(top) + '\n'), encoding='utf-8')
             source = app / 'main.lep'
-            source.write_text('import lib::top;\nvoid main(){std::core::println("{}",lib::top::value());return;}\n', encoding='utf-8')
+            source.write_text('import lib::top;\nfn main() {std::core::println("{}",lib::top::value());return;}\n', encoding='utf-8')
             env = dict(os.environ, LEPUS_LANG='zh')
 
             def run(*command, success=True):
@@ -134,7 +134,7 @@ def main():
             sys.path.insert(0, str(ROOT / 'tools'))
             from lepusdev import LanguageServer, position
             language = LanguageServer(compiler)
-            text = 'import lib::top;\nvoid main(){let __boom = lib::leaf::value();}'
+            text = 'import lib::top;\nfn main() {let __boom = lib::leaf::value();}'
             uri = source.as_uri()
             language.documents[uri] = {'text': text, 'version': 1}
             hover = language.query('textDocument/hover', {'textDocument': {'uri': uri}, 'position': position(text, text.index('value') + 1)})
@@ -150,7 +150,7 @@ def main():
             repo = work / 'git-source'
             repo.mkdir()
             (repo / 'lepus.toml').write_text(config('gitlib'), encoding='utf-8')
-            (repo / 'gitvalue.lep').write_text('module gitvalue;\nint64 value(){return 7;}', encoding='utf-8')
+            (repo / 'gitvalue.lep').write_text('module gitvalue;\nfn value() -> int64 {return 7;}', encoding='utf-8')
             run('git', '-C', repo, 'init')
             run('git', '-C', repo, 'add', '.')
             run('git', '-C', repo, '-c', 'user.name=模块测试', '-c', 'user.email=test@example.invalid', 'commit', '-m', '创建在线依赖夹具')
@@ -163,7 +163,7 @@ def main():
             assert (libraries / ('gitlib-' + commit)).is_dir()
             if not args.unit_only:
                 gitmain = gitapp / 'main.lep'
-                gitmain.write_text('import gitvalue;\nvoid main(){let __boom = gitvalue::value()-7;}', encoding='utf-8')
+                gitmain.write_text('import gitvalue;\nfn main() {let __boom = gitvalue::value()-7;}', encoding='utf-8')
                 run(compiler, 'run', gitmain, 'out', work / 'gitvm')
             localapp = work / 'local-app'
             localapp.mkdir()
@@ -181,7 +181,7 @@ def main():
             if not args.unit_only:
                 for project in (localapp, legacyapp):
                     main = project / 'main.lep'
-                    main.write_text('import gitvalue;\nvoid main(){let __boom = gitvalue::value()-7;}', encoding='utf-8')
+                    main.write_text('import gitvalue;\nfn main() {let __boom = gitvalue::value()-7;}', encoding='utf-8')
                     run(compiler, '--check', main)
             print('递归 LSP 注释、锁文件确定性、内容变更诊断、路径依赖及新旧 Git 缓存通过。', flush=True)
     finally:

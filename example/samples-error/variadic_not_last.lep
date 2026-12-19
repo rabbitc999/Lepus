@@ -1,2 +1,2 @@
-int64 bad(int64... values, int64 tail) { return tail; }
-void main() { }
+fn bad(int64... values, int64 tail) -> int64 { return tail; }
+fn main() { }

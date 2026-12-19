@@ -3,6 +3,8 @@
 <!-- LANGUAGE NAVIGATION -->
 **English** · [简体中文](../14-错误处理.md)
 <!-- END LANGUAGE NAVIGATION -->
+> This release removes some standard-library modules and the big-number/reflection features used by this chapter. Treat the examples as design reference and adapt them to the kept modules in [the standard library overview](../../07-stdlib-overview.md) before running them on the current compiler.
+
 
 Option represents presence or absence; Result represents success or failure. Keep these states distinct from legitimate zero or empty values.
 
@@ -10,8 +12,7 @@ Option represents presence or absence; Result represents success or failure. Kee
 
 <!-- verify-book -->
 ```lepus
-Option<int64> findFirst(List<int64> xs, int64 target)
-{
+fn findFirst(List<int64> xs, int64 target) -> Option<int64> {
     for (int64 x in xs)
     {
         if (x == target)
@@ -22,9 +23,8 @@ Option<int64> findFirst(List<int64> xs, int64 target)
     return None;
 }
 
-void main()
-{
-    List<int64> xs;
+fn main() {
+    let mut xs : List<int64>;
     xs.push(3);
     xs.push(7);
     println("{}", findFirst(xs, 7).unwrap());
@@ -47,11 +47,11 @@ findFirst returns Value on a match and None after exhausting the list. main unwr
 
 ## 14.2 Carry Success Data and Failure Information
 
-`std::core` defines a common error interface and a result alias. Both are available by their short names.
+`std::core` defines a common error trait and a result alias. Both are available by their short names.
 
 ```lepus
-interface Error {
-    String toString();
+trait Error {
+    fn toString() -> String ;
 };
 
 type alias StdResult<T> = Result<T, Error>;
@@ -61,8 +61,7 @@ type alias StdResult<T> = Result<T, Error>;
 
 <!-- verify-book -->
 ```lepus
-StdResult<int64> checkedScore(int64 value)
-{
+fn checkedScore(int64 value) -> StdResult<int64> {
     if (value < 0 || value > 100)
     {
         return MessageError::from("invalid score");
@@ -70,14 +69,12 @@ StdResult<int64> checkedScore(int64 value)
     return Ok(value);
 }
 
-StdResult<int64> addBonus(int64 value)
-{
-    int64 score = checkedScore(value)?;
+fn addBonus(int64 value) -> StdResult<int64> {
+    let mut score : int64 = checkedScore(value)?;
     return Ok(score + 5);
 }
 
-void main()
-{
+fn main() {
     match (addBonus(70))
     {
         Ok(score) => { println("{}", score); }
@@ -110,7 +107,7 @@ The enclosing return type must support the protocol. A void main cannot arbitrar
 
 ## 14.4 Recover Where a Decision Can Be Made
 
-Libraries return Result so callers can retry, prompt or stop. Converting every file error into empty text would erase the difference between an empty file and a failed read. The log project attaches the path and lets its entry report failure. Concrete interface payloads and custom Try move to Chapters 17 and 18.
+Libraries return Result so callers can retry, prompt or stop. Converting every file error into empty text would erase the difference between an empty file and a failed read. The log project attaches the path and lets its entry report failure. Concrete trait payloads and custom Try move to Chapters 17 and 18.
 
 ### Keep the parse failure branch
 
@@ -120,7 +117,7 @@ Valid and invalid inputs yield success and failure, respectively.
 ```lepus
 import std::json;
 
-void main() {
+fn main() {
     println("{} {}", parse("42").isOk(), parse("{").isErr());
 }
 ```

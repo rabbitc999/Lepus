@@ -1,26 +1,26 @@
 import syntax_helpers;
 struct CallbackBox<F> { F value; }
-T invokeBox<T>(CallbackBox<T fn(T)> callback, T value) { return callback.value(value); }
-int64 increment(int64 value) { return value + 1; }
-int64 doubled(int64 value) { return value * 2; }
-T fn(T) compose<T>(T fn(T) first, T fn(T) second) { return fn copy(T value) { first(second(value)) }; }
+fn invokeBox<T>(CallbackBox<T fn(T)> callback, T value) -> T { return callback.value(value); }
+fn increment(int64 value) -> int64 { return value + 1; }
+fn doubled(int64 value) -> int64 { return value * 2; }
+fn compose<T>(T fn(T) first, T fn(T) second) -> fn (T) -> T { return fn copy(T value) { first(second(value)) }; }
 $macro ID(value:expr) -> expr {
 value
 }
 int64 cleanups = 0;
 int64 effects = 0;
-bool tick() { effects += 1; return true; }
-Result<Result<int64, MessageError>, MessageError> nested(int64 value) {
+fn tick() -> bool { effects += 1; return true; }
+fn nested(int64 value) -> Result<Result<int64, MessageError>, MessageError> {
     if (value % 5 == 0) { return MessageError::from("outer"); }
     if (value % 3 == 0) { return Ok(Fail(MessageError::from("inner"))); }
     return Ok(Ok(value * 2));
 }
-Result<int64, Error> compute(int64 value) {
+fn compute(int64 value) -> Result<int64, Error> {
     defer { cleanups += 1; }
     int64 number = (nested($ID(value))?)?;
     return match(number % 2) { 0 => { number + 1 } _ => { number + 2 } };
 }
-void main() {
+fn main() {
     CallbackBox<int64 fn(int64)> callback;
     callback.value = increment;
     assert(invokeBox(callback, (int64)3) == 4);
@@ -34,11 +34,11 @@ void main() {
             } }
         Fail(_) => { assert(false); }
     }
-    int64 first = 3;
-    int64 second = 4;
+    let mut first = 3;
+    let mut second = 4;
     assert(structural(&first, &second, true) == 3 && structural(&first, &second, false) == 3);
-    int64 original = 9;
-    int64 mut& alias = reference(&original);
+    let mut original : int64 = 9;
+    int64 &mut alias = reference(&original);
     alias += 1;
     assert(original == 10 && identity(callback).value(4) == 5);
     let (left, right) = (invokeBox(callback, (int64)3), (int64)8);

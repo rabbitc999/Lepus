@@ -1,5 +1,5 @@
-interface Valued {
-    int64 value();
+trait Valued {
+    fn value() -> int64 ;
 };
 
 struct Plain {
@@ -10,6 +10,6 @@ struct MyBox<T: Valued> {
     T value;
 };
 
-void main() {
-    MyBox<Plain> bad;
+fn main() {
+    let mut bad : MyBox<Plain>;
 }

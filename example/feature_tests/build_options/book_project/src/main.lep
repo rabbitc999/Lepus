@@ -1,4 +1,4 @@
-void main() {
+fn main() {
     assert($!A);
     assert($!B);
     println("book toml ok");

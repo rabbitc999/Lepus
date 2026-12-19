@@ -1,1 +1,1 @@
-语法错误：example/samples-error/syntax_limit_do_while.lep 第 1 行第 31 列：期望 MACRO_REPLACE_END / 自增(++) / 自减(--) / 加号(+) 等 44 个之一，实际是 左花括号({)
+语法错误：example/samples-error/syntax_limit_do_while.lep 第 1 行第 39 列：期望 标识符 / MACRO_REPLACE_END / MACRO_EXPR / MACRO_IDENT 等 64 个之一，实际是 左花括号({)

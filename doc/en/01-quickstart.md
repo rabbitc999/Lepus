@@ -45,14 +45,14 @@ lepus help
 Create `hello.lep`:
 
 ```lepus
-void main() {
+fn main() {
     println("Hello, Lepus!");
 }
 ```
 
 Three things worth noting:
 
-- The entry function is always `main`, returning `void`. Normal completion of `void main` exits with code 0.
+- The entry function is always `main`, returning `void`. Normal completion of `fn main()` exits with code 0.
 - `println` comes from the automatically loaded core library; its full name is `println`, and
   the prefix can be dropped when there is no name clash.
 - Semicolons and braces work as in C-family languages — deliberately so. Lepus borrows C's expression
@@ -82,7 +82,7 @@ lepus hello.lep Alice "two words"
 When you need arguments, write the entry as:
 
 ```lepus
-void main(List<String> arguments) {
+fn main(List<String> arguments) {
     println("hello, {}", arguments[0]);
 }
 ```

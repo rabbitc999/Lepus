@@ -44,11 +44,11 @@ total
 }
 '''
     cases=[
-        ('fields',fields+'void main(){Data d;d.a=4;d.b=5;assert($SUM<Data>(d)==9);}',None),
-        ('empty',fields+'struct Empty{} void main(){Empty e;assert($SUM<Empty>(e)==0);}',None),
-        ('generic',fields+'struct Box<T>{T a;T b;} void main(){Box<int64> b;b.a=2;b.b=3;assert($SUM<Box<int64>>(b)==5);}',None),
-        ('condition',conditions+'void main(){assert($CHOOSE(true)==7);}',None),
-        ('condition_false',conditions.replace('7\n} $else {\nmissing(undeclared)','missing(undeclared)\n} $else {\n8')+'void main(){assert($CHOOSE(false)==8);}',None),
+        ('fields',fields+'fn main() {Data d;d.a=4;d.b=5;assert($SUM<Data>(d)==9);}',None),
+        ('empty',fields+'struct Empty{} fn main() {Empty e;assert($SUM<Empty>(e)==0);}',None),
+        ('generic',fields+'struct Box<T>{T a;T b;} fn main() {Box<int64> b;b.a=2;b.b=3;assert($SUM<Box<int64>>(b)==5);}',None),
+        ('condition',conditions+'fn main() {assert($CHOOSE(true)==7);}',None),
+        ('condition_false',conditions.replace('7\n} $else {\nmissing(undeclared)','missing(undeclared)\n} $else {\n8')+'fn main() {assert($CHOOSE(false)==8);}',None),
         ('field_condition','''
 struct Data{int64 a;String b;int64 c;}
 $macro SUM<T>(v:value) -> expr {
@@ -60,28 +60,28 @@ int64 local=$member(v,field);total+=local;
 }
 total
 }
-void main(){Data d;d.a=3;d.b="text";d.c=4;assert($SUM<Data>(d)==7);}
+fn main() {Data d;d.a=3;d.b="text";d.c=4;assert($SUM<Data>(d)==7);}
 ''',None),
-        ('zip',zipdef+'void main(){assert($ZIP(2,3)[4,5]==23);assert($ZIP()[]==0);}',None),
-        ('zip_eval',zipdef+'int64 count=0;int64 next(){count+=1;return count;}void main(){assert($ZIP(next(),next())[next(),next()]==11 && count==4);}',None),
-        ('length',zipdef+'void main(){$ZIP(1,2)[3];}','长度必须一致'),
-        ('arity',zipdef.replace('(a,b) in','(a) in')+'void main(){$ZIP(1)[2];}','数量必须一致'),
-        ('dynamic',conditions+'bool flag(){return true;}void main(){$CHOOSE(flag());}','编译期'),
-        ('source','$macro BAD -> {\n$for (f in $fields<int64>()) {\n0;\n}\n}\nvoid main(){$BAD;}','普通结构体'),
+        ('zip',zipdef+'fn main() {assert($ZIP(2,3)[4,5]==23);assert($ZIP()[]==0);}',None),
+        ('zip_eval',zipdef+'int64 count=0;fn next() -> int64 {count+=1;return count;}fn main() {assert($ZIP(next(),next())[next(),next()]==11 && count==4);}',None),
+        ('length',zipdef+'fn main() {$ZIP(1,2)[3];}','长度必须一致'),
+        ('arity',zipdef.replace('(a,b) in','(a) in')+'fn main() {$ZIP(1)[2];}','数量必须一致'),
+        ('dynamic',conditions+'fn flag() -> bool {return true;}fn main() {$CHOOSE(flag());}','编译期'),
+        ('source','$macro BAD -> {\n$for (f in $fields<int64>()) {\n0;\n}\n}\nfn main() {$BAD;}','普通结构体'),
     ]
-    cases.append(('optional', '\n$macro OPTIONAL(...xs:value) -> expr {\n$if ($count(xs) == 0) {\n10\n} $else {\n20\n}\n}\nvoid main(){assert($OPTIONAL()==10);assert($OPTIONAL(1)==20);}\n',None))
+    cases.append(('optional', '\n$macro OPTIONAL(...xs:value) -> expr {\n$if ($count(xs) == 0) {\n10\n} $else {\n20\n}\n}\nfn main() {assert($OPTIONAL()==10);assert($OPTIONAL(1)==20);}\n',None))
     cases.extend([
-        ('deferred_tail', '$macro LOCAL<T>() -> expr {\nT total=cast<T>(3);\ntotal\n}\nvoid main(){assert($LOCAL<int64>()==3);}\n',None),
-        ('deferred_reference', '$macro INC<T>(mut &x:value) -> expr {\nx+=cast<T>(1);\nx\n}\nvoid main(){int64 x=2;assert($INC<int64>(x)==3 && x==3);}\n',None),
-        ('field_type', 'struct Data{int8 a;int32 b;}\n$macro ONE(T:type) -> expr {\ncast<int64>(cast<T>(1))\n}\n$macro COUNT<T>() -> expr {\nint64 total=0;\n$for (field in $fields<T>()) {\ntotal+=$ONE(field.type);\n}\ntotal\n}\nvoid main(){assert($COUNT<Data>()==2);}\n',None),
-        ('field_write', 'struct Data{int64 a;int64 b;}\n$macro RESET<T>(mut &v:value) -> stmt {\n$for (f in $fields<T>()) {\n$member(v,f)=0;\n}\n}\nvoid main(){Data d;d.a=4;d.b=5;$RESET<Data>(d);assert(d.a==0 && d.b==0);}\n',None),
-        ('field_owner', 'struct First{int64 a;}struct Second{int64 a;}\nvoid main(){Second d;int64 x=$member(d,($fields<First>())[0]);}\n','具体类型不一致'),
-        ('nested_fields', 'struct Data{int64 a;int64 b;}\n$macro NEST<T>() -> expr {\nint64 total=0;\n$for (outer in $fields<T>()) {\n$for (inner in $fields<T>()) {\ntotal+=cast<int64>(outer.index*10+inner.index);\n}\n}\ntotal\n}\nvoid main(){assert($NEST<Data>()==22);}\n',None),
+        ('deferred_tail', '$macro LOCAL<T>() -> expr {\nT total=cast<T>(3);\ntotal\n}\nfn main() {assert($LOCAL<int64>()==3);}\n',None),
+        ('deferred_reference', '$macro INC<T>(mut &x:value) -> expr {\nx+=cast<T>(1);\nx\n}\nfn main() {int64 x=2;assert($INC<int64>(x)==3 && x==3);}\n',None),
+        ('field_type', 'struct Data{int8 a;int32 b;}\n$macro ONE(T:type) -> expr {\ncast<int64>(cast<T>(1))\n}\n$macro COUNT<T>() -> expr {\nint64 total=0;\n$for (field in $fields<T>()) {\ntotal+=$ONE(field.type);\n}\ntotal\n}\nfn main() {assert($COUNT<Data>()==2);}\n',None),
+        ('field_write', 'struct Data{int64 a;int64 b;}\n$macro RESET<T>(mut &v:value) -> stmt {\n$for (f in $fields<T>()) {\n$member(v,f)=0;\n}\n}\nfn main() {Data d;d.a=4;d.b=5;$RESET<Data>(d);assert(d.a==0 && d.b==0);}\n',None),
+        ('field_owner', 'struct First{int64 a;}struct Second{int64 a;}\nfn main() {Second d;int64 x=$member(d,($fields<First>())[0]);}\n','具体类型不一致'),
+        ('nested_fields', 'struct Data{int64 a;int64 b;}\n$macro NEST<T>() -> expr {\nint64 total=0;\n$for (outer in $fields<T>()) {\n$for (inner in $fields<T>()) {\ntotal+=cast<int64>(outer.index*10+inner.index);\n}\n}\ntotal\n}\nfn main() {assert($NEST<Data>()==22);}\n',None),
     ])
-    cases.append(('outside', 'void main(){\n$if (true) {\nint64 x=1;\n}\nassert(x==1);\n}', None))
-    cases.append(('field_shadow', 'struct Data{int64 a;int64 b;}\n$macro SHADOW<T>() -> expr {\nint64 total=0;\n$for (field in $fields<T>()) {\n{int64 field=7;total+=field;}\ntotal+=cast<int64>(field.index);\nint64 field=3;total+=field;\n}\ntotal\n}\nvoid main(){assert($SHADOW<Data>()==21);}\n',None))
-    cases.append(('field_pattern_shadow', 'struct Data{int64 a;int64 b;}enum Box{Value(int64 value),Empty}\n$macro SHADOW<T>(box:value) -> expr {\nint64 total=0;\n$for (field in $fields<T>()) {\nmatch(box){Value(field)=>{total+=field;} Empty=>{}}\ntotal+=cast<int64>(field.index);\n}\ntotal\n}\nvoid main(){Box box=Box::Value(3);assert($SHADOW<Data>(box)==7);}\n',None))
-    cases.append(('field_foreach_shadow', 'struct Data{int64 a;int64 b;}\n$macro SHADOW<T>(items:value) -> expr {\nint64 total=0;\n$for (field in $fields<T>()) {\nfor(field in items){total+=field;}\ntotal+=cast<int64>(field.index);\n}\ntotal\n}\nvoid main(){List<int64> items;items.push(1);items.push(2);assert($SHADOW<Data>(items)==7);}\n',None))
+    cases.append(('outside', 'fn main() {\n$if (true) {\nint64 x=1;\n}\nassert(x==1);\n}', None))
+    cases.append(('field_shadow', 'struct Data{int64 a;int64 b;}\n$macro SHADOW<T>() -> expr {\nint64 total=0;\n$for (field in $fields<T>()) {\n{int64 field=7;total+=field;}\ntotal+=cast<int64>(field.index);\nint64 field=3;total+=field;\n}\ntotal\n}\nfn main() {assert($SHADOW<Data>()==21);}\n',None))
+    cases.append(('field_pattern_shadow', 'struct Data{int64 a;int64 b;}enum Box{Value(int64 value),Empty}\n$macro SHADOW<T>(box:value) -> expr {\nint64 total=0;\n$for (field in $fields<T>()) {\nmatch(box){Value(field)=>{total+=field;} Empty=>{}}\ntotal+=cast<int64>(field.index);\n}\ntotal\n}\nfn main() {Box box=Box::Value(3);assert($SHADOW<Data>(box)==7);}\n',None))
+    cases.append(('field_foreach_shadow', 'struct Data{int64 a;int64 b;}\n$macro SHADOW<T>(items:value) -> expr {\nint64 total=0;\n$for (field in $fields<T>()) {\nfor(field in items){total+=field;}\ntotal+=cast<int64>(field.index);\n}\ntotal\n}\nfn main() {List<int64> items;items.push(1);items.push(2);assert($SHADOW<Data>(items)==7);}\n',None))
     if options.case:
         cases = [case for case in cases if case[0] in options.case]
         assert cases, options.case

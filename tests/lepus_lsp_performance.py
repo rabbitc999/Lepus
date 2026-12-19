@@ -39,9 +39,9 @@ def main():
             quota.append(file)
         project = work / 'project'; project.mkdir()
         dependency = project / 'dep.lep'
-        dependency.write_text('module dep;\nint64 read(){return 1;}', encoding='utf-8')
+        dependency.write_text('module dep;\nfn read() -> int64 {return 1;}', encoding='utf-8')
         path = project / 'main.lep'; uri = path.as_uri()
-        text = 'import dep;\nvoid main(){String emoji="😀";int64 value=dep::read();return;}\n'
+        text = 'import dep;\nfn main() {String emoji="😀";int64 value=dep::read();return;}\n'
         path.write_text(text, encoding='utf-8')
         server = Transport(binary, project)
         server.query('initialize', dict(rootUri=project.as_uri()))
@@ -79,12 +79,12 @@ def main():
         assert 'bool value' in hover['contents']['value'], hover
         server.diagnostic(uri, 2, lambda values: not values)
         # 未保存依赖改变返回类型，未改动的入口也必须重新诊断。
-        text = 'import dep;\nvoid main(){int64 value=dep::read();return;}\n'
+        text = 'import dep;\nfn main() {int64 value=dep::read();return;}\n'
         server.send(dict(method='textDocument/didChange',params=dict(textDocument=dict(uri=uri,version=3),contentChanges=[dict(text=text)])))
         server.diagnostic(uri, 3, lambda values: not values)
         before = len(server.notifications)
         server.send(dict(method='textDocument/didOpen',params={'textDocument':dict(uri=dependency.as_uri(),
-            text='module dep;\nString read(){return "changed";}',version=1)}))
+            text='module dep;\nfn read() -> String {return "changed";}',version=1)}))
         changed = server.diagnostic(uri, 3, lambda values: any(d['severity']==1 for d in values), after=before)
         assert any('String' in d['message'] for d in changed['diagnostics']), changed
         before = len(server.notifications)
@@ -94,7 +94,7 @@ def main():
         for version in range(4, 24):
             server.send(dict(method='textDocument/didChange',params=dict(textDocument=dict(uri=uri,version=version),contentChanges=[dict(text=text)])))
         server.diagnostic(uri, 23, lambda values: not values)
-        assert path.read_text(encoding='utf-8').startswith('import dep;\nvoid main(){String emoji='), '未保存内容写回磁盘'
+        assert path.read_text(encoding='utf-8').startswith('import dep;\nfn main() {String emoji='), '未保存内容写回磁盘'
         cached_files = list((cache/'index').glob('*.json'))
         assert cached_files
         server.close()

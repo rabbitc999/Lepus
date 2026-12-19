@@ -14,7 +14,10 @@ def main():
         root = Path(directory)
         source = root / 'resource.lep'
         data = (root / 'roundtrip.txt').as_posix()
-        source.write_text('import std::io;\nimport std::process;\nResult<FileStream,Error> openStream(String path) {\n    FileStream stream = FileStream::open(path,"w+")?;\n    return Result<FileStream,Error>::Ok(move stream);\n}\nResult<int64,File> failOwned(File owned) {\n    return Result<int64,File>::Fail(move owned);\n}\nResult<int64,File> propagateOwned(File owned) {\n    int64 value = failOwned(move owned)?;\n    return Result<int64,File>::Ok(value);\n}\nstruct FileOwner { File handle; File other; };\nvoid main() {\n    String base = "' + data + '";\n    {\n        File handles[1];\n        File original = File::new(base + ".array-a", "w");\n        handles[0] = move original;\n        assert(fileWrite(&handles[0], "first") == 5);\n        handles[0] = File::new(base + ".array-b", "w");\n        assert(readAllText(base + ".array-a").unwrap() == "first");\n        assert(fileWrite(&handles[0], "second") == 6);\n        Process processes[1];\n        Process process = processRun("echo array-process");\n        processes[0] = move process;\n        assert(processRead(&processes[0]) == "array-process");\n    }\n    assert(readAllText(base + ".array-b").unwrap() == "second");\n    {\n        FileOwner owner;\n        owner.other = File::new(base + ".field-other", "w");\n        assert(fileWrite(&owner.other, "other") == 5);\n        owner.handle = File::new(base + ".field-a", "w");\n        assert(fileWrite(&owner.handle, "first") == 5);\n        owner.handle = File::new(base + ".field-b", "w");\n        assert(readAllText(base + ".field-a").unwrap() == "first");\n        assert(fileWrite(&owner.handle, "second") == 6);\n    }\n    assert(readAllText(base + ".field-b").unwrap() == "second");\n    assert(readAllText(base + ".field-other").unwrap() == "other");\n    File failure = File::new(base + ".error", "w");\n    File errorOwner = propagateOwned(move failure).takeError();\n    assert(fileWrite(&errorOwner, "error") == 5);\n    fileClose(&errorOwner);\n    File optional = File::new(base + ".option", "w");\n    Option<File> pending = Option<File>::Value(move optional);\n    File optionOwner = pending.take();\n    assert(fileWrite(&optionOwner, "option") == 6);\n    fileClose(&optionOwner);\n    FileStream stream = openStream("' + data + '").take();\n    assert(stream.write("resource ownership").isOk());\n    assert(stream.seek(0,SeekOrigin::Begin).isOk());\n    assert(stream.read().unwrap() == "resource ownership");\n    stream.close();\n    Result<File,Error> missing = fileOpen("' + data + '.missing","r");\n    String error = missing.takeError();\n    assert(error != "");\n    Process process = processRun("echo opaque-process");\n    assert(processRead(&process) == "opaque-process");\n    assert(processClose(&process) == 0);\n    println("resource ownership OK");\n    return;\n}\n', encoding='utf-8')
+        # 发行版裁剪移除了 std::io 的 FileStream/fileWrite/readAllText 与 std::process 的
+        # 读写包装；File/Process opcode 及其 print/println 成员仍在 core。本测试保留
+        # 不可复制资源在数组、字段、Result、Option 中的交接与借用语义验证。
+        source.write_text('fn failOwned(File owned) -> Result<int64,File> {\n    return Result<int64,File>::Fail(move owned);\n}\nfn propagateOwned(File owned) -> Result<int64,File> {\n    int64 value = failOwned(move owned)?;\n    return Result<int64,File>::Ok(value);\n}\nstruct FileOwner { File handle; File other; };\nfn main() {\n    String base = "' + data + '";\n    {\n        File handles[1];\n        File original = File::new(base + ".array-a", "w");\n        handles[0] = move original;\n        assert(handles[0].print("first") == 5);\n        handles[0] = File::new(base + ".array-b", "w");\n        assert(handles[0].print("second") == 6);\n        Process processes[1];\n        Process process = Process::new("echo array-process");\n        processes[0] = move process;\n    }\n    {\n        FileOwner owner;\n        owner.other = File::new(base + ".field-other", "w");\n        assert(owner.other.print("other") == 5);\n        owner.handle = File::new(base + ".field-a", "w");\n        assert(owner.handle.print("first") == 5);\n        owner.handle = File::new(base + ".field-b", "w");\n        assert(owner.handle.print("second") == 6);\n    }\n    File failure = File::new(base + ".error", "w");\n    File errorOwner = propagateOwned(move failure).takeError();\n    assert(errorOwner.print("error") == 5);\n    File optional = File::new(base + ".option", "w");\n    Option<File> pending = Option<File>::Value(move optional);\n    File optionOwner = pending.take();\n    assert(optionOwner.print("option") == 6);\n    Process process = Process::new("echo opaque-process");\n    println("resource ownership OK");\n    return;\n}\n', encoding='utf-8')
 
         def run(command):
             """保留原始诊断，并在运行失败时停止测试。"""
@@ -26,16 +29,12 @@ def main():
             """让每个 VM 用例使用独立产物，允许与其他专项并行运行。"""
             return run([compiler, 'run', str(path), 'out', str(root / (path.stem + '.vm'))])
         assert 'resource ownership OK' in vm(source)
-        fixture = Path(__file__).resolve().parent / 'fixtures/move_opcode.lep'
-        assert 'opcode move ok' in vm(fixture)
-        borrowed = fixture.parent / 'take_borrowed_payload.lep'
+        # 原 move_opcode / opcode_number_temporaries / opcode_members 三个 fixture 依赖
+        # 已删的大数内建类型与反射能力，随裁剪移除；保留不依赖它们的借用载荷用例。
+        borrowed = Path(__file__).resolve().parent / 'fixtures/take_borrowed_payload.lep'
         assert 'borrowed take ok' in vm(borrowed)
-        numbers = fixture.parent / 'opcode_number_temporaries.lep'
-        assert vm(numbers).splitlines() == ['55', '11']
-        members = fixture.parent / 'opcode_members.lep'
-        assert 'opcode members ok' in vm(members)
-        for expression in ['File value = fileOpen("unused","r").unwrap();', 'Process first; Process second = first;']:
-            source.write_text('import std::io;\nimport std::process;\nvoid main() { ' + expression + ' return; }', encoding='utf-8')
+        for expression in ['File value = File::new("unused","r"); File copy = value;', 'Process first; Process second = first;']:
+            source.write_text('fn main() { ' + expression + ' return; }', encoding='utf-8')
             result = subprocess.run([compiler, '--check', str(source)], capture_output=True, encoding='utf-8', errors='replace', timeout=60)
             assert result.returncode != 0 and '复制' in result.stdout + result.stderr, result.stdout + result.stderr
     print('opcode resources: ownership transfer, borrowed calls and copy rejection passed')

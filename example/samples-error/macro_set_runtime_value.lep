@@ -3,7 +3,7 @@ $let value = 0;
 $set value = input;
 }
 
-void main() {
-    int64 runtime = 2;
+fn main() {
+    let mut runtime : int64 = 2;
     $invalid(runtime);
 }

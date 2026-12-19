@@ -4,8 +4,8 @@ struct Grid {
 struct Entry { String text; List<int64> items; };
 struct TypedGrid { String texts[2, 2]; float64 numbers[2, 2]; List<int64> lists[2, 2]; };
 int64 calls = 0;
-int64 position(int64 value) { calls = calls + 1; return value; }
-void main() {
+fn position(int64 value) -> int64 { calls = calls + 1; return value; }
+fn main() {
     int64 matrix[2, 3];
     matrix[1, 2] = 17;
     assert(matrix[1][2] == 17);
@@ -31,7 +31,7 @@ void main() {
     uint8 bytes[2, 3, 4];
     bytes[1, 2, 3] = 255;
     assert(bytes[1][2][3] == 255);
-    uint8 mut& lastByte = &bytes[1, 2, 3];
+    uint8 &mut lastByte = &bytes[1, 2, 3];
     *lastByte = 7;
     bytes[1, 2, 3]++;
     assert(bytes[1, 2, 3] == 8);

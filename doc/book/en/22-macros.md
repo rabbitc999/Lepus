@@ -3,16 +3,18 @@
 <!-- LANGUAGE NAVIGATION -->
 **English** · [简体中文](../22-预处理与宏.md)
 <!-- END LANGUAGE NAVIGATION -->
+> This release removes some standard-library modules and the big-number/reflection features used by this chapter. Treat the examples as design reference and adapt them to the kept modules in [the standard library overview](../../07-stdlib-overview.md) before running them on the current compiler.
+
 
 This chapter uses braces for macro definitions and control blocks. Use -> category to declare the result, or put the opening brace directly after -> to use the implicit result rules. Enclose conditions, iteration sources and match selectors in parentheses. Put the opening brace on the same line as the header. Template braces delimit expansion. To emit a runtime block, write an ordinary code block inside the template.
 
-Some repetition concerns program structure rather than repeated calls to one function. Macros compose syntax during compilation to reuse that structure, making evaluation count, name origins and type context essential to the interface.
+Some repetition concerns program structure rather than repeated calls to one function. Macros compose syntax during compilation to reuse that structure, making evaluation count, name origins and type context essential to the trait.
 
 Begin with evaluation counts, then generate expressions, statements, module declarations and members. Finally, iterate over struct fields to generate different operations. Separate the structure produced during compilation from the statements executed at runtime.
 
 ## 22.1 Value parameters, references and hygiene
 
-Start with an argument next() that changes state. A macro reusing one result should evaluate once and reuse that value. A macro accepting expression syntax may execute at each placement. Similar-looking calls therefore need an interface that makes the difference explicit.
+Start with an argument next() that changes state. A macro reusing one result should evaluate once and reuse that value. A macro accepting expression syntax may execute at each placement. Similar-looking calls therefore need a trait that makes the difference explicit.
 
 Unannotated parameters use single evaluation per argument: one next() argument runs once, while two separate arguments each run once. Mutating the parameter copy does not update the caller, and copy elimination must preserve behavior. The next section makes value versus expr visible with a counter.
 
@@ -29,9 +31,8 @@ $macro Bump(n) -> stmt {
 $macro RefBump(mut &n:value) -> stmt {
     n = n + 1;
 }
-void main()
-{
-    int64 x = 7;
+fn main() {
+    let mut x : int64 = 7;
     $Bump(x);
     println("{}", x);
     $RefBump(x);
@@ -56,19 +57,19 @@ Value arguments are evaluated in argument order before expr placements execute i
 
 <!-- verify-book -->
 ```lepus
-int64 count = 0;
-int64 next() { count += 1; return count; }
+let mut count : int64 = 0;
+fn next() -> int64 { count += 1; return count; }
 $macro TwiceValue(x: value) -> {
     x + x
 }
 $macro TwiceExpr(x: expr) -> {
     x + x
 }
-void main() {
-    int64 value = $TwiceValue(next());
+fn main() {
+    let mut value : int64 = $TwiceValue(next());
     println("{} {}", value, count);
     count = 0;
-    int64 expression = $TwiceExpr(next());
+    let mut expression : int64 = $TwiceExpr(next());
     println("{} {}", expression, count);
 }
 ```
@@ -89,7 +90,7 @@ Decide whether the macro should reuse a computed value or place syntax at a new 
 
 Ident carries a name, type carries type syntax, and stmt and block carry statements or blocks. These categories describe syntax positions. A generic parameter T and a parameter written T:type have different roles. Category matching does not exempt names, types, borrows or ownership from ordinary checking, and an identifier does not grant permission to mutate its object.
 
-Hygiene associates names with their origins. A template's result can coexist with the caller's result without overwriting it. An undeclared temp in the template cannot be repaired by an unrelated caller variable of that name. Reusable macros therefore do not require callers to avoid a hidden list of temporary names. Interfaces should state explicitly when they affect caller objects.
+Hygiene associates names with their origins. A template's result can coexist with the caller's result without overwriting it. An undeclared temp in the template cannot be repaired by an unrelated caller variable of that name. Reusable macros therefore do not require callers to avoid a hidden list of temporary names. Traits should state explicitly when they affect caller objects.
 
 ## 22.3 Generic parameters and result context
 
@@ -100,12 +101,12 @@ For example, $macro Example<T:res, U:b>(a, b) combines result and argument infor
 <!-- verify-book -->
 ```lepus
 $macro Example<T:res, U:b>(a, b) -> {
-    T left = cast<T>(a);
-    U right = b;
+    let mut left : T = cast<T>(a);
+    let mut right : U = b;
     yield left + cast<T>(right);
 }
-void main() {
-    int32 result = $Example((int64)3, (int16)4);
+fn main() {
+    let mut result : int32 = $Example((int64)3, (int16)4);
     println("{}", result);
 }
 ```
@@ -126,7 +127,7 @@ Fixed parameters describe individual positions. Variadic parameters collect rela
 <!-- verify-book -->
 ```lepus
 $macro vec<T:first>[first,...rest] -> {
-    List<T> result;
+    let mut result : List<T>;
     result.push(first);
     $for (element in rest) {
         result.push(element);
@@ -134,11 +135,10 @@ $macro vec<T:first>[first,...rest] -> {
     yield result;
 }
 
-void main()
-{
-    List<int64> result;
+fn main() {
+    let mut result : List<int64>;
     result.push(99);
-    List<int64> values = $vec[1, 2, 3];
+    let mut values : List<int64> = $vec[1, 2, 3];
     println("{} {} {}", values.len(), values.at(2), result.at(0));
 }
 ```
@@ -161,7 +161,7 @@ An expression computes a value. A module declaration introduces a function or ty
 | --- | --- | --- |
 | -> expr | Expression | Compute or construct a value |
 | -> stmt | Statement in a function | Update an object or print lines |
-| -> item | Module declaration | Generate a function, struct, enum or interface |
+| -> item | Module declaration | Generate a function, struct, enum or trait |
 | -> member | Type member | Generate fields or methods |
 
 Parameter and result categories answer different questions: name:ident accepts a name, while -> item produces module declarations.
@@ -169,16 +169,15 @@ Parameter and result categories answer different questions: name:ident accepts a
 <!-- verify-book -->
 ```lepus
 $macro FUNCTION(name:ident) -> item {
-    int64 name() { return 42; }
+    fn name() -> int64 { return 42; }
 }
 $macro RECORD<T>(name:ident) -> item {
     struct name { T value; }
 }
 $FUNCTION(answer);
 $RECORD<int64>(Score);
-void main()
-{
-    Score score;
+fn main() {
+    let mut score : Score;
     score.value = answer();
     println("{}", score.value);
 }
@@ -192,23 +191,22 @@ FUNCTION places its identifier parameter in a function-name position. Its invoca
 
 RECORD has a separate type parameter T. Its invocation supplies Score as the struct name and int64 as the field type. main declares that type, stores the function result and prints the field.
 
-These invocations belong outside main. An item result cannot be used as the right side of an assignment. Duplicate public names still conflict. Names explicitly supplied through ident form the caller-facing interface; template-local helpers retain hygienic identities.
+These invocations belong outside main. An item result cannot be used as the right side of an assignment. Duplicate public names still conflict. Names explicitly supplied through ident form the caller-facing trait; template-local helpers retain hygienic identities.
 
 ## 22.6 Generating Members Inside a Type
 
 <!-- verify-book -->
 ```lepus
 $macro GET(name:ident, field:ident) -> member {
-    int64 name() { return self.field; }
+    fn name() -> int64 { return self.field; }
 }
 struct Counter
 {
     int64 value;
     $GET(read, value);
 }
-void main()
-{
-    Counter counter;
+fn main() {
+    let mut counter : Counter;
     counter.value = 9;
     println("{}", counter.read());
 }
@@ -222,24 +220,23 @@ Read the definition first: name supplies the method name and field supplies the 
 
 Counter declares value, then generates read in the same type body. This is equivalent in intent to an ordinary int64 read() { return self.value; } method. main stores 9 and reads it back through that method.
 
-The return type is fixed to int64. Add a type parameter when supporting other types. Generated methods undergo normal field, return-type and borrow checks, and conflict with hand-written methods of the same name. Interface member generation can introduce method declarations or defaults, but cannot add instance fields.
+The return type is fixed to int64. Add a type parameter when supporting other types. Generated methods undergo normal field, return-type and borrow checks, and conflict with hand-written methods of the same name. Trait member generation can introduce method declarations or defaults, but cannot add instance fields.
 
 ## 22.7 Categorized Variadic Arguments
 
 <!-- verify-book -->
 ```lepus
-int64 calls = 0;
-int64 next() { calls += 1; return calls; }
+let mut calls : int64 = 0;
+fn next() -> int64 { calls += 1; return calls; }
 $macro SUM(...values:value) -> expr {
-    int64 total = 0;
+    let mut total : int64 = 0;
     $for (value in values) {
         total += value + value;
     }
     total
 }
-void main()
-{
-    int64 result = $SUM(next(), next());
+fn main() {
+    let mut result : int64 = $SUM(next(), next());
     println("{} {}", result, calls);
     println("{}", $SUM());
 }
@@ -272,11 +269,10 @@ $macro SELECT(value:value, p:pattern, body:block) -> expr {
         _ => { 0 }
     }
 }
-void main()
-{
-    int64 x = 100;
-    Pair pair = Values(7, 8);
-    int64 total = $SELECT(pair, Values(x, y), { yield x + y; });
+fn main() {
+    let mut x : int64 = 100;
+    let mut pair : Pair = Values(7, 8);
+    let mut total : int64 = $SELECT(pair, Values(x, y), { yield x + y; });
     println("{} {}", total, x);
 }
 ```
@@ -289,7 +285,7 @@ Pair has a variant with two payloads. SELECT evaluates its value once, inserts p
 
 Pair::Values(x, y) binds payloads 7 and 8. The accompanying block uses these bindings to produce 15. The outer x remains 100: a pattern-local binding does not update it.
 
-Union patterns such as 1 | 2 and interface-payload patterns such as Fail::IoError(e) use the normal matching rules from Chapters 10 and 17. For interface filtering in multiple payload positions, keep the type annotations inside the variant parentheses.
+Union patterns such as 1 | 2 and trait-payload patterns such as Fail::IoError(e) use the normal matching rules from Chapters 10 and 17. For trait filtering in multiple payload positions, keep the type annotations inside the variant parentheses.
 
 ## 22.9 Reading Field Metadata
 
@@ -303,8 +299,7 @@ struct Record
     static int64 shared;
     String name;
 }
-void main()
-{
+fn main() {
     println("{}", $fields<Record>().count);
     println("{}", ($fields<Record>())[0].name);
     println("{}", ($fields<Record>())[1].type.name);
@@ -321,7 +316,7 @@ shared is static and is excluded from instance fields. The count is therefore 2,
 
 Metadata is processed during compilation; the program prints generated scalar values. Fields also expose index, id, type and attributes. Types expose nested fields, and annotations expose their names and arguments. Identity values distinguish entities in the current compilation; do not persist them as stable cross-version identifiers.
 
-A metadata collection is not a runtime List, cannot escape into ordinary runtime storage and requires compile-time indices. This interface covers ordinary struct fields; enum and method reflection are separate capabilities.
+A metadata collection is not a runtime List, cannot escape into ordinary runtime storage and requires compile-time indices. This trait covers ordinary struct fields; enum and method reflection are separate capabilities.
 
 ## 22.10 Generating Operations by Field Type
 
@@ -334,7 +329,7 @@ struct Record
     int64 second;
 }
 $macro SUM_FIELDS<T>(&value:value) -> expr {
-    int64 total = 0;
+    let mut total : int64 = 0;
     $for (field in $fields<T>()) {
         $if (field.type.name == "int64") {
             total += $member(value, field);
@@ -342,9 +337,8 @@ $macro SUM_FIELDS<T>(&value:value) -> expr {
     }
     total
 }
-void main()
-{
-    Record record;
+fn main() {
+    let mut record : Record;
     record.first = 3;
     record.name = "Ada";
     record.second = 4;
@@ -378,7 +372,7 @@ struct Record
 }
 $macro JSON_FIELDS<T>(&value:value) -> expr {
     $compile_assert(($fields<T>()).count > 0, "JSON 生成至少需要一个实例字段");
-    String result = "{";
+    let mut result : String = "{";
     $for (field in $fields<T>()) {
         $if (field.index > 0) {
             result = result + ",";
@@ -395,9 +389,8 @@ $macro JSON_FIELDS<T>(&value:value) -> expr {
     }
     result + "}"
 }
-void main()
-{
-    Record record;
+fn main() {
+    let mut record : Record;
     record.name = "Ada";
     record.count = 7;
     record.active = true;
@@ -423,13 +416,13 @@ The single field of JsonType<T> exposes type metadata for T. Records recurse thr
 ```lepus
 import std::json;
 
-String jsonText(String value) {
-    String result = "\"";
-    String digits = "0123456789abcdef";
-    int64 start = 0;
-    int64 i = 0;
+fn jsonText(String value) -> String {
+    let mut result : String = "\"";
+    let mut digits : String = "0123456789abcdef";
+    let mut start : int64 = 0;
+    let mut i : int64 = 0;
     bytes: while (i < value.length()) {
-        int64 byte = match (value.byteAt(i)) {
+        let mut byte : int64 = match (value.byteAt(i)) {
             Value(item) => { (int64)item }
             None => { break bytes; }
         };
@@ -444,12 +437,12 @@ String jsonText(String value) {
     }
     return result + value.slice(start, value.length()) + "\"";
 }
-String jsonBool(bool value) { if (value) { return "true"; } return "false"; }
+fn jsonBool(bool value) -> String { if (value) { return "true"; } return "false"; }
 
 struct JsonType<T> { T item; }
 
 $macro JSON_VALUE(T:type)[value:value] -> expr {
-    String result = "";
+    let mut result : String = "";
     $for (info in $fields<JsonType<T>>()) {
         $if (info.type == String) {
             result = jsonText(value);
@@ -459,7 +452,7 @@ $macro JSON_VALUE(T:type)[value:value] -> expr {
             result = jsonBool(value);
         } $elif (info.type == List<?> || info.type == Set<?>) {
             result = "[";
-            int64 i = 0;
+            let mut i : int64 = 0;
             while (i < value.len()) {
                 if (i > 0) { result += ","; }
                 let item = value.at(i);
@@ -469,7 +462,7 @@ $macro JSON_VALUE(T:type)[value:value] -> expr {
             result += "]";
         } $elif (info.type == Map<String, ?>) {
             result = "{";
-            int64 i = 0;
+            let mut i : int64 = 0;
             while (i < value.len()) {
                 if (i > 0) { result += ","; }
                 let item = value.valAt(i);
@@ -505,16 +498,16 @@ struct Root {
     Set<int64> emptySet;
     Map<String, bool> emptyMap;
 }
-Result<T, MessageError> requireValue<T>(Option<T> value, String description) {
+fn requireValue<T>(Option<T> value, String description) -> Result<T, MessageError> {
     match (value) {
         Value(item) => { return Ok(item); }
         None => {
-            MessageError error = MessageError::from(description);
+            let mut error : MessageError = MessageError::from(description);
             return Fail(error);
         }
     }
 }
-Result<bool, Error> verifyJson(String encoded) {
+fn verifyJson(String encoded) -> Result<bool, Error> {
     let parsed = parse(encoded)?;
     let items = requireValue(parsed.find("items"), "missing items")?;
     let names = requireValue(parsed.find("byName"), "missing byName")?;
@@ -526,8 +519,8 @@ Result<bool, Error> verifyJson(String encoded) {
     assert(requireValue(count.asInt(), "count must be int")? == 42);
     return Ok(true);
 }
-Result<bool, Error> demonstrateJson() {
-    Root value;
+fn demonstrateJson() -> Result<bool, Error> {
+    let mut value : Root;
     value.middle.inner.count = 42;
     value.middle.inner.text = "a\"\\\n";
     value.middle.inner.enabled = true;
@@ -535,16 +528,16 @@ Result<bool, Error> demonstrateJson() {
     value.items.push(8);
     value.unique.add("only");
     value.unique.add("only");
-    List<Leaf> bucket;
+    let mut bucket : List<Leaf>;
     bucket.push(value.middle.inner);
     value.byName.put("b\"ox", bucket);
-    String encoded = $JSON_VALUE(Root)[value];
+    let mut encoded : String = $JSON_VALUE(Root)[value];
     assert(verifyJson(encoded)?);
     println("{}", encoded);
     assert(value.items.len() == 2 && value.unique.len() == 1 && value.byName.len() == 1);
     return Ok(true);
 }
-void main() {
+fn main() {
     match (demonstrateJson()) {
         Ok(_) => {}
         Fail(error) => { println("{}", error.toString()); }
@@ -570,14 +563,13 @@ For a single level, write $for (child in field.ids) and use $member($member(valu
 ```lepus
 $macro DOT(...left:value)[...right:value] -> expr {
     $compile_assert($count(left) == $count(right), "两组长度必须相同");
-    int64 total = 0;
+    let mut total : int64 = 0;
     $for ((a, b) in (left, right)) {
         total += a * b;
     }
     total
 }
-void main()
-{
+fn main() {
     println("{}", $DOT(2, 3)[4, 5]);
     println("{}", $DOT()[]);
 }
@@ -616,8 +608,7 @@ $macro DESCRIBE<T>() -> stmt {
         }
     }
 }
-void main()
-{
+fn main() {
     $DESCRIBE<Message>();
 }
 ```
@@ -639,33 +630,30 @@ DESCRIBE obtains descriptors with `$variants<T>()`. The outer compile-time loop 
 
 main invokes the macro. Iteration happens during compilation; the generated println statements execute at runtime. Variants and payloads expose name, index and id. Variants additionally expose payloads, and payloads expose type. A payload is not a struct field and cannot be passed to `$member`.
 
-## 22.13 Querying Methods and Interfaces
+## 22.13 Querying Methods and Traits
 
-Method metadata describes declared operations; interface metadata describes inherited contracts.
+Method metadata describes declared operations; trait metadata describes inherited contracts.
 
 <!-- verify-book -->
 ```lepus
-interface Base
+trait Base
 {
-    int64 read();
+    fn read() -> int64 ;
 }
-interface Named: Base
+trait Named: Base
 {
-    String label();
+    fn label() -> String ;
 }
-struct Counter: Named
-{
-    int64 read()
-    {
+struct Counter { }
+impl Named for Counter {
+    fn read() -> int64 {
         return 7;
     }
-    String label()
-    {
+    fn label() -> String {
         return "counter";
     }
 }
-void main()
-{
+fn main() {
     println("{}", $methods<Counter>().count);
     println("{}", ($methods<Counter>())[0].name);
     println("{}", $interfaces<Counter>().count);
@@ -686,28 +674,27 @@ Base declares read. Named inherits Base and adds label. Counter implements both 
 
 The first two output statements query methods: the count is 2 and the first source method is read. The parameters collection excludes the implicit receiver; each parameter exposes name, type, hasDefault and isVariadic. Methods also expose result, declaringType, isStatic, isConstructor, hasBody and isInherited. Compiler-supplied toString is excluded.
 
-The remaining statements inspect interfaces. Counter explicitly lists Named and inherits Base through it, so the count is 2. Traversal is source-order depth-first, deduplicating repeated bases. Named is direct and Base is inherited. Boolean output is 1 and 0, as elsewhere in this book.
+The remaining statements inspect traits. Counter explicitly lists Named and inherits Base through it, so the count is 2. Traversal is source-order depth-first, deduplicating repeated bases. Named is direct and Base is inherited. Boolean output is 1 and 0, as elsewhere in this book.
 
 Use these collections in `$for (method in $methods<T>())` or `$for (contract in $interfaces<T>())`. A nested `$for (parameter in method.parameters)` reads parameters. Queries do not create callable machine pointers. Indices must be compile-time nonnegative constants. Collections and descriptors cannot escape into runtime storage; id only distinguishes identities within the current compilation.
 
 ### Receivers and associated types
 
-The interface declaring a method and the object receiving a call are separate pieces of information. An associated type likewise distinguishes an interface requirement from an implementation's definition.
+The trait declaring a method and the object receiving a call are separate pieces of information. An associated type likewise distinguishes a trait requirement from an implementation's definition.
 
 <!-- verify-book -->
 ```lepus
-interface Source
+trait Source
 {
     type Item;
-    Item get();
+    fn get() -> Item ;
 }
-struct Numbers: Source
-{
+struct Numbers { }
+impl Source for Numbers {
     type Item = int64;
-    Item get() { return 7; }
+    fn get() -> Item { return 7; }
 }
-void main()
-{
+fn main() {
     println("{} {}", ($interfaces<Numbers>())[0].associatedTypes[0].name,
         ($interfaces<Numbers>())[0].associatedTypes[0].type.name);
     println("{}", ($methods<Numbers>())[0].receiverType.name);
@@ -722,7 +709,7 @@ Numbers
 
 Source requires an Item definition and uses it as get's result type. Numbers supplies int64, so get returns an integer.
 
-Main first reads the associated type from Numbers' first implemented interface: name is Item and type.name is int64. An interface requirement without an implementation has hasDefinition set to false. Test it in a compile-time condition before reading type. Associated types also support `$for (item in contract.associatedTypes)`.
+Main first reads the associated type from Numbers' first implemented trait: name is Item and type.name is int64. A trait requirement without an implementation has hasDefinition set to false. Test it in a compile-time condition before reading type. Associated types also support `$for (item in contract.associatedTypes)`.
 
 The second statement reads get's receiver, producing Numbers. An inherited default method retains the queried receiverType and its original declaringType. Static factories have no caller receiver; check hasReceiver before querying receiverType.
 
@@ -748,16 +735,15 @@ A break passed to a macro still targets the caller's loop. A loop introduced by 
 <!-- verify-book -->
 ```lepus
 $macro RUN_ONCE(body:block) -> stmt {
-    int64 round = 0;
+    let mut round : int64 = 0;
     while (round < 1)
     {
         round += 1;
         body;
     }
 }
-void main()
-{
-    int64 visited = 0;
+fn main() {
+    let mut visited : int64 = 0;
     loop
     {
         visited += 1;
@@ -804,10 +790,9 @@ $macro broken(value) -> {
     yield temp;
 }
 
-void main()
-{
-    List<int64> temp;
-    List<int64> values = $broken(1);
+fn main() {
+    let mut temp : List<int64>;
+    let mut values : List<int64> = $broken(1);
 }
 ```
 
@@ -817,7 +802,7 @@ void main()
 
 Broken uses temp without declaring it in the template's scope or receiving its source as a parameter. Main's equally spelled temp belongs to the caller. Hygienic name resolution does not connect those identities automatically.
 
-The example therefore fails during compilation and has no normal runtime output. Repair the interface by explicitly supplying the needed object, or declare a genuine local list inside the macro. A hidden caller variable of the same name is not a repair. Value supplies an element, not a list source.
+The example therefore fails during compilation and has no normal runtime output. Repair the trait by explicitly supplying the needed object, or declare a genuine local list inside the macro. A hidden caller variable of the same name is not a repair. Value supplies an element, not a list source.
 
 
 ### Counterexample: writing the caller’s matching name
@@ -831,8 +816,8 @@ $macro ADD(amount:value) -> stmt {
 
 }
 
-void main() {
-    int64 total = 7;
+fn main() {
+    let mut total : int64 = 7;
     $ADD(2);
 }
 ```
@@ -856,8 +841,7 @@ Use $replace for a one-line template. It shares hygienic AST substitution.
 ```lepus
 $replace ADD(a, b) a + b
 $replace LIMIT 100
-void main()
-{
+fn main() {
     println("{}", $ADD(2, 3) * 10);
     println("{}", $LIMIT + 1);
 }
@@ -881,9 +865,8 @@ $macro SHOW(x) -> {
 $macro MAKE(a, b) -> {
     $concat(a, b)
 }
-int64 itemCount = 9;
-void main()
-{
+let mut itemCount : int64 = 9;
+fn main() {
     println("{}", $SHOW(1 + 2));
     println("{}", $MAKE(item, Count));
     println("{}", $module);
@@ -908,7 +891,7 @@ $module gives the module name. $file and $line provide source information for di
 `$system` and `$cpu` are bare string constants describing the target program's operating system and architecture. Windows, macOS and Linux use `"win"`, `"mac"` and `"linux"`; common architecture names are `"amd64"`, `"arm64"` and `"arm32"`. Cross builds use the selected target rather than the compiler host. CPU tuning through `--cpu` does not change the architecture macro. Name normalization does not add native output targets; consult the LLVM build chapter for supported targets.
 
 ```csharp
-void main() {
+fn main() {
     println("system={}, cpu={}", $system, $cpu);
     println("A={}, B={}", $!A, $!B);
 }
@@ -945,8 +928,7 @@ $macro NUMBER(value) -> expr {
         0
     }
 }
-void main()
-{
+fn main() {
     println("{} {}", $CLASSIFY(name), $CLASSIFY(1 + 2));
     println("{} {}", $NUMBER(42), $NUMBER(noSuchFunction()));
 }
@@ -970,7 +952,7 @@ Ordered groups preserve their delimiter shapes. For `$macro ADD[a](b){c} -> expr
 <!-- verify-book -->
 ```lepus
 $macro SUM(...values:value) -> expr {
-    int64 total = 0;
+    let mut total : int64 = 0;
     $for (value in values) {
         total += value;
     }
@@ -979,8 +961,7 @@ $macro SUM(...values:value) -> expr {
 $macro FORWARD(...values:value) -> expr {
     $SUM(values)
 }
-void main()
-{
+fn main() {
     println("{}", $FORWARD(2, 3, 4));
     $assert($FORWARD() == 0);
 }
@@ -996,22 +977,21 @@ Single evaluation for value parameters survives forwarding. Forwarded expr param
 
 $std::core::assert explicitly qualifies a macro by module. Use visible imported names or qualify them when the source needs to be explicit. Ordinary function calls and macro calls retain their respective call syntax.
 
-### Interface derivation in a member macro
+### Trait derivation in a member macro
 
 This member macro generates a method that counts instance fields. The static loop expands at compile time, and the method executes the generated statements.
 
 <!-- verify-book -->
 ```lepus
-interface Count
+trait Count
 {
-    int64 count();
+    fn count() -> int64 ;
 }
 
 $macro Count<T>(method:ident) -> member {
     $implement Count;
-    int64 method()
-    {
-        int64 result = 0;
+    fn method() -> int64 {
+        let mut result : int64 = 0;
         $for (field in $fields<T>()) {
             result += 1;
         }
@@ -1026,10 +1006,9 @@ struct Record
     $Count<Record>(count);
 }
 
-void main()
-{
-    Record record;
-    Count counted = record;
+fn main() {
+    let mut record : Record;
+    let mut counted : Count = record;
     println("fields={}", counted.count());
 }
 ```
@@ -1038,37 +1017,37 @@ void main()
 fields=2
 ```
 
-The `Count` interface requires an instance method returning an integer. The macro’s `$implement Count;` adds that interface to the host type. The call `$Count<Record>(count);` supplies the type `Record` and the method name `count` explicitly. The `method:ident` parameter uses the caller’s name for the generated method, while local variables inside the macro remain hygienic.
+The `Count` trait requires an instance method returning an integer. The macro’s `$implement Count;` adds that trait to the host type. The call `$Count<Record>(count);` supplies the type `Record` and the method name `count` explicitly. The `method:ident` parameter uses the caller’s name for the generated method, while local variables inside the macro remain hygienic.
 
-The static loop emits an increment for each of the two instance fields. It reads no field values and copies no string. The call through an interface value verifies that the generated method satisfies the interface signature.
-
-
-In a generic member macro, `$implement Count<T>;` uses the macro's type argument, and `$implement Count<String>;` fixes it to String, provided the declared Count interface accepts a type parameter. The host must provide all required methods after expansion.
+The static loop emits an increment for each of the two instance fields. It reads no field values and copies no string. The call through a trait value verifies that the generated method satisfies the trait signature.
 
 
-### Adding an interface from a member macro
+In a generic member macro, `$implement Count<T>;` uses the macro's type argument, and `$implement Count<String>;` fixes it to String, provided the declared Count trait accepts a type parameter. The host must provide all required methods after expansion.
 
-The macro registers `Read<U>` with the host and generates the required method. At `$AUTO<int64>(read, label)`, the interface becomes `Read<int64>`. Assignments to `Read<int64>` and `Named` exercise ordinary interface dispatch.
+
+### Adding a trait from a member macro
+
+The macro registers `Read<U>` with the host and generates the required method. At `$AUTO<int64>(read, label)`, the trait becomes `Read<int64>`. Assignments to `Read<int64>` and `Named` exercise ordinary trait dispatch.
 
 <!-- verify-book -->
 ```lepus
-interface Read<T> { T read(); }
-interface Named { String label(); }
+trait Read<T> { fn read() -> T ; }
+trait Named { fn label() -> String ; }
 $macro AUTO<U>(reader:ident, labeler:ident) -> member {
     $implement Read<U>;
     $implement Named;
-    U reader() { return self.value; }
-    String labeler() { return "auto"; }
+    fn reader() -> U { return self.value; }
+    fn labeler() -> String { return "auto"; }
 }
 struct Entry {
     int64 value;
     $AUTO<int64>(read, label);
 }
-void main() {
-    Entry entry;
+fn main() {
+    let mut entry : Entry;
     entry.value = 42;
-    Read<int64> reader = entry;
-    Named named = entry;
+    let mut reader : Read<int64> = entry;
+    let mut named : Named = entry;
     println("{} {}", reader.read(), named.label());
 }
 ```
@@ -1081,7 +1060,7 @@ void main() {
 
 Debug uses `($type<T>()).qualifiedName` to display the declaring module and concrete generic arguments. It omits the default `program::` prefix.
 
-The standard Debug interface declares String debug(). Call `$std::macro::Debug<T>(debug);` in the body of a structure or enumeration to generate the implementation from its instance fields or active variant payloads.
+The standard Debug trait declares String debug(). Call `$std::macro::Debug<T>(debug);` in the body of a structure or enumeration to generate the implementation from its instance fields or active variant payloads.
 
 <!-- verify-book -->
 ```lepus
@@ -1101,13 +1080,12 @@ enum Event
     $std::macro::Debug<Event>(debug);
 };
 
-void main()
-{
-    Reading reading;
+fn main() {
+    let mut reading : Reading;
     reading.sensor = "温度";
     reading.value = 23;
     println("{}", reading.debug());
-    Event event = Updated(reading, true);
+    let mut event : Event = Updated(reading, true);
     println("{}", event.debug());
 }
 ```
@@ -1127,13 +1105,13 @@ Newlines, carriage returns, tabs, quotes and backslashes are escaped. Other ASCI
 
 Nested user types must implement Debug. A handwritten implementation can omit sensitive fields or shorten output. Derivation rejects an existing debug method instead of replacing it. Arrays, references, function values and containers without a Debug contract are rejected at compile time. An owned resource can provide a borrowing Debug method without becoming copyable.
 
-Debug output is for inspection, has no cross-version format guarantee, and is not a JSON or persistence format. User-facing error descriptions still use Error.toString. The generated method follows the ordinary interface, type and borrow checks.
+Debug output is for inspection, has no cross-version format guarantee, and is not a JSON or persistence format. User-facing error descriptions still use Error.toString. The generated method follows the ordinary trait, type and borrow checks.
 
 ### Generate equality, hashing and cloning with member macros
 
-Equality, cloning and hashing often follow a model’s field structure. Standard member macros generate the methods for those interfaces.
+Equality, cloning and hashing often follow a model’s field structure. Standard member macros generate the methods for those traits.
 
-Point declares the three interfaces and calls the corresponding member macros in its type body. The program compares a copy with its source, then changes one field and compares them again.
+Point declares the three traits and calls the corresponding member macros in its type body. The program compares a copy with its source, then changes one field and compares them again.
 
 <!-- verify-book -->
 ```lepus
@@ -1149,14 +1127,13 @@ struct Point
     $std::macro::Clone<Point>(clone);
 };
 
-void main()
-{
-    Point origin;
+fn main() {
+    let mut origin : Point;
     origin.x = 0;
     origin.y = 0;
     origin.label = "O";
 
-    Point copy = origin.clone();
+    let mut copy : Point = origin.clone();
     println("equal={}", origin == copy);
     println("sameHash={}", origin.hash(origin) == copy.hash(copy));
 
@@ -1173,7 +1150,7 @@ afterChange=0
 original=O
 ```
 
-The three member macros add the Equal, Hash, and Clone interfaces to Point. All three instance fields participate in the generated methods. Origin starts with coordinates zero, zero and label O. Cloning preserves those contents, making equal and sameHash true. The latter compares hash results rather than checking a fixed numeric hash.
+The three member macros add the Equal, Hash, and Clone traits to Point. All three instance fields participate in the generated methods. Origin starts with coordinates zero, zero and label O. Cloning preserves those contents, making equal and sameHash true. The latter compares hash results rather than checking a fixed numeric hash.
 
 Changing copy.label to O2 changes overall equality even though coordinates still match. AfterChange becomes false while origin.label stays O, demonstrating independent mutation. Equal objects require consistent hashes, but equal hashes alone do not prove equality or provide persistent identity.
 
@@ -1203,13 +1180,12 @@ struct BookRecord
     $std::macro::Clone<BookRecord>(clone);
 }
 
-void main()
-{
-    BookRecord original;
+fn main() {
+    let mut original : BookRecord;
     original.key.label = "left";
     original.key.id = 7;
-    BookRecord copied = original.clone();
-    Map<BookKey, int64> cache;
+    let mut copied : BookRecord = original.clone();
+    let mut cache : Map<BookKey, int64>;
     cache.put(original.key, 10);
     println("{} {} {}", original == copied,
             original.hash(original) == copied.hash(copied),
@@ -1244,9 +1220,8 @@ struct Profile
     $Json<Profile>(toJson, fromJson);
 }
 
-void main()
-{
-    Profile profile;
+fn main() {
+    let mut profile : Profile;
     profile.id = 7;
     profile.name = "Ada";
     profile.secret = "internal";
@@ -1280,7 +1255,7 @@ Missing required fields, unknown keys, wrong types and out-of-range values retur
 
 Supported values include all base numeric types, bool, char, String, List, Set, String-keyed Map and recursively supported Option/Result. char encodes as a byte number. uint64 above the signed 64-bit range encodes as a decimal string to preserve precision. Floats must be finite and decoding checks the destination width. Enums use objects with $variant and $values in payload declaration order.
 
-Nested user types must also derive Json. References, functions, dynamic interfaces, arrays, noncopyable resources and other unsupported types fail at compile time, including skipped fields. Existing toJson/fromJson methods are never replaced. The implementation generates ordinary concrete methods. The `--no-reflection` option still allows these methods and their field annotations.
+Nested user types must also derive Json. References, functions, dynamic traits, arrays, noncopyable resources and other unsupported types fail at compile time, including skipped fields. Existing toJson/fromJson methods are never replaced. The implementation generates ordinary concrete methods. The `--no-reflection` option still allows these methods and their field annotations.
 
 Json derivation does not expose runtime fields through @Reflect. These are separate choices. Existing reflected types without Json derivation retain their previous serialization policy. Debug in Chapter 22 is for inspection, not JSON persistence.
 
@@ -1305,7 +1280,7 @@ $macro IS_PRIME_UNDER_49(value) -> expr {
     is_prime
 }
 
-void main() {
+fn main() {
     assert($IS_PRIME_UNDER_49(47));
     assert(!$IS_PRIME_UNDER_49(25));
     assert(!$IS_PRIME_UNDER_49(-7));
@@ -1336,7 +1311,7 @@ $macro SHOW_CONSTANTS() -> stmt {
     }
 }
 
-void main() {
+fn main() {
     $SHOW_CONSTANTS();
 }
 ```
@@ -1355,7 +1330,7 @@ const int64 BASE = 2;
 const String LABEL = f"base={BASE + 1}";
 
 $if (LABEL != "base=3") {
-    MissingType unselected;
+    let mut unselected : MissingType;
 }
 
 $macro SHOW_INTERPOLATION() -> stmt {
@@ -1375,7 +1350,7 @@ $macro WRAP(value) -> expr {
     message
 }
 
-void main() {
+fn main() {
     const String local = f"local={BASE + 5}";
     assert($WRAP(local) == "[local=7]");
     $SHOW_INTERPOLATION();
@@ -1418,7 +1393,7 @@ $macro PRIMES_TO_30(...candidates: value) -> expr {
     yield primes;
 }
 
-void main() {
+fn main() {
     let primes = $PRIMES_TO_30(
          2,  3,  4,  5,  6,  7,  8,  9, 10,
         11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
@@ -1456,7 +1431,7 @@ $macro TRIAL_PRIME(number, divisor, on_prime: block) -> stmt {
 
 $macro TRIAL_PRIMES(...candidates: value) -> expr {
     int64 primes[15];
-    int64 count = 0;
+    let mut count : int64 = 0;
     $for (candidate in candidates) {
         $let number = candidate;
         $TRIAL_PRIME(number, 2, { primes[count] = number; count += 1; });
@@ -1465,7 +1440,7 @@ $macro TRIAL_PRIMES(...candidates: value) -> expr {
     yield primes;
 }
 
-void main() {
+fn main() {
     let primes = $TRIAL_PRIMES(
          2,  3,  4,  5,  6,  7,  8,  9, 10,
         11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
@@ -1505,7 +1480,7 @@ $macro IS_PRIME(value: value) -> expr {
     prime
 }
 
-void main() {
+fn main() {
     assert(!$IS_PRIME(1));
     assert(!$IS_PRIME(49));
     assert($IS_PRIME(97));
@@ -1544,7 +1519,7 @@ $macro COLLATZ_STEPS(start: value, limit: value) -> expr {
     steps
 }
 
-void main() {
+fn main() {
     assert($COLLATZ_STEPS(1, 0) == 0);
     println("{} {}", $COLLATZ_STEPS(6, 32), $COLLATZ_STEPS(7, 32));
 }
@@ -1563,15 +1538,15 @@ Outside macros, `$if` keeps the first matching branch. An inner condition is eva
 ```lepus
 $if ($!A) {
     $if ($!B) {
-        int64 featureLevel() { return 3; }
+        fn featureLevel() -> int64 { return 3; }
     } $else {
-        int64 featureLevel() { return 2; }
+        fn featureLevel() -> int64 { return 2; }
     }
 } $else {
     $if ($!B) {
-        int64 featureLevel() { return 1; }
+        fn featureLevel() -> int64 { return 1; }
     } $else {
-        int64 featureLevel() { return 0; }
+        fn featureLevel() -> int64 { return 0; }
     }
 }
 ```

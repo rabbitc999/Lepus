@@ -1,2 +1,2 @@
 module shared;
-int64 packageValue() { return 40; }
+fn packageValue() -> int64 { return 40; }

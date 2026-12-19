@@ -1,6 +1,6 @@
 import std::algorithms;
 
-void main() {
-    std::core::List<int64> values;
+fn main() {
+    let mut values : std::core::List<int64>;
     let __ignored1 = std::algorithms::findValue<int64>(values, "text");
 }

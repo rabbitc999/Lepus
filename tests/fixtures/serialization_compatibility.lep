@@ -6,12 +6,12 @@ struct Record { String text; int64 number; List<int64> values; };
 @Reflect
 struct Nullable { Option<String> value; };
 
-void show(String label,List<uint8> bytes) {
+fn show(String label,List<uint8> bytes) {
     let result=std::serialization::deserialize<Record>(bytes);
     if(result.isOk()) { let value=result.unwrap(); println("{}:OK:{}:{}:{}",label,value.text,value.number,value.values.len()); }
     else { println("{}:ERR:{}",label,result.error().toString()); }
 }
-void main() {
+fn main() {
     Record value; value.text="中文\"\\\n"; value.number=0-9223372036854775807-1;
     value.values.push(3); value.values.push(-4);
     let bytes=std::serialization::serialize<Record>(&value).unwrap();

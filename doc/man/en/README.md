@@ -4,7 +4,7 @@
 **English** · [简体中文](../README.md)
 <!-- END LANGUAGE NAVIGATION -->
 
-API queries require the explicit `api` command: `lepus man api std` lists standard-library modules, and `lepus man api std::text::Text` describes a type. Commands such as `lepus man std` or `lepus man std::text::Text` report a usage error and show the corrected command.
+API queries require the explicit `api` command: `lepus man api std` lists standard-library modules, and `lepus man api std::core::String` describes a type. Commands such as `lepus man std` or `lepus man std::core::String` report a usage error and show the corrected command.
 
 `lepus man` queries the standard library index embedded in the executable. Normal queries need neither a network connection, Python, nor the source repository. The full library reference remains in [doc/library](../../library/README.md). This directory documents command behaviour, the JSON structure, and [LSP incremental hints and caching](lsp.md). [中文](README.md)
 
@@ -12,14 +12,14 @@ API queries require the explicit `api` command: `lepus man api std` lists standa
 
 ```sh
 lepus man
-lepus man api std::text
-lepus man api std::text::Text
-lepus man api std::text::Text::split
+lepus man api std::core
+lepus man api std::core::String
+lepus man api std::core::String::split
 lepus man api --search delimiter
 lepus man api --search split --exact
-lepus man --json std::text::Text::split
-lepus man api std::text::Text::split --run
-lepus man --lang en std::text::Text::split
+lepus man --json std::core::String::split
+lepus man api std::core::String::split --run
+lepus man --lang en std::core::String::split
 ```
 
 | Form | Output |
@@ -38,7 +38,7 @@ Standard library qualified targets are accepted, and a module prefix can omit `s
 
 Interactive terminals use colour unless `NO_COLOR` is set. Text over 24 lines uses `less -R` when less is available on PATH. Redirected and JSON output use plain UTF-8. Windows console APIs enable UTF-8 and virtual terminal colours.
 
-Library prose currently retains its existing Chinese source. English mode translate the interface and diagnostics and identify the prose source language. JSON `language` identifies the display language; `sourceLanguage` identifies the documentation source language.
+Library prose currently retains its existing Chinese source. English mode translate the trait and diagnostics and identify the prose source language. JSON `language` identifies the display language; `sourceLanguage` identifies the documentation source language.
 
 ## Running examples
 

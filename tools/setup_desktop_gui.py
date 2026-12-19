@@ -58,7 +58,7 @@ def render_gui_module(template, library):
     if not controls or len({name for name, _ in controls}) != len(controls):
         raise ValueError('GUI 控件清单为空或包含重复名称')
     factories = []
-    names = ['/** 查询清单中的控件名称，非法下标返回空串。 */', 'String controlName(int64 index) {']
+    names = ['/** 查询清单中的控件名称，非法下标返回空串。 */', 'fn controlName(int64 index) -> String {']
     for index, (name, upstream) in enumerate(controls):
         parts = name.split('_')
         name = parts[0] + ''.join(part[:1].upper() + part[1:] for part in parts[1:])

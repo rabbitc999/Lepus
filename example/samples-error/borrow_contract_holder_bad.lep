@@ -1,2 +1,2 @@
-struct View{int64 mut& p;};@Borrow(ret,a)
-View f(int64 mut& a,int64 mut& b){View value;value.p=&b;return value;}void main(){}
+struct View{int64 &mut p;};@Borrow(ret,a)
+fn f(int64 &mut a,int64 &mut b) -> View {let mut value : View;value.p=&b;return value;}fn main() {}

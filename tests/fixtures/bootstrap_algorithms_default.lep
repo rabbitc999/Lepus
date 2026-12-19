@@ -1,17 +1,17 @@
 import std::algorithms;
 
 struct Item { String text; int64 number; };
-String append(String left,String right) { return left+right; }
-bool nonempty(String value) { return len(value)>0; }
-Item increment(Item value) { value.number=value.number+1; return value; }
-bool selected(Item value) { return value.number%2==0; }
-String foldParameter(List<String> source,String initial) {
+fn append(String left,String right) -> String { return left+right; }
+fn nonempty(String value) -> bool { return len(value)>0; }
+fn increment(Item value) -> Item { value.number=value.number+1; return value; }
+fn selected(Item value) -> bool { return value.number%2==0; }
+fn foldParameter(List<String> source,String initial) -> String {
     int64 i=0;
     while (i<source.len()) { initial=append(initial,source[i]); i=i+1; }
     return initial;
 }
 
-void main() {
+fn main() {
     List<String> words=["a","","bc"];
     List<String> kept=std::algorithms::filterValue<String>(words,nonempty);
     assert(kept.len()==2 && kept[1]=="bc");
@@ -37,7 +37,7 @@ void main() {
     assert(filtered.len()==1 && filtered[0].text=="second");
     List<int64> numbers=[1,2,3];
     int64 calls=0;
-    List<int64> counted=std::algorithms::mapValue<int64>(numbers,int64 fn mut(int64 value) { calls=calls+1; return value+calls; });
+    List<int64> counted=std::algorithms::mapValue<int64>(numbers,fn mut (int64 value) -> int64 { calls=calls+1; return value+calls; });
     assert(counted[0]==2 && counted[2]==6);
     assert(numbers[0]==1);
     assert(calls==3);

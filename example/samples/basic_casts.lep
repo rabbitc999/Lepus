@@ -1,4 +1,4 @@
-void main() {
+fn main() {
     bool zero = (bool)0;
     bool nonzero = (bool)-3;
     bool fraction = (bool)0.5;

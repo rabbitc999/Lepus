@@ -3,19 +3,19 @@
  * 结构体析构 = 自己的 `drop()`（只清自己的直接资源）+ 编译器按字段**自动递归析构**：
  * 字段实现 Drop 就调它的 `drop()`，且深到任意层（`Outer.inner`、`C.b.a` 都会到）。所以
  * 结构体的 `drop()` **不要**再手写 `self.字段.drop()`，那样会双重析构。 */
-struct Inner : Drop {
-    int64 id;
+struct Inner {
+    int64 id; } impl Drop for Inner{}; impl Inner {
 
-    void drop() {
+    fn drop() {
         println("inner drop {}", self.id);
     }
 };
 
-struct Outer : Drop {
+struct Outer {
     Inner inner;
-    int64 tag;
+    int64 tag; } impl Drop for Outer{}; impl Outer {
 
-    void drop() {
+    fn drop() {
         println("outer drop tag={}", self.tag);
     }
 };
@@ -24,7 +24,7 @@ struct Wrapper {
     Inner inner;
 };
 
-void main() {
+fn main() {
     {
         Outer item;
         item.inner.id = 7;

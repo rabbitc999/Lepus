@@ -3,14 +3,14 @@
  * UTF-8 内容按字节保存；不把字节下标解释为 Unicode 码点。
  * Closeable 资源仅通过 cloneBytes 显式复制，不声明 Copy 接口。
  */
-struct BootstrapString: Closeable {
+struct BootstrapString{
     std::core::RawStorage<uint8> storage;
     std::core::BarePtr<uint8> data;
-    int64 length;
+    int64 length; } impl Closeable for BootstrapString {}; impl BootstrapString {
 
-    int64 byteLength() { return self.length; }
-    int64 capacity() { return self.storage.capacity(); }
-    void reserve(int64 requested) {
+    fn byteLength() -> int64 { return self.length; }
+    fn capacity() -> int64 { return self.storage.capacity(); }
+    fn reserve(int64 requested) {
         assert(requested >= 0);
         if (requested <= self.storage.capacity()) { return; }
         std::core::RawStorage<uint8> fresh = std::core::RawStorage<uint8>::allocate(requested);
@@ -24,7 +24,7 @@ struct BootstrapString: Closeable {
         self.storage = move(fresh);
         unsafe { self.data = std::core::barePointer<uint8>(self.storage.pointer(0)); }
     }
-    void pushByte(uint8 value) {
+    fn pushByte(uint8 value) {
         if (self.length == self.storage.capacity()) {
             int64 next = 16;
             if (self.length > 0) {
@@ -35,30 +35,30 @@ struct BootstrapString: Closeable {
         }
         unsafe {
             std::core::BarePtr<uint8> pointer = self.data + self.length;
-            uint8 mut& target = std::core::dereference<uint8>(pointer);
+            uint8 &mut target = std::core::dereference<uint8>(pointer);
             *target = value;
         }
         self.length = self.length + 1;
     }
-    uint8 getByte(int64 index) {
+    fn getByte(int64 index) -> uint8 {
         assert(index >= 0 && index < self.length);
         unsafe {
-            uint8 mut& value = std::core::dereference<uint8>(self.data + index);
+            uint8 &mut value = std::core::dereference<uint8>(self.data + index);
             return *value;
         }
     }
-    Option<uint8> byteAt(int64 index) {
+    fn byteAt(int64 index) -> Option<uint8> {
         if (index < 0 || index >= self.length) { return Option<uint8>::None; }
         return Option<uint8>::Value(self.getByte(index));
     }
-    void setByte(int64 index, uint8 value) {
+    fn setByte(int64 index, uint8 value) {
         assert(index >= 0 && index < self.length);
         unsafe {
-            uint8 mut& target = std::core::dereference<uint8>(self.data + index);
+            uint8 &mut target = std::core::dereference<uint8>(self.data + index);
             *target = value;
         }
     }
-    void append(BootstrapString& other) {
+    fn append(BootstrapString& other) {
         int64 count = other.byteLength();
         assert(count <= 9223372036854775807 - self.length);
         self.reserve(self.length + count);
@@ -69,14 +69,14 @@ struct BootstrapString: Closeable {
         }
         self.length = self.length + count;
     }
-    void appendNative(String text) {
+    fn appendNative(String text) {
         List<uint8> bytes = text.bytes();
         assert(bytes.len() <= 9223372036854775807 - self.length);
         self.reserve(self.length + bytes.len());
         int64 i = 0;
         while (i < bytes.len()) { self.pushByte(bytes[i]); i = i + 1; }
     }
-    BootstrapString cloneBytes() {
+    fn cloneBytes() -> BootstrapString {
         BootstrapString result;
         result.reserve(self.length);
         if (self.length > 0) {
@@ -87,7 +87,7 @@ struct BootstrapString: Closeable {
         result.length = self.length;
         return move(result);
     }
-    void fill(uint8 value, int64 count) {
+    fn fill(uint8 value, int64 count) {
         assert(count >= 0);
         self.reserve(count);
         if (count > 0) {
@@ -95,7 +95,7 @@ struct BootstrapString: Closeable {
         }
         self.length = count;
     }
-    int64 indexOf(BootstrapString& needle, int64 start = 0) {
+    fn indexOf(BootstrapString& needle, int64 start = 0) -> int64 {
         if (start < 0) { start = 0; }
         if (start > self.length) { return 0 - 1; }
         int64 width = needle.byteLength();
@@ -108,8 +108,8 @@ struct BootstrapString: Closeable {
         }
         return 0 - 1;
     }
-    void clear() {
+    fn clear() {
         self.length = 0;
     }
-    void close() { self.clear(); self.storage.close(); BarePtr<uint8> empty; self.data = empty; }
+    fn close() { self.clear(); self.storage.close(); BarePtr<uint8> empty; self.data = empty; }
 };

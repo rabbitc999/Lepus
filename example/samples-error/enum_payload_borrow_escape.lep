@@ -1,2 +1,2 @@
-Option<int64 const&> bad() { int64 local = 1; return &local; }
-void main() { bad(); }
+fn bad() -> Option<int64 &const> { let mut local : int64 = 1; return &local; }
+fn main() { bad(); }

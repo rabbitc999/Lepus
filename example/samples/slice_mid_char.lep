@@ -1,6 +1,5 @@
 /* 任意字节端点切片，并用 ASCII 数值验证不完整 UTF-8 字节。 */
-void main()
-{
+fn main() {
     String text = "1！x";
     String prefix = text[0:2];
     String middle = text[2:3];

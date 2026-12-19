@@ -1,14 +1,14 @@
 /** 查询结果不缓存字段值，保留字面量、旧布局和短描述符的查询边界。 */
 import std::memory;
 uint8 literalLike[40];
-void visitOwnedStrings(){
+fn visitOwnedStrings() {
     List<String> values;values.push("abcdef");values.push("xyz");
     for(String item in values){
         int64 i=0;
         while(i<item.byteLength()){assert(item.byteAt(i).unwrap()!=0u);i=i+1;}
     }
 }
-void main(){
+fn main() {
     unsafe {
         int64 descriptor=std::core::__bootStringBuffer(0);
         int64 i=0;
@@ -19,18 +19,18 @@ void main(){
             assert(std::core::__stringStorageKind(descriptor)==1);
             i=i+1;
         }
-        int64 mut& length=(int64 mut&)(descriptor+8);*length=3;
+        int64 &mut length=(int64 &mut)(descriptor+8);*length=3;
         assert(std::core::__stringStorageLength(descriptor)==3);
         std::core::__bootStringDrop(descriptor);
         int64 legacy=std::core::__stringAllocate(12);
-        int64 mut& oldLength=(int64 mut&)legacy;*oldLength=3;
+        int64 &mut oldLength=(int64 &mut)legacy;*oldLength=3;
         assert(std::core::__stringStorageLength(legacy)==3);
         assert(std::core::__stringStorageData(legacy)==legacy+8);
         assert(std::core::__stringStorageCapacity(legacy)==4);
         assert(std::core::__stringStorageKind(legacy)==0);
         std::core::__bootStringDrop(legacy);
         int64 shortHeader=std::core::__stringAllocate(8);
-        int64 mut& marker=(int64 mut&)shortHeader;*marker=0-1;
+        int64 &mut marker=(int64 &mut)shortHeader;*marker=0-1;
         assert(std::core::__stringStorageKind(shortHeader)==1);
         std::core::__stringRelease(shortHeader);
         assert(std::core::__stringStorageLength(0)==0);

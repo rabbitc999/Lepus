@@ -1,55 +1,55 @@
 import generic_monomorphization_models;
 // 外层模板保留未绑定类型，使用时展开内层模板和固定类型。
-interface AuditValue { int64 number(); };
-interface AuditDerived : AuditValue { };
-interface AuditMetric<R> { R metric(); };
-struct AuditMetricBox<T> : AuditMetric<T> { T value; T metric(){return value;} };
-int64 auditMetric<T:AuditMetric<int64>>(T value){return value.metric();}
+trait AuditValue { fn number() -> int64 ; };
+trait AuditDerived : AuditValue { };
+trait AuditMetric<R> { fn metric() -> R ; };
+struct AuditMetricBox<T> { T value; } impl AuditMetric<T> for AuditMetricBox<T>{}; impl AuditMetricBox<T> { fn metric() -> T {return value;} };
+fn auditMetric<T:AuditMetric<int64>>(T value) -> int64 {return value.metric();}
 struct AuditFixed { int64 value; };
 struct AuditPair<T,V> { T first; V second; };
 struct AuditOuter<T> {
     AuditPair<T,AuditFixed> item;
-    AuditPair<AuditPair<T,AuditFixed>,String> deep;
-    static AuditOuter<T> create(T value) { self.item.first=value; }
-    T get() { return item.first; }
-    void replace(AuditPair<T,AuditFixed> value) { item=value; }
-    AuditPair<T,AuditFixed> const& borrow() { return &item; }
-    String label() { return "T AuditOuter<T> \\\" T"; }
+    AuditPair<AuditPair<T,AuditFixed>,String> deep; }; impl AuditOuter<T> {
+    static fn create(T value) -> AuditOuter<T> { self.item.first=value; }
+    fn get() -> T { return item.first; }
+    fn replace(AuditPair<T,AuditFixed> value) { item=value; }
+    fn borrow() -> AuditPair<T,AuditFixed> &const { return &item; }
+    fn label() -> String { return "T AuditOuter<T> \\\" T"; }
 };
 struct AuditReverse<T,V> { AuditPair<V,T> item; };
 struct AuditDefault<T,V=T,W=AuditPair<T,V>> { T first; V second; W nested; };
-struct AuditValueBox<T> : AuditDerived {
-    T value;
-    int64 number() { return value; }
+struct AuditValueBox<T> {
+    T value; } impl AuditDerived for AuditValueBox<T>{}; impl AuditValueBox<T> {
+    fn number() -> int64 { return value; }
 };
-struct AuditChecked<T:AuditValue> { T value; int64 read(){return value.number();} };
+struct AuditChecked<T:AuditValue> { T value; }; impl AuditChecked<T> { fn read() -> int64 {return value.number();} };
 struct AuditStore<T> { static int64 count; T value; };
 struct AuditBorrow<T> { T value; };
 struct AuditLayer<T> { int64 prefix; T value; int64 suffix; };
-T auditPeel<T>(AuditLayer<T> layer){return layer.value;}
-struct AuditNode<T> { T value; AuditNode<T> mut& next; };
-struct AuditTracked<T> : Drop {
+fn auditPeel<T>(AuditLayer<T> layer) -> T {return layer.value;}
+struct AuditNode<T> { T value; AuditNode<T> &mut next; };
+struct AuditTracked<T> {
     static int64 drops;
-    T value;
-    void drop(){AuditTracked<T>::drops=AuditTracked<T>::drops+1;}
+    T value; } impl Drop for AuditTracked<T>{}; impl AuditTracked<T> {
+    fn drop() {AuditTracked<T>::drops=AuditTracked<T>::drops+1;}
 };
 struct _int64_core__String_ { int64 marker; };
 struct AuditCallback<T> { T fn(T) operation; };
 enum AuditChoice<T> { Empty, Value(AuditOuter<T> value); };
-AuditOuter<T> auditWrap<T>(T value) { AuditOuter<T> result;result.item.first=value;return result; }
-T auditRead<T>(AuditOuter<T> value) { return value.item.first; }
-T auditDeepRead<T>(AuditPair<AuditPair<T,AuditFixed>,String> value) { return value.first.first; }
-T auditListRead<T>(List<AuditOuter<T>> values){return values[0].item.first;}
-int64 auditNumber<T:AuditValue>(T value){return value.number();}
-V auditDefault<T,V=T>(T value){V result=value;return result;}
-V auditNestedDefault<T,V=AuditPair<T,AuditFixed>>(T value){V result;result.first=value;return result;}
-T auditIdentity<T>(T value){return value;}
-int64 auditIncrement(int64 value){return value+1;}
-int64 auditImported<T:generic_monomorphization_models::Value>(T value){return value.number();}
-T auditImportedInner<T>(generic_monomorphization_models::Inner<T,Fixed> value){return value.first;}
-T auditBareInner<T>(Inner<T,Fixed> value){return value.first;}
+fn auditWrap<T>(T value) -> AuditOuter<T> { AuditOuter<T> result;result.item.first=value;return result; }
+fn auditRead<T>(AuditOuter<T> value) -> T { return value.item.first; }
+fn auditDeepRead<T>(AuditPair<AuditPair<T,AuditFixed>,String> value) -> T { return value.first.first; }
+fn auditListRead<T>(List<AuditOuter<T>> values) -> T {return values[0].item.first;}
+fn auditNumber<T:AuditValue>(T value) -> int64 {return value.number();}
+fn auditDefault<T,V=T>(T value) -> V {V result=value;return result;}
+fn auditNestedDefault<T,V=AuditPair<T,AuditFixed>>(T value) -> V {V result;result.first=value;return result;}
+fn auditIdentity<T>(T value) -> T {return value;}
+fn auditIncrement(int64 value) -> int64 {return value+1;}
+fn auditImported<T:generic_monomorphization_models::Value>(T value) -> int64 {return value.number();}
+fn auditImportedInner<T>(generic_monomorphization_models::Inner<T,Fixed> value) -> T {return value.first;}
+fn auditBareInner<T>(Inner<T,Fixed> value) -> T {return value.first;}
 
-void main(){
+fn main() {
     List</* > >> */List<List<int64>>> lexicalNested;
     List<List<int64>> lexicalMiddle;
     List<int64> lexicalInner;
@@ -103,14 +103,14 @@ void main(){
         assert(optional.unwrap().item.first=="original");
         AuditChoice<int64> choice=AuditChoice<int64>::Value(a);
         match(choice){AuditChoice<int64>::Value(value)=>{assert(value.item.first==7);} AuditChoice<int64>::Empty=>{assert(false);}}
-        AuditBorrow<int64 mut&> borrow;int64 local=21;borrow.value=&local;*borrow.value=22;assert(local==22);
+        AuditBorrow<int64 &mut> borrow;let mut local=21;borrow.value=&local;*borrow.value=22;assert(local==22);
         AuditPair<int64,String> tupleCollision;
         AuditBorrow<(int64,String)> tuple;tuple.value=((int64)23,"tuple");
         AuditBorrow<_int64_core__String_> nominal;nominal.value.marker=29;
         assert(tuple.value[0]==23 && tuple.value[1]=="tuple" && nominal.value.marker==29);
         AuditCallback<int64> callback;callback.operation=auditIncrement;assert(callback.operation(30)==31);
         int64 fn(int64) specialized=auditIdentity<int64>;assert(specialized(32)==32);
-        AuditNode<int64> first;AuditNode<int64> second;first.next=&second;first.next.value=37;assert(second.value==37);
+        AuditNode<int64> first;let mut second : AuditNode<int64>;first.next=&second;first.next.value=37;assert(second.value==37);
         generic_monomorphization_models::Outer<String> moduleValue;moduleValue.value.first="module";moduleValue.value.second.value=41;
         assert(moduleValue.value.first=="module" && moduleValue.value.second.value==41);
         assert(auditImportedInner(moduleValue.value)=="module" && auditBareInner(moduleValue.value)=="module");

@@ -17,7 +17,7 @@ def main():
     parser.add_argument('--lepus', type=Path, default=compiler_path())
     compiler = parser.parse_args().lepus.resolve()
     WORK.mkdir(parents=True, exist_ok=True)
-    cases = {'write': ('void main(){int64 x=1;int64 & a=&x;a=2;}', '只读'), 'field': ('struct S{int64 x;};void main(){S s;S & a=&s;a.x=2;}', '只读'), 'container': ('void main(){List<int64> xs;List<int64> & a=&xs;a.push(2);}', '只读'), 'mutable_argument': ('void write(int64 mut& a){a=2;}void main(){int64 x=1;int64 & a=&x;write(a);}', 'const&'), 'escape': ('int64 & bad(){int64 x=1;return &x;}void main(){}', 'LEP1204'), 'unbound': ('void main(){int64 & a;}', '初始化')}
+    cases = {'write': ('fn main() {int64 x=1;int64 & a=&x;a=2;}', '只读'), 'field': ('struct S{int64 x;};fn main() {S s;S & a=&s;a.x=2;}', '只读'), 'container': ('fn main() {List<int64> xs;List<int64> & a=&xs;a.push(2);}', '只读'), 'mutable_argument': ('fn write(int64 &mut a) {a=2;}fn main() {int64 x=1;int64 & a=&x;write(a);}', '&const'), 'escape': ('fn bad() -> int64 & {int64 x=1;return &x;}fn main() {}', 'LEP1204'), 'unbound': ('fn main() {int64 & a;}', '初始化')}
     for name, (text, expected) in cases.items():
         source = WORK / (name + '.lep')
         source.write_text(text, encoding='utf-8')

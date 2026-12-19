@@ -1,7 +1,7 @@
-T identity<T>(T value) {
+fn identity<T>(T value) -> T {
     return value;
 }
 
-void main() {
+fn main() {
     return identity<int64, String>(1);
 }

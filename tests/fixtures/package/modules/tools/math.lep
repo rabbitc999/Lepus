@@ -1,2 +1,2 @@
 module tools::math;
-int64 one() { return 1; }
+fn one() -> int64 { return 1; }

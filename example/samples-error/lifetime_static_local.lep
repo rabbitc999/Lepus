@@ -1,10 +1,10 @@
 /* 局部变量出块就没了，不能声明为 'static */
 @StaticSource(local)
-void keep(int64 mut& a) {
-    int64 local = 1;
+fn keep(int64 &mut a) {
+    let mut local : int64 = 1;
     std::core::println("{} {}", a, local);
 }
-void main() {
-    int64 x = 1;
+fn main() {
+    let mut x : int64 = 1;
     keep(&x);
 }

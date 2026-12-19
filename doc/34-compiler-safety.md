@@ -36,7 +36,6 @@
 | --- | --- |
 | 数据区整数超过 double 的精确范围 | 整数直接按 64 位解析，保留有符号最小值与 uint64 最大值的位模式 |
 | 大浮点数导出为数据区浮点 | 不再无条件转换成 int64；先检查整数转换范围 |
-| BigFloat 幂与方根的内部整数运算 | 先用除法检查指数范围，拒绝不可表示的精度；精度增长避免有符号溢出 |
 | 拥有型 `?` 结果直接进入枚举构造器 | 构造参数接管表达式临时值时清空原拥有槽，避免重复清理 |
 | 多个进程写同一个输出前缀 | 源码直接运行使用本次生成的内存数据映像；磁盘产物文件仍应使用不同前缀 |
 | LP64、Clang 与 glibc | 避免 long/int64 构造重复、完整类型定义前实例化 JSON/TOML 成员、htons 宏与成员名冲突 |
@@ -52,7 +51,7 @@
 | `INT64_MIN / -1` | 运行期报「整数除法溢出：最小负数除以 -1 的结果超出 int64 范围」（此前静默给出 `-9223372036854775808`） |
 | 移位位数超出位宽 | 运行期报「移位位数超出整数位宽（有效范围 0..63）」（此前 `& 63` 静默回绕，`1 << 64` 算成 `1`） |
 
-定向回归：`python tests/lepus_compiler_safety.py`。Linux 可用 `--cxx clang++ --sanitize-native` 对原生边界开启 ASan、UBSan 与浮点转整数检查；`--native-only` 只验证库边界。反射默认同时启用前端与运行期宏，checked / unchecked 两条路径仍使用各自的默认优化级别。
+定向回归：`python tests/lepus_compiler_safety.py`。Linux 可用 `--cxx clang++ --sanitize-native` 对原生边界开启 ASan、UBSan 与浮点转整数检查；`--native-only` 只验证库边界。checked / unchecked 两条路径仍使用各自的默认优化级别。
 
 渗透测试：`python tests/lepus_penetration.py`（`--only 子串` 可只跑部分用例）。它对数值转换、字面量、容器边界、所有权传播与规模预算构造攻击用例，把结果归类为 UB / CRASH / TIMEOUT / FAIL / OUTPUT，只收集事实、不做判定。
 
@@ -66,11 +65,11 @@
 
 `python tests/lepus_syntax_semantic_stress.py` 从正常／错误样例读取完整程序，分别运行原文与格式化文本的 checked／unchecked 构建，核对独立输出，检查格式化幂等；超时会终止进程树，崩溃、静默失败和意外放行均判失败，不把“两个模式结果一样”当成正确。
 
-当前固定压力点包括：192 层括号、48 层块、16 层泛型容器、64 项运算链；宏中的 Map／List／元组／函数类型及连续闭合尖括号；高阶回调、嵌套枚举自动包装、跨模块泛型借用、512 次多层 Result 传播与延迟清理。可运行入口为[深度压力](../example/samples/syntax_pressure_depth.lep)、[宏类型标点组合](../example/samples/syntax_macro_type_tokens.lep)、[嵌套函数类型参数](../example/samples/syntax_nested_function_argument.lep)和[语义组合](../example/samples/syntax_semantic_composition.lep)。这些是固定验证点，不是任意输入深度均可处理的承诺。
+当前固定压力点包括：192 层括号、48 层块、16 层泛型容器、64 项运算链；宏中的 Map／List／元组／函数类型及连续闭合尖括号；高阶回调、嵌套枚举自动包装、跨模块泛型借用、512 次多层 Result 传播与延迟清理。可运行入口为[深度压力](../example/samples/syntax_pressure_depth.lep)、宏类型标点组合、[嵌套函数类型参数](../example/samples/syntax_nested_function_argument.lep)和[语义组合](../example/samples/syntax_semantic_composition.lep)。这些是固定验证点，不是任意输入深度均可处理的承诺。
 
 ## 分析流程与本轮修正
 
-模块与文本展开后进入文法解析，原始宏参数再按类别结构化；普通泛型签名用符号类型探测，具体调用产生单态化请求并登记新声明，然后重放类型与函数体分析。反射桥带来新声明时同样重放。解析快照、生命周期指令和符号类型索引必须随重放保持一致，不能让签名探测的临时节点污染正式契约。
+模块与文本展开后进入文法解析，原始宏参数再按类别结构化；普通泛型签名用符号类型探测，具体调用产生单态化请求并登记新声明，然后重放类型与函数体分析。解析快照、生命周期指令和符号类型索引必须随重放保持一致，不能让签名探测的临时节点污染正式契约。
 
 语义阶段记录绑定后的存储、借用来源、控制出口和清理义务。来源契约在具体控制流上核对，引用移动摘要在全部具体函数之间迭代到不动点，再检查调用方的失效访问；完成这些步骤后才生成四元式及 LLVM 原生产物。该顺序保留，修正集中在跨阶段事实与身份的传递：
 

@@ -218,6 +218,17 @@ std::shared_ptr<const lepus_macro::MetadataType> ReadMacroTypeMembers(const std:
             if (!addInterface(baseName, true, 0)) return nullptr;
         }
     }
+    /* trait 归属由 impl Trait for Type 声明：编译期反射也必须把它并入直接接口集合。 */
+    for (const int topId : g_top)
+    {
+        const MNode &impl = N(topId);
+        if (impl.kind != MNode::ImplDecl || impl.s2.empty() || impl.i != 0
+            || BareTypeName(impl.s) != BareTypeName(declaration.s)) continue;
+        Memory::String iface = impl.s2;
+        const auto alias = lepus_generic::session.aliasInterfaceNames.find(iface);
+        if (alias != lepus_generic::session.aliasInterfaceNames.end()) iface = alias->second;
+        if (!addInterface(iface, true, 0)) return nullptr;
+    }
     if (!methods) return g_error.empty() ? result : nullptr;
 
     const auto interfaceMethods = g_interfaces.find(type->name);
@@ -253,6 +264,13 @@ std::shared_ptr<const lepus_macro::MetadataType> ReadMacroTypeMembers(const std:
     if (slot < declaration.kids.size())
         for (const int member : N(declaration.kids[slot]).kids)
             if (!readDeclared(member, type->name)) return nullptr;
+    for (const int topId : g_top)
+    {
+        const MNode &impl = N(topId);
+        if (impl.kind != MNode::ImplDecl || impl.i != 0 || BareTypeName(impl.s) != BareTypeName(declaration.s) || impl.kids.empty()) continue;
+        for (const int member : N(impl.kids[0]).kids)
+            if (!readDeclared(member, type->name)) return nullptr;
+    }
     if (!result->interfaces.empty())
     {
         for (const auto &base : result->interfaces)

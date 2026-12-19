@@ -15,12 +15,12 @@ def main():
     compiler = parser.parse_args().lepus.resolve()
     with tempfile.TemporaryDirectory(prefix="lepus-default-module-") as directory:
         folder = Path(directory)
-        (folder / "program.lep").write_text("int64 answer() { return 42; }\n", encoding="utf-8")
+        (folder / "program.lep").write_text("fn answer() -> int64 { return 42; }\n", encoding="utf-8")
         cases = {
-            "implicit": 'int64 answer() { return 42; }\nvoid main() { assert(program::answer() == 42); println($module); }',
-            "explicit": 'module custom;\nint64 answer() { return 42; }\nvoid main() { assert(custom::answer() == 42); println($module); }',
-            "explicit_case": 'module customCase;\nint64 answer() { return 42; }\nvoid main() { assert(customCase::answer() == 42); println($module); }',
-            "import": 'module consumer;\nimport program;\nvoid main() { assert(program::answer() == 42); println($module); }',
+            "implicit": 'fn answer() -> int64 { return 42; }\nfn main() { assert(program::answer() == 42); println($module); }',
+            "explicit": 'module custom;\nfn answer() -> int64 { return 42; }\nfn main() { assert(custom::answer() == 42); println($module); }',
+            "explicit_case": 'module customCase;\nfn answer() -> int64 { return 42; }\nfn main() { assert(customCase::answer() == 42); println($module); }',
+            "import": 'module consumer;\nimport program;\nfn main() { assert(program::answer() == 42); println($module); }',
         }
         for name, source in cases.items():
             path = folder / (name + ".lep")

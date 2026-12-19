@@ -1,10 +1,9 @@
 $macro RECORD<T>(name:ident) -> item {
 struct name
 {
-    T value;
+    T value; }; impl name {
 
-    static name create(T initial)
-    {
+    static fn create(T initial) -> name {
         self.value = initial;
         return self;
     }
@@ -15,7 +14,7 @@ $RECORD<int64>(Box);
 $RECORD<String>(Label);
 
 $macro GETTER(gname:ident, field:ident) -> member {
-int64 gname() { return self.field; }
+fn gname() -> int64 { return self.field; }
 }
 
 struct Counter
@@ -24,8 +23,7 @@ struct Counter
     $GETTER(read, value);
 }
 
-void main()
-{
+fn main() {
     Box box = Box::create(42);
     Label label = Label::create("Lepus");
     Counter counter;

@@ -4,18 +4,18 @@ opcode vec {
     drop = __std_bint_drop;
     copy = __std_bint_copy;
 };
-struct set {
-    String toString() {
+struct set { }; impl set {
+    fn toString() -> String {
         return "user set";
     }
 };
-struct map {
-    String toString() {
+struct map { }; impl map {
+    fn toString() -> String {
         return "user map";
     }
 };
 
-void main() {
+fn main() {
     List<int64> numbers = [3, 1];
     List<int64> copy = numbers;
     numbers.clear();

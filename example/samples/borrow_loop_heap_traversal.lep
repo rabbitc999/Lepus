@@ -1,56 +1,56 @@
 int64 closed = 0;
-struct Link<T> : Closeable {
+struct Link<T> {
     T value;
-    Option<Link<T> mut&> next;
-    void close() { closed += 1; }
+    Option<Link<T> &mut> next; } impl Closeable for Link<T>{}; impl Link<T> {
+    fn close() { closed += 1; }
 }
-Option<Link<T> mut&> make<T>(T seed, int64 count) {
-    Option<Link<T> mut&> head = None;
+fn make<T>(T seed, int64 count) -> Option<Link<T> &mut> {
+    Option<Link<T> &mut> head = None;
     for (int64 i in 0..count) {
-        Link<T> mut& node = new Link<T>;
+        Link<T> &mut node = new Link<T>;
         node.value = seed;
         node.next = head;
         head = Value(node);
     }
     return head;
 }
-int64 count<T>(Option<Link<T> mut&> head) {
+fn count<T>(Option<Link<T> &mut> head) -> int64 {
     int64 result = 0;
-    Option<Link<T> mut&> cursor = head;
+    Option<Link<T> &mut> cursor = head;
     while (cursor.isValue()) {
-        Link<T> mut& node = cursor.unwrap();
+        Link<T> &mut node = cursor.unwrap();
         result += 1;
         cursor = node.next;
     }
     return result;
 }
-void clearWhile<T>(Option<Link<T> mut&> head) {
-    Option<Link<T> mut&> cursor = head;
+fn clearWhile<T>(Option<Link<T> &mut> head) {
+    Option<Link<T> &mut> cursor = head;
     while (cursor.isValue()) {
-        Link<T> mut& node = cursor.unwrap();
+        Link<T> &mut node = cursor.unwrap();
         cursor = node.next;
         node.drop();
     }
 }
-void clearFor<T>(Option<Link<T> mut&> head) {
-    Option<Link<T> mut&> cursor = head;
+fn clearFor<T>(Option<Link<T> &mut> head) {
+    Option<Link<T> &mut> cursor = head;
     for (int64 step in 0..count(head)) {
-        Link<T> mut& node = cursor.unwrap();
+        Link<T> &mut node = cursor.unwrap();
         cursor = node.next;
         node.drop();
     }
 }
-void clearLoop<T>(Option<Link<T> mut&> head) {
-    Option<Link<T> mut&> cursor = head;
+fn clearLoop<T>(Option<Link<T> &mut> head) {
+    Option<Link<T> &mut> cursor = head;
     if (cursor.isNone()) { return; }
     loop {
-        Link<T> mut& node = cursor.unwrap();
+        Link<T> &mut node = cursor.unwrap();
         cursor = node.next;
         node.drop();
         if (cursor.isNone()) { break; }
     }
 }
-void main() {
+fn main() {
     let integers = make((int64)7, 128);
     let reals = make(2.5, 128);
     let texts = make("owned 字符串", 128);

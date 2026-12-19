@@ -84,9 +84,18 @@ struct ThreadRuntime
 
 struct SharedRuntime
 {
+    struct RwLockState
+    {
+        std::mutex mutex;
+        std::condition_variable changed;
+        std::size_t readers = 0;
+        bool writer = false;
+    };
     std::mutex mutex;
     std::int64_t next = 1;
     Memory::Map<std::int64_t, std::shared_ptr<TransferPacket>> values;
+    Memory::Map<std::int64_t, std::shared_ptr<RwLockState>> rwlocks;
+    std::int64_t nextRwLock = 1;
 };
 #endif /* RUNTIME_WITH_THREADS */
 

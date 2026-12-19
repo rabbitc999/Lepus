@@ -4,7 +4,7 @@ $while (value) {
 }
 }
 
-void main() {
-    bool flag = true;
+fn main() {
+    let mut flag : bool = true;
     $invalid(flag);
 }

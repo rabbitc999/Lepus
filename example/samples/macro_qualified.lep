@@ -7,7 +7,7 @@
 
 module qualified;
 
-void main() {
+fn main() {
     int64 n = 3;
     $assert(n > 0);
     $assert(n < 10, "n 得是个位数");

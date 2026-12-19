@@ -2,4 +2,4 @@
 $macro BAD(a, b) -> {
 std::core::println($stringify(a, b));
 }
-void main() { $BAD(1, 2); }
+fn main() { $BAD(1, 2); }

@@ -1,16 +1,16 @@
-struct IndexedValues : Index<String const&, int64> {
-    String text;
-    String const& index(int64 key) { return &self.text; }
+struct IndexedValues {
+    String text; } impl Index<String &const, int64> for IndexedValues {}; impl IndexedValues {
+    fn index(int64 key) -> String &const { return &self.text; }
 };
-struct IndexedLists : Index<List<int64> const&, int64> {
-    List<int64> values;
-    List<int64> const& index(int64 key) { return &self.values; }
+struct IndexedLists {
+    List<int64> values; } impl Index<List<int64> &const, int64> for IndexedLists {}; impl IndexedLists {
+    fn index(int64 key) -> List<int64> &const { return &self.values; }
 };
-struct CopiedValues : Index<String, int64> {
-    String text;
-    String index(int64 key) { return self.text; }
+struct CopiedValues {
+    String text; } impl Index<String, int64> for CopiedValues {}; impl CopiedValues {
+    fn index(int64 key) -> String { return self.text; }
 };
-void main() {
+fn main() {
     IndexedValues source; source.text="source";
     IndexedLists lists; lists.values.push(7);
     CopiedValues copied; copied.text="copied";

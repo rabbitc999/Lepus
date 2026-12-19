@@ -7,7 +7,7 @@
 Ordinary Lepus execution lowers the checked AST directly to LLVM IR and uses LLVM O3 to produce native code. So
 talking to C has exactly two directions — **Lepus calling a C shared library**, and **a C host calling
 a native library built from Lepus**. Both go through the platform C ABI: no virtual machine, no
-bytecode interpreter. Generated code marshals these calls. A host kernel can also use the C registry interface below.
+bytecode interpreter. Generated code marshals these calls. A host kernel can also use the C registry trait below.
 
 ## C host registry
 
@@ -36,7 +36,7 @@ One `@Native` directive per function:
 
 ```lepus
 @Native("C", "./host.dll", "hostApply")
-int64 hostApply(int64 fn(int64) function, int64 value);
+fn hostApply(int64 fn(int64) function, int64 value) -> int64 ;
 ```
 
 The third argument is the symbol the library actually exports; the declaration uses the local Lepus
@@ -46,7 +46,7 @@ name, and the two may differ.
   declarations in imported modules; separators are normalized.
 - **The product must sit next to the library**: the Windows loader searches the executable directory
   and `PATH` at process start. On Linux use `host.so` and drop the extension from the product.
-- **Type mapping**: scalars by value; `T mut&` / `T const&` map to `T *` / `const T *`; `String` maps to
+- **Type mapping**: scalars by value; `T &mut` / `T &const` map to `T *` / `const T *`; `String` maps to
   `const char *`; structs by value with C layout, `packed` for `#pragma pack`; arrays as `T[]` with a
   separate length; `Option<T &>` is the only channel for a null pointer.
 - **Function values cross the boundary**: `int64 fn(int64)` arrives in C as `int64_t (*)(int64_t)` and
@@ -100,7 +100,7 @@ returns, the adapter releases its return buffer under the declared contract befo
 original runtime error. Partial output does not become a successful result.
 
 Strings, lists, maps and other resource-owning values do not transfer ownership through this mechanism.
-Design the interface explicitly with scalars, references or a buffer you manage yourself.
+Design the trait explicitly with scalars, references or a buffer you manage yourself.
 
 ## Debugging and boundaries
 
@@ -111,7 +111,7 @@ Design the interface explicitly with scalars, references or a buffer you manage 
 - `--memory-size` sets the runtime heap budget; process boundaries and threads are in
   [capabilities](17-capabilities.md).
 - There is no runtime sandbox here: C code reached through `@Native` runs with the host's privileges, so the
-  interface design is the security boundary.
+  trait design is the security boundary.
 
 See [toolchain](09-toolchain.md), [LLVM build compilation](38-build.md) and the
 [callback example](../../example/native-callbacks/README.md).
@@ -140,7 +140,7 @@ The 63 collection entries share one operation manifest and borrow parameter bits
 
 Aggregate marshalling can use `lepus_abi_tracked_temporary` with `LEPUS_ABI_CAP_TRACKED_TEMPORARY` to enroll a raw block in the existing temporary cleanup queue. Registration failure releases the new allocation. Early `lepus_abi_temporary_release` removes the entry, preventing stale cleanup after address reuse. Owned fields still need layout-aware copying and cleanup; registration does not mean immediate destruction at C-call return.
 
-The built-in host examples now use 31 pure C entries in `source/abi/abi_demo.c`; historical `demo_cpp_*` names remain compatible. Types, interfaces, inheritance and external implementations are ordinary Lepus declarations, appended only when a complete declared name is used so unrelated type identities remain stable. Optional references use standard Option tags and eight-byte logical slots, not C pointer casts.
+The built-in host examples now use 31 pure C entries in `source/abi/abi_demo.c`; historical `demo_cpp_*` names remain compatible. Types, traits, inheritance and external implementations are ordinary Lepus declarations, appended only when a complete declared name is used so unrelated type identities remain stable. Optional references use standard Option tags and eight-byte logical slots, not C pointer casts.
 
 ## Generated C ABI adapters
 

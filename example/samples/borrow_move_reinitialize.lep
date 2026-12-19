@@ -1,14 +1,14 @@
 int64 closes = 0;
-struct Handle : Closeable {
-    int64 id;
-    void close() { closes += 1; }
+struct Handle {
+    int64 id; } impl Closeable for Handle {}; impl Handle {
+    fn close() { closes += 1; }
 }
-void consume<T>(T mut& value) {
+fn consume<T>(T &mut value) {
     T taken = move value;
 }
-void main() {
+fn main() {
     {
-        Handle owner;
+        let mut owner : Handle;
         owner.id = 7;
         consume(&owner);
         Handle replacement;

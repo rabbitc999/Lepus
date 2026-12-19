@@ -65,7 +65,7 @@ order = order + arg.genericName + "/" + arg.name + ";";
 order
 }
 
-void main() {
+fn main() {
     assert($CLASSIFY<Data, Box<bool>>() == 63);
     String order = $VISIT_ARGUMENTS<Data>();
     assert(order.startsWith("/std::core::String;std::core::Set/"));

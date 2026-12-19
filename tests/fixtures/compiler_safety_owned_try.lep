@@ -1,6 +1,5 @@
 /** 验证 ? 的拥有型成功结果在枚举构造器中只释放一次。 */
-Result<String, String> safetyText(bool fail)
-{
+fn safetyText(bool fail) -> Result<String, String> {
     if (fail)
     {
         return Result<String, String>::Fail("原始错误");
@@ -8,24 +7,20 @@ Result<String, String> safetyText(bool fail)
     return Result<String, String>::Ok("hello");
 }
 
-Result<String, String> safetyNested(bool fail)
-{
+fn safetyNested(bool fail) -> Result<String, String> {
     return Result<String, String>::Ok(safetyText(fail)?);
 }
 
-Result<List<String>, String> safetyValues()
-{
+fn safetyValues() -> Result<List<String>, String> {
     List<String> values = ["one", "two"];
     return Result<List<String>, String>::Ok(values);
 }
 
-Result<List<String>, String> safetyNestedValues()
-{
+fn safetyNestedValues() -> Result<List<String>, String> {
     return Result<List<String>, String>::Ok(safetyValues()?);
 }
 
-void main()
-{
+fn main() {
     for (int64 index in std::core::range(0, 100))
     {
         assert(safetyNested(false).unwrap() == "hello");

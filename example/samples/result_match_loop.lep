@@ -1,16 +1,16 @@
-Result<int64, String> parse_value(bool valid) {
+fn parse_value(bool valid) -> Result<int64, String> {
     if (valid) {
         return Result<int64, String>::Ok(20);
     }
     return Result<int64, String>::Fail("bad input");
 }
 
-Result<int64, String> double_value(bool valid) {
+fn double_value(bool valid) -> Result<int64, String> {
     int64 value = parse_value(valid)?;
     return Result<int64, String>::Ok(value * 2);
 }
 
-void main() {
+fn main() {
     int64 count = 0;
     int64 answer = loop {
         count = count + 1;

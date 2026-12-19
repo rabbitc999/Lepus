@@ -8,11 +8,11 @@ $macro vec(T, ...values) -> {
 }
 
 int32 counter = 0;
-int32 next() { counter += 1; return counter; }
-int32 identity(int32 value) { return value; }
-int32 result() { return { int32 local = 11; yield (local); }; }
+fn next() -> int32 { counter += 1; return counter; }
+fn identity(int32 value) -> int32 { return value; }
+fn result() -> int32 { return { int32 local = 11; yield (local); }; }
 
-void main() {
+fn main() {
     int32 a = { int32 b = 3; yield (b); };
     assert(a == 3);
     a = { int32 b = 4; yield (b); };

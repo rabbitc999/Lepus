@@ -1,2 +1,2 @@
 @Borrow(ret,a)
-int64 mut& f(int64 mut& a){int64 taken=move a;return a;}void main(){}
+fn f(int64 &mut a) -> int64 &mut {let mut taken : int64=move a;return a;}fn main() {}

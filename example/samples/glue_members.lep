@@ -3,8 +3,7 @@
  * area() 与 area(factor) 分别关联 glue_demo_rect_area 和 glue_demo_rect_area_scaled；
  * perimeter() 使用 glue_demo_rect_perimeter。每个入口通过 C 帧读取参数和逻辑字段。
  */
-void main()
-{
+fn main() {
     GlueDemoRect rect;
     rect.width = 3;
     rect.height = 5;

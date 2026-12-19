@@ -124,13 +124,50 @@ while (!splits.empty())
     splits.pop_back();
 }
 
+/* 后置引用修饰符：`&` 后紧跟 `mut` / `const` 合并为 REF_MUT / REF_CONST 单 token。
+ * 这样 `T &mut x` 里 `T` 不会被误归约成位与表达式的左操作数。
+ * 用 write 指针原地压缩，被吞掉的 MUT / CONST 直接丢弃。 */
+{
+    std::size_t write = 0;
+    for (std::size_t read = 0; read < tokens.size(); ++read)
+    {
+        Token current = tokens[read];
+        if (current.type == TOKEN_AMP && read + 1 < tokens.size())
+        {
+            const auto next = tokens[read + 1].type;
+            if (next == TOKEN_MUT || next == TOKEN_CONST || next == TOKEN_CELL ||
+                next == TOKEN_ARC || next == TOKEN_WEAK || next == TOKEN_ATOM || next == TOKEN_RWLOCK)
+            {
+                current.type = next == TOKEN_MUT ? TOKEN_REF_MUT :
+                               next == TOKEN_CONST ? TOKEN_REF_CONST :
+                               next == TOKEN_CELL ? TOKEN_REF_CELL :
+                               next == TOKEN_ARC ? TOKEN_REF_ARC :
+                               next == TOKEN_WEAK ? TOKEN_REF_WEAK :
+                               next == TOKEN_ATOM ? TOKEN_REF_ATOM : TOKEN_REF_RWLOCK;
+                const char *spelling = next == TOKEN_MUT ? "&mut" :
+                                       next == TOKEN_CONST ? "&const" :
+                                       next == TOKEN_CELL ? "&cell" :
+                                       next == TOKEN_ARC ? "&arc" :
+                                       next == TOKEN_WEAK ? "&weak" :
+                                       next == TOKEN_ATOM ? "&atom" : "&rwlock";
+                current.text = spelling;
+                current.pName = spelling;
+                current.name = nullptr;
+                ++read; // 吞掉后面的修饰符关键字
+            }
+        }
+        tokens[write++] = current;
+    }
+    tokens.resize(write);
+}
+
 // 只有类型名后才能把星号标记成类型后缀，值位置继续使用乘法或一元解引用。
 std::map<std::string_view, bool> localTypes;
 for (std::size_t index = 1; index < tokens.size(); ++index)
 {
     if (tokens[index].type != TOKEN_VARIABLE) continue;
     const auto previous = tokens[index - 1].type;
-    if (previous == TOKEN_STRUCT || previous == TOKEN_ENUM || previous == TOKEN_INTERFACE || previous == TOKEN_OPCODE || previous == TOKEN_TYPE_KW)
+    if (previous == TOKEN_STRUCT || previous == TOKEN_ENUM || previous == TOKEN_TRAIT || previous == TOKEN_OPCODE || previous == TOKEN_TYPE_KW)
         localTypes.emplace(tokens[index].text, true);
 }
 for (std::size_t index = 1; index < tokens.size(); ++index)

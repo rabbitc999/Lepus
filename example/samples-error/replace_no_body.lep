@@ -1,2 +1,2 @@
 $replace EMPTY
-void main() { }
+fn main() { }

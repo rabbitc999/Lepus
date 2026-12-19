@@ -1,5 +1,5 @@
 @Borrow(ret,a)
-T mut& identity<T>(T mut& a) { return a; }
-void main() {
+fn identity<T>(T &mut a) -> T &mut { return a; }
+fn main() {
     let callback = identity<int64>;
 }

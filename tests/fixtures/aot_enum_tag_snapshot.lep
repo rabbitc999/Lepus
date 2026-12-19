@@ -2,9 +2,9 @@
 enum Choice { Empty, Number(int64 value), Text(String value) };
 int64 guardCalls = 0;
 
-bool reject() { guardCalls = guardCalls + 1; return false; }
+fn reject() -> bool { guardCalls = guardCalls + 1; return false; }
 
-int64 read(Choice const& choice) {
+fn read(Choice &const choice) -> int64 {
     match (choice) {
         Choice::Empty => { return 3; }
         Choice::Number(value) => { return value; }
@@ -13,7 +13,7 @@ int64 read(Choice const& choice) {
     return -1;
 }
 
-void main() {
+fn main() {
     Choice empty = Choice::Empty;
     Choice number = Choice::Number(42);
     Choice text = Choice::Text("abcde");

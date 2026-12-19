@@ -79,8 +79,7 @@ lepus build app.lep --allocator pool --out build/app-pool
 
 ```lepus
 @Export("f_add")
-int64 add(int64 left, int64 right)
-{
+fn add(int64 left, int64 right) -> int64 {
     return left + right;
 }
 ```
@@ -164,7 +163,7 @@ lepus build app.lep --target mcu-cortex-m4 --llvm clang \
 
 板级运行时编入 `source/aot/mcu/` 中的 C 源码。裸机端口提供 `HAL_Lepus_Print`、`HAL_Lepus_Allocate` 和 `HAL_Lepus_Free`。使用 RTOS 时以 `LEPUS_MCU_RTOS` 编译 HAL 转发层，并提供相应的 `RTOS_HAL_Lepus_*` 符号。两种模式均由板级工程提供 `HAL_Lepus_Panic`。打印接口接收字节指针和长度，分配返回的地址须满足 16 字节对齐。
 
-MCU 核心库裁去文件、进程和标准输入入口，并拒绝导入 `std::reflect`。动态字符串和集合仍依赖尚未提供的板级运行时原语。裸机打印样例在 Cortex-M4 和 RV32 指令模拟器中执行。Cortex-M4 的 [FreeRTOS 验证脚本](../tests/lepus_mcu_freertos.py) 下载并校验固定版本的内核，用 QEMU 验证真实任务经 HAL 打印、分配并释放内存。
+MCU 核心库裁去文件、进程和标准输入入口，。动态字符串和集合仍依赖尚未提供的板级运行时原语。裸机打印样例在 Cortex-M4 和 RV32 指令模拟器中执行。Cortex-M4 的 [FreeRTOS 验证脚本](../tests/lepus_mcu_freertos.py) 下载并校验固定版本的内核，用 QEMU 验证真实任务经 HAL 打印、分配并释放内存。
 
 ## 目标机器汇编
 
@@ -196,7 +195,7 @@ lepus build main.lep --asm native/add.s --asm-include native/include --out build
 
 LLVM 构建 可重复指定 `--asm FILE.s` 和 `--asm-include DIR`，每个对象使用语言单元相同的目标和 CPU，参与最终链接。通过既有 C ABI 声明引用汇编符号，汇编须遵循目标调用约定。该输入只适用于可执行文件或共享库输出，不能与 `--emit-asm`、`--emit-obj`、`--emit-llvm` 组合。生成交叉对象不等于已经验证目标系统的可执行交付。
 
-链接的标量 C 函数可声明为 `@Native("C", "@link", "asm_add") int64 asm_add(int64 a, int64 b);`。符号由交给链接器的对象或归档提供。结构体、引用、缓冲区和回调签名使用兼容的动态库，遵循 [C ABI 封送约定](41-unsafe-abi.md)。
+链接的标量 C 函数可声明为 `@Native("C", "@link", "asm_add") fn asm_add(int64 a, int64 b) -> int64 ;`。符号由交给链接器的对象或归档提供。结构体、引用、缓冲区和回调签名使用兼容的动态库，遵循 [C ABI 封送约定](41-unsafe-abi.md)。
 
 
 ## 独立链接与静态归档
@@ -223,7 +222,7 @@ lepus link build/start.o --target linux-arm64 --no-runtime --entry _start --out 
 `$system` 和 `$cpu` 是不带括号的字符串常量，分别读取目标程序的操作系统和 CPU 架构。Windows、macOS、Linux 对应 `"win"`、`"mac"`、`"linux"`；常见架构名称为 `"amd64"`、`"arm64"`、`"arm32"`。交叉构建读取选定目标，不读取运行编译器的宿主；`--cpu` 的指令调优名称不会改变架构宏。名称映射不表示新增了原生产物支持，当前可构建目标仍以 LLVM 构建章节为准。
 
 ```csharp
-void main() {
+fn main() {
     println("system={}, cpu={}", $system, $cpu);
     println("A={}, B={}", $!A, $!B);
 }

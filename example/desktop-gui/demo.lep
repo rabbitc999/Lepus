@@ -1,6 +1,6 @@
 import std::gui;
 
-void main() {
+fn main() {
     assert(openWindow(560, 380, "Lepus desktop", 1));
     let count = button("Count");
     let quit = button("Close");
@@ -11,9 +11,9 @@ void main() {
     assert(enabled.setChecked(true));
     assert(slider.setRange(0, 100)); assert(progress.setRange(0, 100));
     int64 clicks = 0;
-    count.onClick(void fn mut(Event event) { clicks += 1; });
-    quit.onClick(void fn(Event event) { requestClose(); });
-    run(void fn mut() {
+    count.onClick(fn mut (Event event) -> void { clicks += 1; });
+    quit.onClick(fn (Event event) -> void { requestClose(); });
+    run(fn mut () -> void {
         label((int32)24, (int32)20, (int32)500, (int32)28, "Clicks: " + clicks.toString());
         enabled.draw(Rect::at(24, 64, 24, 24));
         count.setEnabled(enabled.checked());

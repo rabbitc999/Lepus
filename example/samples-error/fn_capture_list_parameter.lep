@@ -1,6 +1,5 @@
-void main()
-{
-    int64 value = 1;
+fn main() {
+    let mut value : int64 = 1;
     let callback = fn [mut value](int64 value) { value };
     assert(callback(2) == 2);
 }

@@ -1,5 +1,5 @@
-struct HashOnly : Hash<HashOnly> {
-    int64 value;
-    uint64 hash(HashOnly other) { return (uint64)self.value; }
+struct HashOnly {
+    int64 value; } impl Hash<HashOnly> for HashOnly {}; impl HashOnly {
+    fn hash(HashOnly other) -> uint64 { return (uint64)self.value; }
 };
-void main() { Set<HashOnly> values; }
+fn main() { let mut values : Set<HashOnly>; }

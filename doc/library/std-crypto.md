@@ -29,7 +29,7 @@ lepus run example/crypto/demo.lep
 
 ```lepus
 import std::crypto;
-void main() {
+fn main() {
     assert(sha256("abc").unwrap() == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
     assert(hmacSha256("The quick brown fox jumps over the lazy dog","key").unwrap()
         == "f7bc83f430538424b13298e6aa6fb143ef4d59a14946175997479dbc2d1a3cd8");
@@ -52,10 +52,10 @@ void main() {
 
 | 名称 | 声明 |
 | --- | --- |
-| [randomHex](#api-0) | `Result<String,Error> randomHex(int64 count)` |
-| [sha256](#api-1) | `Result<String,Error> sha256(String input)` |
-| [hmacSha256](#api-2) | `Result<String,Error> hmacSha256(String input, String key)` |
-| [verifyEd25519](#api-3) | `bool verifyEd25519(String input, String public_key, String signature)` |
+| [randomHex](#api-0) | `fn randomHex(int64 count) -> Result<String,Error>` |
+| [sha256](#api-1) | `fn sha256(String input) -> Result<String,Error>` |
+| [hmacSha256](#api-2) | `fn hmacSha256(String input, String key) -> Result<String,Error>` |
+| [verifyEd25519](#api-3) | `fn verifyEd25519(String input, String public_key, String signature) -> bool` |
 
 <a id="api-0"></a>
 
@@ -64,7 +64,7 @@ void main() {
 **声明**
 
 ```lepus
-Result<String,Error> randomHex(int64 count);
+fn randomHex(int64 count) -> Result<String,Error>;
 ```
 
 **行为**
@@ -104,7 +104,7 @@ randomHex(count);
 **声明**
 
 ```lepus
-Result<String,Error> sha256(String input);
+fn sha256(String input) -> Result<String,Error>;
 ```
 
 **行为**
@@ -144,7 +144,7 @@ sha256(input);
 **声明**
 
 ```lepus
-Result<String,Error> hmacSha256(String input, String key);
+fn hmacSha256(String input, String key) -> Result<String,Error>;
 ```
 
 **行为**
@@ -185,7 +185,7 @@ hmacSha256(input, key);
 **声明**
 
 ```lepus
-bool verifyEd25519(String input, String public_key, String signature);
+fn verifyEd25519(String input, String public_key, String signature) -> bool;
 ```
 
 **行为**

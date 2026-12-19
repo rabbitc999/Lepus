@@ -1,4 +1,4 @@
-struct Handle : Closeable { int64 id; void close() {} }
+struct Handle { int64 id; } impl Closeable for Handle {}; impl Handle { fn close() {} }
 struct Inner { Handle value; }
 struct Outer { Inner value; }
-void main() { Outer first; Outer second = first; }
+fn main() { let mut first : Outer; let mut second : Outer = first; }

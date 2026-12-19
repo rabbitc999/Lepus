@@ -1,5 +1,4 @@
-BigInteger fib(int64 n)
-{
+fn fib(int64 n) -> BigInteger {
     if (n <= 1)
     {
         return BigInteger(n);
@@ -7,8 +6,7 @@ BigInteger fib(int64 n)
     return fib(n - 1) + fib(n - 2);
 }
 
-BigDecimal decimalValue()
-{
+fn decimalValue() -> BigDecimal {
     return BigDecimal(9) + BigDecimal(2);
 }
 
@@ -25,13 +23,12 @@ struct Numbers
     BigDecimal decimal;
 };
 
-void main()
-{
+fn main() {
     String empty = String::new();
     assert(len(empty) == 0);
     assert(empty.length() == 0);
     assert(String::new().length() == 0);
-    String const& emptyReference = &empty;
+    String &const emptyReference = &empty;
     assert(emptyReference.length() == 0);
     fib(10);
     decimalValue();

@@ -1,4 +1,7 @@
 """以独立 C11/C++17 编译单元验证公开 C ABI，不依赖旧模板胶水。"""
+
+# 发行版裁剪移除了大数后端与 CAS；原依赖 library/caspp 与 source/bignum
+# 的编译单元随裁剪移除，其余核心 ABI 直通入口契约保持不变。
 from pathlib import Path
 import argparse
 import os
@@ -55,10 +58,7 @@ def main():
         run(cc,'-std=c11',*target_flags,'-O0','-DSQLITE_THREADSAFE=1','-DSQLITE_OMIT_LOAD_EXTENSION=1',
             '-c',ROOT/'build/dependencies/sqlite/sqlite3.c','-o',sqlite_object)
         objects.append(sqlite_object)
-        cas_sources = [ROOT / 'library/caspp' / line for line in (ROOT / 'library/caspp/core_sources.txt').read_text(encoding='utf-8').splitlines() if line.strip()]
-        c_sources = [p for p in cas_sources if p.suffix == '.c']
-        c_sources += sorted((ROOT/'source/bignum').glob('lepus_big*.c'))
-        c_sources += sorted((ROOT/'source/runtime_c').glob('*.c'))
+        c_sources = sorted((ROOT/'source/runtime_c').glob('*.c'))
         c_sources += [ROOT/'build/dependencies/yyjson/src/yyjson.c', ROOT/'build/dependencies/tomlc17/src/lepus_tomlc17.c']
         for number, source in enumerate(c_sources):
             target = work / ('kernel-c-' + str(number) + '.o')
@@ -72,9 +72,7 @@ def main():
                 '-c', source, '-o', target)
             objects.append(target)
         table = work / ('table.exe' if os.name == 'nt' else 'table')
-        kernels = [ROOT / name for name in ('source/abi/abi_collection.cpp', 'source/abi/abi_cas.cpp', 'source/abi/abi_big_number.cpp', 'source/abi/abi_compress.cpp', 'source/abi/abi_scalar.cpp', 'source/abi/abi_linalg.cpp', 'source/abi/abi_image.cpp', 'source/abi/abi_net.cpp', 'source/abi/abi_sql.cpp', 'source/abi/abi_sql_ipage.cpp', 'library/ipage/source/ipage/sql.cpp', 'library/ipage/source/ipage/dialect.cpp', 'source/abi/abi_file.cpp', 'source/abi/abi_filesystem.cpp', 'source/abi/abi_regex.cpp', 'source/lztext/lztext.cpp', 'source/json/json.cpp', 'source/toml/toml.cpp', 'source/toml/toml_source.cpp')]
-        kernels += [p for p in cas_sources if p.suffix == '.cpp']
-        kernels += [p for p in (ROOT / 'source/bignum').glob('*.cpp') if p.name not in ('main.cpp','test_bigint.cpp','test_bigfloat.cpp')]
+        kernels = [ROOT / name for name in ('source/abi/abi_collection.cpp', 'source/abi/abi_compress.cpp', 'source/abi/abi_scalar.cpp', 'source/abi/abi_linalg.cpp', 'source/abi/abi_image.cpp', 'source/abi/abi_net.cpp', 'source/abi/abi_sql.cpp', 'source/abi/abi_sql_ipage.cpp', 'library/ipage/source/ipage/sql.cpp', 'library/ipage/source/ipage/dialect.cpp', 'source/abi/abi_file.cpp', 'source/abi/abi_filesystem.cpp', 'source/abi/abi_regex.cpp', 'source/lztext/lztext.cpp', 'source/json/json.cpp', 'source/toml/toml.cpp', 'source/toml/toml_source.cpp')]
         run(cxx, '-std=c++17', *target_flags, *common, '-I' + str(ROOT / 'source/bignum'), '-I' + str(ROOT / 'library/caspp/include'),
             ROOT / 'tests/lepus_abi_table.cpp', *objects, *kernels, '-I' + str(ROOT / 'build/dependencies/sqlite'), '-pthread', '-lm', '-o', table)
         output = run(table, ROOT / 'tests/fixtures/demo_declarations.lep')
@@ -89,7 +87,7 @@ def main():
             cross.write_text('#include "abi/lepus_abi.h"\n#include "abi/lepus_standard.h"\n'
                              '_Static_assert(sizeof(int64_t)==8,"slot");\n'
                              '_Static_assert(LEPUS_ABI_TARGET_CONVENTION==EXPECTED_CC,"calling convention");\n'
-                             'LepusAbiInfo probe(void){return lepus_abi_local_info(0);}\n', encoding='utf-8')
+                             'LepusAbiInfo probe(void) {return lepus_abi_local_info(0);}\n', encoding='utf-8')
             for target, convention in (('x86_64-w64-windows-gnu', 1), ('i686-w64-windows-gnu', 1),
                                        ('x86_64-unknown-linux-gnu', 1), ('aarch64-unknown-linux-gnu', 1),
                                        ('armv7-unknown-linux-gnueabi', 1), ('armv7-unknown-linux-gnueabihf', 2)):

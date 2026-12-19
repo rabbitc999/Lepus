@@ -5,21 +5,21 @@ struct Vec {
     int64 v;
 };
 
-struct A : Add<int64,int64>, Add<Vec,int64> {
-    int64 v;
+struct A {
+    int64 v; } impl Add<int64,int64> for A {} impl Add<Vec,int64> for A {}; impl A {
 
-    int64 leftAdd(int64 other) { return self.v + other; }
+    fn leftAdd(int64 other) -> int64 { return self.v + other; }
 
-    Vec leftAdd(int64 other) {
-        Vec r;
+    fn leftAdd(int64 other) -> Vec {
+        let mut r : Vec;
         r.v = self.v + other;
         return r;
     }
 };
 
-void main() {
-    A a;
+fn main() {
+    let mut a : A;
     a.v = 5;
-    let z = a + 3;
+    let mut z = a + 3;
     println("z = {}", z);
 }

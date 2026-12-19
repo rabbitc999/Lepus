@@ -2,25 +2,25 @@
 uint8 bytes[6];
 int64 evaluations;
 
-export int64 byteRead(int64 base, int64 index) {
+export fn byteRead(int64 base, int64 index) -> int64 {
     unsafe { return std::core::__bootStringByte(base, index); }
 }
 
-export int64 staleAddress() {
-    uint8 mut& value = new uint8;
+export fn staleAddress() -> int64 {
+    uint8 &mut value = new uint8;
     *value = 99u;
     int64 address = (int64)std::core::address(&value);
     value.drop();
     return address;
 }
 
-int64 baseArgument() {
+fn baseArgument() -> int64 {
     evaluations = evaluations * 10 + 1;
     return (int64)std::core::address(&bytes[0]);
 }
-int64 indexArgument() { evaluations = evaluations * 10 + 2; return 3; }
+fn indexArgument() -> int64 { evaluations = evaluations * 10 + 2; return 3; }
 
-void main() {
+fn main() {
     bytes[0] = 0u; bytes[1] = 1u; bytes[2] = 127u;
     bytes[3] = 128u; bytes[4] = 239u; bytes[5] = 255u;
     int64 base = (int64)std::core::address(&bytes[0]);

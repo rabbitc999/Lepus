@@ -1,12 +1,12 @@
 /** 核对数学原语的有限值、负零、无穷、NaN 和次正规数；数组读取使实参在运行时取得。 */
 import std::math;
 
-uint64 comparableBits(float64 value) {
+fn comparableBits(float64 value) -> uint64 {
     if (std::math::isNaN(value)) { return 0x7ff8000000000000u; }
     return std::core::__bootFloat64Bits(value);
 }
 
-void main() {
+fn main() {
     assert(std::math::sqrt(16.0)==4.0);
     assert(std::math::floor(-2.25)==-3.0);
     assert(std::math::ceil(-2.25)==-2.0);

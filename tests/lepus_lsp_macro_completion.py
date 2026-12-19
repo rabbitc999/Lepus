@@ -16,12 +16,12 @@ def main():
     with tempfile.TemporaryDirectory(prefix="lepus-macro-completion-") as directory:
         folder = Path(directory)
         (folder / "helpers.lep").write_text(
-            'module helpers;\n$macro external -> {\n42\n}\nint64 ordinary() { return 1; }\n', encoding="utf-8")
+            'module helpers;\n$macro external -> {\n42\n}\nfn ordinary() -> int64 { return 1; }\n', encoding="utf-8")
         server = Transport(compiler, directory)
         server.query("initialize", {"rootUri": folder.as_uri()})
         try:
             for index, suffix in enumerate(["$", "$ext", "$helpers::"]):
-                text = 'import helpers;\n$macro local -> {\n1\n}\nvoid main() { int64 variable = 0; ' + suffix
+                text = 'import helpers;\n$macro local -> {\n1\n}\nfn main() { int64 variable = 0; ' + suffix
                 uri = (folder / ("case" + str(index) + ".lep")).as_uri()
                 server.send({"method": "textDocument/didOpen", "params": {"textDocument": {"uri": uri, "text": text, "version": 1}}})
                 response = server.query("textDocument/completion", {"textDocument": {"uri": uri}, "position": position(text, len(text))})
@@ -34,14 +34,14 @@ def main():
                 if suffix == "$":
                     for builtin in ["$variants", "$methods", "$interfaces"]:
                         assert any(item["label"].startswith(builtin) for item in items), (builtin, items)
-            text = "import std::macro;\nvoid main(){ $std::macro::"
+            text = "import std::macro;\nfn main() { $std::macro::"
             uri = (folder / 'standard-macro-qualified.lep').as_uri()
             server.send({"method": "textDocument/didOpen", "params": {"textDocument": {"uri": uri, "text": text, "version": 1}}})
             response = server.query("textDocument/completion", {"textDocument": {"uri": uri}, "position": position(text, len(text))})
             items = response.get("items", []) if isinstance(response, dict) else response
             for name in ('MIN', 'MAX', 'CLAMP'):
                 assert any(item['label'] == '$' + name for item in items), (name, items)
-            text = '$macro Update(mut &target, &source) -> {\ntarget=source;\n}\nvoid main(){ $'
+            text = '$macro Update(mut &target, &source) -> {\ntarget=source;\n}\nfn main() { $'
             uri = (folder / 'reference-parameters.lep').as_uri()
             server.send({"method": "textDocument/didOpen", "params": {"textDocument": {"uri": uri, "text": text, "version": 1}}})
             response = server.query("textDocument/completion", {"textDocument": {"uri": uri}, "position": position(text, len(text))})
@@ -49,7 +49,7 @@ def main():
             update = next(item for item in items if item['label'].endswith('Update'))
             inserted = update.get('insertText', update.get('textEdit', {}).get('newText', ''))
             assert inserted and '&' not in inserted and 'mut ' not in inserted, update
-            text = '$macro Categories(a:value,b:expr) -> {\na+b\n}\nvoid main(){ $'
+            text = '$macro Categories(a:value,b:expr) -> {\na+b\n}\nfn main() { $'
             uri = (folder / 'category-parameters.lep').as_uri()
             server.send({"method": "textDocument/didOpen", "params": {"textDocument": {"uri": uri, "text": text, "version": 1}}})
             response = server.query("textDocument/completion", {"textDocument": {"uri": uri}, "position": position(text, len(text))})
@@ -57,14 +57,14 @@ def main():
             category = next(item for item in items if item['label'].endswith('Categories'))
             inserted = category.get('insertText', category.get('textEdit', {}).get('newText', ''))
             assert inserted and ':value' not in inserted and ':expr' not in inserted and ': value' not in inserted and ': expr' not in inserted, category
-            text = '$macro Declare(name:ident) -> item {\nint64 name(){return 42;}\n}\n$'
+            text = '$macro Declare(name:ident) -> item {\nfn name() -> int64 {return 42;}\n}\n$'
             uri = (folder / 'result-category.lep').as_uri()
             server.send({"method": "textDocument/didOpen", "params": {"textDocument": {"uri": uri, "text": text, "version": 1}}})
             response = server.query("textDocument/completion", {"textDocument": {"uri": uri}, "position": position(text, len(text))})
             items = response.get("items", []) if isinstance(response, dict) else response
             declaration = next(item for item in items if item['label'].endswith('Declare'))
             assert '-> item' in str(declaration), declaration
-            text = '$macro Patterns(...ps:pattern) -> stmt {\n}\nvoid main(){ $'
+            text = '$macro Patterns(...ps:pattern) -> stmt {\n}\nfn main() { $'
             uri = (folder / 'pattern-variadic.lep').as_uri()
             server.send({"method": "textDocument/didOpen", "params": {"textDocument": {"uri": uri, "text": text, "version": 1}}})
             response = server.query("textDocument/completion", {"textDocument": {"uri": uri}, "position": position(text, len(text))})
@@ -73,7 +73,7 @@ def main():
             assert 'pattern' in str(item), item
             inserted = item.get('insertText', item.get('textEdit', {}).get('newText', ''))
             assert ':pattern' not in inserted and ': pattern' not in inserted, item
-            text = '%define REMOVED_SYMBOL 1\n$macro alive -> {\n2\n}\nvoid main(){}\n'
+            text = '%define REMOVED_SYMBOL 1\n$macro alive -> {\n2\n}\nfn main() {}\n'
             uri = (folder / 'removed-percent.lep').as_uri()
             server.send({"method": "textDocument/didOpen", "params": {"textDocument": {"uri": uri, "text": text, "version": 1}}})
             symbols = server.query("textDocument/documentSymbol", {"textDocument": {"uri": uri}})

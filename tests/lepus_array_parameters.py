@@ -12,7 +12,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--lepus', type=Path, default=compiler_path())
     compiler = parser.parse_args().lepus.resolve()
-    rejected = {'readonly': 'void f(int64[] & s) { s[0] = 1; }', 'const_reference': "void f(char[] const& s) { s[0] = 'x'; }", 'readonly_delete': 'void f(int64[] & s) { s.drop(); }', 'const_reference_delete': 'void f(char[] const& s) { s.drop(); }', 'readonly_increment': 'void f(int64[] & s) { s[0]++; }', 'readonly_forward': 'void change(int64[] mut& s) { s[0] = 1; } void f(int64[] & s) { change(s); }', 'readonly_element': 'void f(int64[] & s) { int64 mut& p = &s[0]; }', 'readonly_member': 'struct Cell { int64 value; }; void f(Cell[] const& s) { s[0].value = 1; }', 'readonly_member_reference': 'struct Cell { int64 value; }; void f(Cell[] const& s) { int64 mut& p = &s[0].value; }', 'readonly_foreach': 'void f(int64[] const& s) { for (let item in s) { item = 1; } }', 'escaped_array': 'int64[] & f() { int64 s[] = new[1]; return &s; }'}
+    rejected = {'readonly': 'fn f(int64[] & s) { s[0] = 1; }', 'const_reference': "fn f(char[] &const s) { s[0] = 'x'; }", 'readonly_delete': 'fn f(int64[] & s) { s.drop(); }', 'const_reference_delete': 'fn f(char[] &const s) { s.drop(); }', 'readonly_increment': 'fn f(int64[] & s) { s[0]++; }', 'readonly_forward': 'fn change(int64[] &mut s) { s[0] = 1; } fn f(int64[] & s) { change(s); }', 'readonly_element': 'fn f(int64[] & s) { int64 &mut p = &s[0]; }', 'readonly_member': 'struct Cell { int64 value; }; fn f(Cell[] &const s) { s[0].value = 1; }', 'readonly_member_reference': 'struct Cell { int64 value; }; fn f(Cell[] &const s) { int64 &mut p = &s[0].value; }', 'readonly_foreach': 'fn f(int64[] &const s) { for (let item in s) { item = 1; } }', 'escaped_array': 'fn f() -> int64[] & { int64 s[] = new[1]; return &s; }'}
     with tempfile.TemporaryDirectory(prefix='array-parameters-', dir=ROOT / 'tmp') as temporary:
         work = Path(temporary)
         for sample_name in ('array_parameter_values', 'fixed_array_values'):
@@ -25,7 +25,7 @@ def main():
                 assert result.returncode == 0 and result.stdout == expected and (not result.stderr), (sample_name, backend, result.stdout, result.stderr)
         for name, declaration in rejected.items():
             source = work / (name + '.lep')
-            source.write_text(declaration + '\nvoid main() { return; }\n', encoding='utf-8')
+            source.write_text(declaration + '\nfn main() { return; }\n', encoding='utf-8')
             result = subprocess.run([str(compiler), '--check', str(source)], cwd=ROOT, capture_output=True, text=True, encoding='utf-8', timeout=120)
             assert result.returncode != 0, (name, '错误的数组引用被接受')
             assert '语法' not in result.stderr and 'Syntax error' not in result.stderr, (name, result.stderr)

@@ -13,19 +13,19 @@
 void checkModuleHeaders()
 {
     preprocess::Result source;
-    source.text = "module demo::main; import demo /* gap */ :: lib; import std::memory;void main(){String text=\"/* import fake; */\";}";
+    source.text = "module demo::main; import demo /* gap */ :: lib; import std::memory;fn main(){String text=\"/* import fake; */\";}";
     lepus_module::UnitInfo info;
     Memory::String error;
     assert(lepus_module::inspect(source, info, error));
     assert(info.hasModule && info.name == "demo::main");
     assert(info.imports == Memory::Vector<Memory::String>({ "demo::lib", "std::memory" }));
     assert(info.headers.size() == 1 && info.headers[0].index == 0);
-    const auto suffix = source.text.find("void main");
+    const auto suffix = source.text.find("fn main");
     assert(info.headers[0].rest.size() == source.text.size());
     assert(info.headers[0].rest.substr(suffix) == source.text.substr(suffix));
     assert(info.headers[0].rest.find("/* gap */") != Memory::String::npos);
-    assert(info.headers[0].text.find("void main") == Memory::String::npos);
-    source.text = "/* lead\nimport ghost;\n*/ module\n demo /* gap */ :: main;\nimport\n demo::one; import demo::two;\nvoid main(){}";
+    assert(info.headers[0].text.find("fn main") == Memory::String::npos);
+    source.text = "/* lead\nimport ghost;\n*/ module\n demo /* gap */ :: main;\nimport\n demo::one; import demo::two;\nfn main(){}";
     info = {};
     assert(lepus_module::inspect(source, info, error));
     assert(info.name == "demo::main" && info.headers.size() == 4);
@@ -36,7 +36,7 @@ String fake="
 import ghost;
 module hidden;
 ";
-void main(){println(f"{str("import missing; //")}");char quote='\'';}
+fn main(){println(f"{str("import missing; //")}");char quote='\'';}
 )LEPUS";
     info = {};
     assert(lepus_module::inspect(source, info, error));
@@ -44,7 +44,7 @@ void main(){println(f"{str("import missing; //")}");char quote='\'';}
     source.text = "im/* gap */port ghost;";
     info = {};
     assert(lepus_module::inspect(source, info, error) && info.imports.empty());
-    for (const auto *invalid : { "int64 value=0;import ghost;", "void main(){} module late;", "module first;module second;" })
+    for (const auto *invalid : { "int64 value=0;import ghost;", "fn main(){} module late;", "module first;module second;" })
     {
         source.text = invalid;
         info = {};

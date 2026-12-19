@@ -1,28 +1,28 @@
 import borrow_sources::left;
 import borrow_sources::right;
 
-int64 mut& leftSource(int64 mut& stable) {
-    int64 local = 2;
+fn leftSource(int64 &mut stable) -> int64 &mut {
+    let mut local = 2;
     return borrow_sources::left::pick(stable, &local);
 }
-int64 mut& rightSource(int64 mut& stable) {
-    int64 local = 2;
+fn rightSource(int64 &mut stable) -> int64 &mut {
+    let mut local = 2;
     return borrow_sources::right::pick(&local, stable);
 }
-void main() {
-    int64 stable = 3;
+fn main() {
+    let mut stable = 3;
     assert(leftSource(&stable) == 3 && rightSource(&stable) == 3);
     for (int64 i in 0..512) {
-        int64 local = 2;
+        let mut local = 2;
         assert(borrow_sources::left::pickGeneric(&stable, &local, i % 2 == 0) == 3);
         assert(borrow_sources::right::pickGeneric(&local, &stable) == 3);
-        float64 x = 1.25;
-        float64 y = 2.5;
+        let mut x = 1.25;
+        let mut y = 2.5;
         assert(borrow_sources::left::pickGeneric(&x, &y, true) == x);
         assert(borrow_sources::right::pickGeneric(&x, &y) == y);
-        Number number;
+        let mut number : Number;
         number.value = 7;
-        Number ignored;
+        let mut ignored : Number;
         assert(borrow_sources::left::constrained(&number, &ignored).number() == 7);
     }
 }

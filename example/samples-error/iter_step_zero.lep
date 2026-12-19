@@ -1,2 +1,1 @@
-import std::iter;
-void main() { let cursor = intIter(0,5).stepBy(0); }
+fn main() { let cursor = intIter(0,5).stepBy(0); }

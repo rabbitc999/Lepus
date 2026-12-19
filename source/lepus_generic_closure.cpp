@@ -278,13 +278,12 @@ bool normalizeGenericClosures(preprocess::Result &result, Memory::String &error)
         const bool expressionBody = !trim(bodyMask).empty() && bodyMask.find(';') == Memory::String::npos;
         const bool returnsValue = expressionBody || std::regex_search(bodyMask, std::regex("\\breturn[ \\t\\r\\n]+[^; \\t\\r\\n]"));
         if (expressionBody) bodyText = "return " + bodyText + "\n;";
-        const auto resultType = returnsValue ? "let " : "void ";
         const auto generatedBegin = generated.size();
-        generated += "\nmodule " + (module.empty() ? Memory::String("__root") : module) + ";\n" + resultType + function + definition.parameters
-                     + result.text.substr(open, close - open + 1) + " {\n" + bodyText + "\n}\n";
+        generated += "\nmodule " + (module.empty() ? Memory::String("__root") : module) + ";\nfn " + function + definition.parameters
+                     + result.text.substr(open, close - open + 1) + (returnsValue ? " -> _" : "") + " {\n" + bodyText + "\n}\n";
         if (!primary)
         {
-            generated += "void " + matcher + definition.parameters + "(";
+            generated += "fn " + matcher + definition.parameters + "(";
             for (std::size_t index = 0; index < patterns.size(); ++index)
             {
                 if (index) generated += ",";
@@ -306,7 +305,7 @@ bool normalizeGenericClosures(preprocess::Result &result, Memory::String &error)
                 environment += ">";
             }
             edits.push_back({ at, bodyClose + 1, environment });
-            generated += "void " + seed + (definition.outerParameters.empty() ? Memory::String() : "<" + definition.outerParameters + ">") + "() {}\n";
+            generated += "fn " + seed + (definition.outerParameters.empty() ? Memory::String() : "<" + definition.outerParameters + ">") + "() {}\n";
         }
         else
         {

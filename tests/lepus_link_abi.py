@@ -40,7 +40,7 @@ def main():
             assertions += f'assert(identity_{index}(({language}){value})==({language}){value});'
         provider = work/'scalars.c'; provider.write_text(native_source, encoding='utf-8')
         native = work/'scalars.o'; invoke(['gcc','-O2','-c',provider,'-o',native])
-        source = work/'scalars.lep'; source.write_text(declarations+'void main(){'+assertions+'println("scalars OK");}', encoding='utf-8')
+        source = work/'scalars.lep'; source.write_text(declarations+'fn main() {'+assertions+'println("scalars OK");}', encoding='utf-8')
         output = work/'scalars'
         invoke([compiler,'build',source,'--link',native,'--out',output], extra={'LEPUS_ABI_CXX':str(work/'missing-cxx')})
         assert not output.with_suffix('.abi.cpp').exists()
@@ -61,24 +61,24 @@ def main():
                 llvm_type = 'i'+str(bits)
                 assert 'declare '+extension+llvm_type+' @"identity_'+str(index)+'"('+llvm_type+(' '+extension.strip() if extension else '')+')' in ir
         invalid = work/'invalid.lep'
-        invalid.write_text('@Native("C","", "identity") int32 identity(int32 x);void main(){}', encoding='utf-8')
+        invalid.write_text('@Native("C","", "identity") fn identity(int32 x) -> int32 ;fn main() {}', encoding='utf-8')
         result = invoke([compiler,'--check',invalid], False)
         assert 'abi' in result.stdout.lower()+result.stderr.lower()
         for source_text in (
-            'struct Packet{int64 value;};@Native("C","@link","bad") Packet bad(Packet value);',
-            '@Native("C","@link","bad") int64 bad(int64 mut& value);',
-            '@Native("C","@link","bad") String bad() ["free_owned"];',
-            '@Native("C","@link","bad") int64 bad(int64 fn() cb);',
+            'struct Packet{int64 value;};@Native("C","@link","bad") fn bad(Packet value) -> Packet ;',
+            '@Native("C","@link","bad") fn bad(int64 &mut value) -> int64 ;',
+            '@Native("C","@link","bad") fn bad() -> String ;',
+            '@Native("C","@link","bad") fn bad(int64 fn() cb) -> int64 ;',
         ):
-            invalid.write_text(source_text + 'void main(){}', encoding='utf-8')
+            invalid.write_text(source_text + 'fn main() {}', encoding='utf-8')
             result = invoke([compiler, '--check', invalid], False)
             assert '@link' in result.stdout + result.stderr, result
         exported = work/'exported.lep'
         exported.write_text('struct Packet{int32 count;float64 value;};\n'
-                            '@Export("invert") bool invert(bool value){return !value;}\n'
-                            '@Export("small") int8 small(int8 value){return value;}\n'
-                            '@Export("transform") Packet transform(Packet value){value.count+=1;value.value+=0.5;return value;}\n'
-                            'void main(){}', encoding='utf-8')
+                            '@Export("invert") fn invert(bool value) -> bool {return !value;}\n'
+                            '@Export("small") fn small(int8 value) -> int8 {return value;}\n'
+                            '@Export("transform") fn transform(Packet value) -> Packet {value.count+=1;value.value+=0.5;return value;}\n'
+                            'fn main() {}', encoding='utf-8')
         prefix = work/'exported'
         invoke([compiler,'build',exported,'--shared','--out',prefix])
         header = prefix.with_suffix('.h')
@@ -87,7 +87,7 @@ def main():
         consumer.write_text('#include "'+header.as_posix()+'"\n'
                             '/**\n * @brief 从独立 C11 宿主验证语言导出的平台 ABI。\n'
                             ' * @return 全部值、布局和初始化正确时为零。\n */\n'
-                            'int main(void){lepus_init();'
+                            'fn main(void) -> int {lepus_init();'
                             'if(invert(true)||!invert(false)||small(-61)!=-61)return 1;'
                             +struct_name+' input={4,2.5};'+struct_name+' output=transform(input);'
                             'int result=output.f0!=5||output.f1!=3.0;lepus_finish();return result;}\n', encoding='utf-8')

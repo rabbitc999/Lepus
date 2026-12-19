@@ -1,15 +1,15 @@
 module syntax_helpers;
 @Borrow(ret, [source])
-T mut& reference<T>(T mut& source) { return source; }
-T identity<T>(T value) { return value; }
+fn reference<T>(T &mut source) -> T &mut { return source; }
+fn identity<T>(T value) -> T { return value; }
 @Borrow(ret, [first])
-T mut& structural<T>(T mut& first, T mut& second, bool flag) {
-    T mut& chosen = first;
+fn structural<T>(T &mut first, T &mut second, bool flag) -> T &mut {
+    T &mut chosen = first;
     if (flag) { chosen = &second; return first; }
     return chosen;
 }
 @Borrow(out, [source])
-void append<T>(List<T mut&> mut& out, T mut& source) { out.push(source); }
-T afterLoop<T>(List<T> items) {
+fn append<T>(List<T &mut> &mut out, T &mut source) { out.push(source); }
+fn afterLoop<T>(List<T> items) -> T {
     return for (let x in items) {} else { x };
 }

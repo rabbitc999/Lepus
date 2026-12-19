@@ -2,39 +2,39 @@
 int64 hashCalls = 0;
 int64 equalCalls = 0;
 
-struct HashedKey: Equal<bool, HashedKey>, Hash<HashedKey> {
-    int64 id;
-    bool leftEqual(HashedKey other) {
+struct HashedKey{
+    int64 id; } impl Equal<bool, HashedKey> for HashedKey {} impl Hash<HashedKey> for HashedKey {}; impl HashedKey {
+    fn leftEqual(HashedKey other) -> bool {
         equalCalls = equalCalls + 1;
         return self.id == other.id;
     }
-    uint64 hash(HashedKey other) {
+    fn hash(HashedKey other) -> uint64 {
         hashCalls = hashCalls + 1;
         return (uint64)(self.id % 8);
     }
 };
 
-struct ArrayKey: Equal<bool, ArrayKey> {
-    int64 id;
-    bool leftEqual(ArrayKey other) {
+struct ArrayKey{
+    int64 id; } impl Equal<bool, ArrayKey> for ArrayKey {}; impl ArrayKey {
+    fn leftEqual(ArrayKey other) -> bool {
         equalCalls = equalCalls + 1;
         return self.id == other.id;
     }
 };
 
-HashedKey hashed(int64 id) {
+fn hashed(int64 id) -> HashedKey {
     HashedKey key;
     key.id = id;
     return key;
 }
 
-ArrayKey linear(int64 id) {
+fn linear(int64 id) -> ArrayKey {
     ArrayKey key;
     key.id = id;
     return key;
 }
 
-void main() {
+fn main() {
     Map<HashedKey, String> hashMap;
     Set<HashedKey> hashSet;
     Map<ArrayKey, String> arrayMap;

@@ -1,1 +1,1 @@
-void main() { match ("a") { "a" | 'a' => { } _ => { } } }
+fn main() { match ("a") { "a" | 'a' => { } _ => { } } }

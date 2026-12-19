@@ -6,16 +6,15 @@
 
 Some functions need to update the caller's counter or read an existing large object rather than compute from a value copy. References encode access to that same object while requiring a valid source throughout use.
 
-A writing function and a reading function introduce mut& and const&, followed by source binding, absence and escape. Their convenience and restrictions have the same cause: borrowed data is not independently owned by the reference.
+A writing function and a reading function introduce &mut and &const, followed by source binding, absence and escape. Their convenience and restrictions have the same cause: borrowed data is not independently owned by the reference.
 
 ## 8.1 A second way to access one value
 
 <!-- verify-book -->
 ```lepus
-void main()
-{
-    int64 value = 7;
-    int64 mut& alias = &value;
+fn main() {
+    let mut value : int64 = 7;
+    let mut alias : int64 &mut = &value;
     // 造一个「指向 value」的可变引用
     alias = 9;
     // 写引用 = 写 value
@@ -27,29 +26,26 @@ void main()
 9 9
 ```
 
-value starts at 7. &value binds alias as an int64 mut& reference, not another independent integer. Writing 9 through alias updates the source, so both reads produce 9. Compare this with copying a struct in the previous chapter.
+value starts at 7. &value binds alias as an int64 &mut reference, not another independent integer. Writing 9 through alias updates the source, so both reads produce 9. Compare this with copying a struct in the previous chapter.
 
 ## 8.2 Readonly and mutable borrowing
 
-Independent copies suit experiments, but incrementing a counter often needs to change the original. Express that distinction in the interface: mut& borrows writable access and const& borrows read access. The call's &value identifies the source.
+Independent copies suit experiments, but incrementing a counter often needs to change the original. Express that distinction in the trait: &mut borrows writable access and &const borrows read access. The call's &value identifies the source.
 
 Increment changes score and read subsequently observes it. They work on the same integer with different permissions. A read-only reference cannot invoke mutating operations, and a mutable parameter still requires a writable source.
 
 <!-- verify-book -->
 ```lepus
-void increment(int64 mut& value)
-{
+fn increment(int64 &mut value) {
     value += 1;
 }
 
-int64 read(int64 const& value)
-{
+fn read(int64 &const value) -> int64 {
     return value;
 }
 
-void main()
-{
-    int64 score = 3;
+fn main() {
+    let mut score : int64 = 3;
     increment(&score);
     println("{}", read(&score));
 }
@@ -61,12 +57,12 @@ void main()
 
 Increment's mut& parameter permits mutation through a borrow, and `&score` explicitly supplies the source object. Updating value therefore changes score from three to four rather than changing an integer copy.
 
-Read accepts const&, allowing observation through that interface. It returns the integer it reads, so println prints four. The calls borrow the same live score in sequence; this does not authorize overlapping conflicting mutable access. Read both the reference parameter type and the call-site borrowing syntax to determine which object a function affects.
+Read accepts &const, allowing observation through that trait. It returns the integer it reads, so println prints four. The calls borrow the same live score in sequence; this does not authorize overlapping conflicting mutable access. Read both the reference parameter type and the call-site borrowing syntax to determine which object a function affects.
 
 
 ## 8.3 A reference needs a source
 
-A reference is bound to a source when declared; ordinary references do not use null. Option<T const&> and Option<T mut&> represent an optional reference, with None indicating absence.
+A reference is bound to a source when declared; ordinary references do not use null. Option<T &const> and Option<T &mut> represent an optional reference, with None indicating absence.
 
 A copied reference still borrows the same object. Alias sharing does not remove writability or source checks; the language does not impose global exclusive mutable borrowing.
 
@@ -82,11 +78,11 @@ The local storage ends when the function returns, leaving the reference without 
 
 <!-- verify-book-error: check -->
 ```lepus
-int64 const& bad() {
-    int64 local = 7;
+fn bad() -> int64 &const {
+    let mut local : int64 = 7;
     return &local;
 }
-void main() {
+fn main() {
 }
 ```
 

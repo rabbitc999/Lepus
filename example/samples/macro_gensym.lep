@@ -61,10 +61,10 @@ $macro SHOW(x) -> {
     $stringify(x)
 }
 
-void main() {
+fn main() {
     int64 tmp = 111;
-    int64 x = 1;
-    int64 y = 2;
+    let mut x : int64 = 1;
+    let mut y : int64 = 2;
     $SWAP(x, y);
     println("swap x={} y={} tmp={}", x, y, tmp);
 
@@ -78,8 +78,8 @@ void main() {
 
     $SUM(5, 6, 7);
 
-    int64 p = 10;
-    int64 q = 20;
+    let mut p : int64 = 10;
+    let mut q : int64 = 20;
     $SWAPV(p, q);
     println("replace p={} q={}", p, q);
 

@@ -4,14 +4,14 @@ enum Tree {
     Branch(String label, List<Tree> children);
 };
 
-Tree branch(String label, Tree left, Tree right) {
+fn branch(String label, Tree left, Tree right) -> Tree {
     List<Tree> children;
     children.push(left);
     children.push(right);
     return Tree::Branch(label, children);
 }
 
-int64 sum(Tree value) {
+fn sum(Tree value) -> int64 {
     match (value) {
         Tree::Number(number) => { return number; }
         Tree::Branch(label, children) => {
@@ -28,7 +28,7 @@ int64 sum(Tree value) {
     return -1;
 }
 
-void main() {
+fn main() {
     for (int64 repeat = 0; repeat < 8; repeat = repeat + 1) {
 
         Tree child = branch("child", Tree::Number(2), Tree::Number(3));

@@ -12,7 +12,7 @@ def main():
     """闭包捕获模式不显示普通 move 函数，移后访问定位到实际变量。"""
     with tempfile.TemporaryDirectory(prefix='lepus-lsp-capture-') as directory:
         root=Path(directory);uri=(root/'main.lep').as_uri()
-        text='''void main() {
+        text='''fn main() {
     String a = "1";
     int64 len = std::core::len(a);
     String fn() b = fn move() { a };

@@ -70,10 +70,10 @@ def main():
             source = work / 'library.lep'
             source.write_text('import std::parse;\n'
                 '@Native("C", ' + json.dumps(provider.as_posix()) + ', "owned_after")\n'
-                'String ownedAfter(int64 fn(int64) callback,int64 value) ["release_owned"];\n'
+                'fn ownedAfter(int64 fn(int64) callback,int64 value) -> String ;\n'
                 '@Export("calculate")\n'
-                'int64 calculate(int64 input){int64 offset=2;'
-                'let callback=int64 fn copy(int64 value){return value+offset;};'
+                'fn calculate(int64 input) -> int64 {int64 offset=2;'
+                'let callback=fn copy (int64 value) -> int64 {return value+offset;};'
                 'String text=ownedAfter(callback,input);'
                 'return std::parse::Parse::parseInt64(text).unwrap();}\n', encoding='utf-8')
             obj = work / 'native-host.o'

@@ -21,3 +21,5 @@
 - 核心标准库统一为自动加载的 `std::core`。新增 GUI、音频、XML 和密码学模块，完善统一 C ABI 与同步回调。
 - 完善 VS Code 语言服务和 GDB 原生调试，同步双语教程、中文书稿与离线手册。LSP 并行前处理独立导入，在小改动造成语法错误时恢复未受影响的类型提示，并定期清理非当天缓存。 插值表达式内支持语义着色和精确范围的定义链接。修复移动匹配的载荷转移，支持递归 Box 遍历与 Rc、Arc 等拥有句柄的安全解构。
 - 发布 Windows x64 静态和外置 LLVM 构件、MSI 与 VSIX，以及 Ubuntu 22.04 x64 和 CentOS Stream 9 x64 安装包。Ubuntu 22.04 ARM64 包提供前端和 LSP。
+- 发行版裁剪：标准库只保留核心库 `std::core`（惰性迭代器与并发原语已并入其中，无需 import）与编译器注入的 `std::algorithms`；移除其余独立标准库模块（含 `std::thread`、`std::concurrency`、`std::clock`、`std::event`）。移除 BigInteger/BigDecimal 内建类型及大数后端、CAS 与相关 ABI；移除运行期与编译期反射能力。线程运行时保留并默认启用，`std::core` 提供 `spawn`/`spawnWith` 任务、`channel` 有界通道、`Arc`/`Weak`/`Atomic`/`RwLock`/`Mutex` 共享状态、`Send`/`Sync` 标记与 `&arc` 等持有修饰符；`--no-threads` 可关闭线程执行。同步清理内嵌资产、样例、测试、库参考与中英文文档，并恢复第 21 章并发教程。
+- 将 `interface` 关键字改名为 `trait`，并把 trait 归属统一收口到 `impl Trait for Type { ... }`：trait 支持抽象方法、默认方法、继承、关联类型与泛型，结构体/枚举不再在声明处列出 trait（旧写法与旧 `interface` 关键字给出专用迁移诊断）；`impl` 实现块可直接提供方法体，补齐多 trait 共享签名、缺失/多余成员、重复实现、同名异签名冲突、标记 trait 否定实现、trait 对象安全与 Send/Sync 显式实现优先级校验，并同步迁移样例、错误期望、测试、书稿、库参考与文档。

@@ -16,24 +16,24 @@ def main():
     options = parser.parse_args()
     compiler = options.lepus.resolve()
     cases = [
-        ("explicit", '$macro ID<T>(x) -> {\ncast<T>(x)\n}\nvoid main() { int32 a = $ID<int32>(42); let __boom = a - 42; }', None),
-        ("argument", '$macro ID<T:x>(x) -> {\ncast<T>(x)\n}\nvoid main() { int32 x = 42; let a = $ID(x); let __boom = a - 42; }', None),
-        ("expected", '$macro ID<T>(x) -> {\ncast<T>(x)\n}\nvoid main() { int32 a = $ID(42); let __boom = a - 42; }', None),
-        ("return_expected", '$macro ID<T>(x) -> {\ncast<T>(x)\n}\nint32 test() { return $ID(42); } void main() { let __boom = test() - 42; }', None),
-        ("explicit_wins", '$macro ID<T:x>(x) -> {\ncast<T>(x)\n}\nvoid main() { int64 x = 42; int32 a = $ID<int32>(x); let __boom = a - 42; }', None),
-        ("single_execution", '$macro ZERO<T:x>(x) -> {\ncast<T>(0)\n}\nint64 counter = 0; int64 next() { counter += 1; return 42; } void main() { int64 a = $ZERO(next()); let __boom = counter + a - 1; }', None),
-        ("statement", '$macro SET<T:x>(name, x) -> {\nT name = x;\n}\nvoid main() { int32 x = 42; $SET(value, x); let __boom = value - 42; }', None),
-        ("reference_type", '$macro ID<T:x>(x) -> {\ncast<T>(x)\n}\nvoid main() { int32 x = 42; let p = $ID(&x); let __boom = *p - 42; }', None),
-        ("nested", '$macro ID<T:x>(x) -> {\ncast<T>(x)\n}\nvoid main() { int32 x = 42; let y = $ID($ID(x)); let __boom = y - 42; }', None),
-        ("closure_type", '$macro ID<T:x>(x) -> {\ncast<T>(x)\n}\nvoid main() { let f = $ID(fn(int64 value) { value + 40 }); let __boom = f(2) - 42; }', None),
-        ("unused_semantics", '$macro ZERO<T>(x) -> {\ncast<T>(0)\n}\nvoid main() { int32 value = $ZERO(cast<Missing>(1)); let __boom = value; }', "Missing"),
-        ("ordinary_generic_expression", '$macro ID(x) -> {\nx\n}\nT identity<T>(T value) { return value; } void main() { int32 value = 42; let __boom = $ID(identity<int32>(value)) - 42; }', None),
-        ("generic_type_qualifier", '$macro ID(x) -> {\nx\n}\nstruct Box<T> { static int64 get() { return 42; } } void main() { let __boom = $ID(Box<int32>::get()) - 42; }', None),
-        ("outer_generic_type", '$macro ID(x) -> {\nx\n}\nT outer<T>(T value) { return $ID(cast<T>(value)); } void main() { int32 value = 42; let __boom = outer<int32>(value) - 42; }', None),
-        ("outer_generic_explicit", '$macro ID<T>(x) -> {\ncast<T>(x)\n}\nT outer<T>(T value) { return $ID<T>(value); } void main() { int32 value = 42; let __boom = outer<int32>(value) - 42; }', None),
-        ("no_fallback", '$macro ID<T>(x) -> {\ncast<T>(x)\n}\nvoid main() { let a = $ID(42); let __boom = a; }', "缺少静态类型约束"),
-        ("bad_source", '$macro ID<T:y>(x) -> {\ncast<T>(x)\n}\nvoid main() { let __boom = $ID(42); }', "推导来源不是形参"),
-        ("wrong_count", '$macro ID<T>(x) -> {\ncast<T>(x)\n}\nvoid main() { let __boom = $ID<int64,int32>(42); }', "类型实参数量"),
+        ("explicit", '$macro ID<T>(x) -> {\ncast<T>(x)\n}\nfn main() { int32 a = $ID<int32>(42); let __boom = a - 42; }', None),
+        ("argument", '$macro ID<T:x>(x) -> {\ncast<T>(x)\n}\nfn main() { int32 x = 42; let a = $ID(x); let __boom = a - 42; }', None),
+        ("expected", '$macro ID<T>(x) -> {\ncast<T>(x)\n}\nfn main() { int32 a = $ID(42); let __boom = a - 42; }', None),
+        ("return_expected", '$macro ID<T>(x) -> {\ncast<T>(x)\n}\nfn test() -> int32 { return $ID(42); } fn main() { let __boom = test() - 42; }', None),
+        ("explicit_wins", '$macro ID<T:x>(x) -> {\ncast<T>(x)\n}\nfn main() { int64 x = 42; int32 a = $ID<int32>(x); let __boom = a - 42; }', None),
+        ("single_execution", '$macro ZERO<T:x>(x) -> {\ncast<T>(0)\n}\nint64 counter = 0; fn next() -> int64 { counter += 1; return 42; } fn main() { int64 a = $ZERO(next()); let __boom = counter + a - 1; }', None),
+        ("statement", '$macro SET<T:x>(name, x) -> {\nT name = x;\n}\nfn main() { int32 x = 42; $SET(value, x); let __boom = value - 42; }', None),
+        ("reference_type", '$macro ID<T:x>(x) -> {\ncast<T>(x)\n}\nfn main() { int32 x = 42; let p = $ID(&x); let __boom = *p - 42; }', None),
+        ("nested", '$macro ID<T:x>(x) -> {\ncast<T>(x)\n}\nfn main() { int32 x = 42; let y = $ID($ID(x)); let __boom = y - 42; }', None),
+        ("closure_type", '$macro ID<T:x>(x) -> {\ncast<T>(x)\n}\nfn main() { let f = $ID(fn(int64 value) { value + 40 }); let __boom = f(2) - 42; }', None),
+        ("unused_semantics", '$macro ZERO<T>(x) -> {\ncast<T>(0)\n}\nfn main() { int32 value = $ZERO(cast<Missing>(1)); let __boom = value; }', "Missing"),
+        ("ordinary_generic_expression", '$macro ID(x) -> {\nx\n}\nfn identity<T>(T value) -> T { return value; } fn main() { int32 value = 42; let __boom = $ID(identity<int32>(value)) - 42; }', None),
+        ("generic_type_qualifier", '$macro ID(x) -> {\nx\n}\nstruct Box<T> { }; impl Box<T> { static fn get() -> int64 { return 42; } } fn main() { let __boom = $ID(Box<int32>::get()) - 42; }', None),
+        ("outer_generic_type", '$macro ID(x) -> {\nx\n}\nfn outer<T>(T value) -> T { return $ID(cast<T>(value)); } fn main() { int32 value = 42; let __boom = outer<int32>(value) - 42; }', None),
+        ("outer_generic_explicit", '$macro ID<T>(x) -> {\ncast<T>(x)\n}\nfn outer<T>(T value) -> T { return $ID<T>(value); } fn main() { int32 value = 42; let __boom = outer<int32>(value) - 42; }', None),
+        ("no_fallback", '$macro ID<T>(x) -> {\ncast<T>(x)\n}\nfn main() { let a = $ID(42); let __boom = a; }', "缺少静态类型约束"),
+        ("bad_source", '$macro ID<T:y>(x) -> {\ncast<T>(x)\n}\nfn main() { let __boom = $ID(42); }', "推导来源不是形参"),
+        ("wrong_count", '$macro ID<T>(x) -> {\ncast<T>(x)\n}\nfn main() { let __boom = $ID<int64,int32>(42); }', "类型实参数量"),
     ]
     work = ROOT / "tmp/macro-hygiene"
     work.mkdir(parents=True, exist_ok=True)
@@ -48,7 +48,7 @@ def main():
                 at = source.rfind(marker)
                 end = source.index(";", at)
                 source = source[:at] + "macroTestZero(" + source[at + len(marker):end] + ")" + source[end:]
-                source += "\nint64 macroTestZero(int64 value) { if (value == 0) { return 0; } return 1 / (value - value); }\n"
+                source += "\nfn macroTestZero(int64 value) -> int64 { if (value == 0) { return 0; } return 1 / (value - value); }\n"
             path = Path(directory) / (name + ".lep")
             path.write_text(source + "\n", encoding="utf-8")
             result = subprocess.run([str(compiler), "run", str(path), *([] if options.default else ["--raw"]), "--out", str(Path(directory) / name)],

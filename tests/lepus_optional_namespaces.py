@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE = '''import std::gui;
 import std::audio;
 import std::xml;
-void main() {
+fn main() {
     assert(std::gui::controlCount() == 34);
     assert(std::gui::openWindow(160, 100, "std namespace integration", 2));
     assert(std::gui::beginFrame());
@@ -34,7 +34,7 @@ void main() {
     }
     std::gui::EventBus bus;
     int64 events = 0;
-    assert(bus.once("named", void fn mut(std::gui::Event event) { events += 1; }) != 0);
+    assert(bus.once("named", fn mut (std::gui::Event event) -> void { events += 1; }) != 0);
     assert(bus.emit(std::gui::customEvent("named")) == 1 && events == 1);
     assert(bus.emit(std::gui::customEvent("named")) == 0);
     std::gui::close();
@@ -57,21 +57,21 @@ void main() {
 '''
 
 PROGRAMS = {
-    'hello': 'void main() { println("Hello World"); }',
+    'hello': 'fn main() { println("Hello World"); }',
     'unused': '''import std::gui;
 import std::audio;
 import std::xml;
-bool unused() { return std::audio::open(); }
-void main() { println("Hello World"); }
+fn unused() -> bool { return std::audio::open(); }
+fn main() { println("Hello World"); }
 ''',
     'scalar': '''import std::gui;
-void main() {
+fn main() {
     assert(!std::gui::frameActive());
     println("scalar");
 }
 ''',
     'gui': '''import std::gui;
-void main() {
+fn main() {
     assert(std::gui::openWindow(160, 100, "Lepus", 2));
     assert(std::gui::beginFrame());
     assert(std::gui::measureText("Lepus", 14).x > 0);
@@ -81,7 +81,7 @@ void main() {
 }
 ''',
     'audio': '''import std::audio;
-void main() {
+fn main() {
     std::audio::close();
     assert(std::audio::load("missing-audio.wav") == 0);
     assert(!std::audio::play(1));
@@ -90,7 +90,7 @@ void main() {
 }
 ''',
     'xml': '''import std::xml;
-void main() {
+fn main() {
     let root = std::xml::parse("<root attr='值'/>").unwrap();
     assert(root.name() == "root" && root.childCount() == 0);
     assert(std::xml::escapeText("<&>") == "&lt;&amp;&gt;");

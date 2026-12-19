@@ -26,13 +26,13 @@ def main():
     (out / 'std/gui.lep').write_text(render_gui_module(template, '../lepus_desktop.dll'), encoding='utf-8')
     source = (ROOT / 'example/desktop-gui/life.lep').read_text(encoding='utf-8')
     source = source.replace(', 1));', ', 2));', 1)
-    source = source.replace('void main() {', '''@Native("C", "./lepus_desktop.dll", "lepus_gui_test_capture")
-bool capture(String path);
+    source = source.replace('fn main() {', '''@Native("C", "./lepus_desktop.dll", "lepus_gui_test_capture")
+fn capture(String path) -> bool ;
 @Native("C", "./lepus_desktop.dll", "lepus_gui_test_input")
-bool inject(int32 kind, int32 a, int32 b);
-void main() {''', 1)
-    source = source.replace('    std::gui::run(void fn mut() {', '''    int64 frames = 0;
-    std::gui::run(void fn mut() {
+fn inject(int32 kind, int32 a, int32 b) -> bool ;
+fn main() {''', 1)
+    source = source.replace('    std::gui::run(fn mut () -> void {', '''    int64 frames = 0;
+    std::gui::run(fn mut () -> void {
         frames += 1;''', 1)
     # 测试事件只改变本进程隐藏窗口的 raylib 状态，不移动系统鼠标。
     script = '''

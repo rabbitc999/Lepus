@@ -1,1 +1,1 @@
-Result<String,Error> bad(){Result<String,int64> value=Fail(3);return Ok(value?);}void main(){}
+fn bad() -> Result<String,Error> {let mut value : Result<String,int64>=Fail(3);return Ok(value?);}fn main() {}

@@ -1,7 +1,7 @@
 /* array2d.lep —— 多维数组：行主序、每槽 8 字节，下标在降级时折成一维。
  * 本例使用 int64 元素；其他元素类型可见 std_linalg_solve_glue 等正式样例。 */
 
-void main() {
+fn main() {
     int64 m[3][4];
     int64 i = 0;
     int64 j = 0;

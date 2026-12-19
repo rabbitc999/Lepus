@@ -11,7 +11,7 @@ $macro REPORT(...rest) -> {
 println("three {} {} {}", rest);
 }
 
-void main() {
+fn main() {
     $REPORT(7);
     $REPORT(1, 2);
     $REPORT(1, 2, 3);

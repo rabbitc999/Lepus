@@ -19,8 +19,8 @@ def main():
     with tempfile.TemporaryDirectory(prefix='precompiled-export-') as directory:
         build = Path(directory)
         units = []
-        for name, text in (('short', 'void main(){}\n'),
-                           ('long', 'module other;\n' + '\n' * 1000 + 'void main(){List<String> xs;xs.push("input");}\n')):
+        for name, text in (('short', 'fn main() {}\n'),
+                           ('long', 'module other;\n' + '\n' * 1000 + 'fn main() {List<String> xs;xs.push("input");}\n')):
             source = build / (name + '.lep')
             source.write_text(text, encoding='utf-8')
             output = build / (name + '.unit')
@@ -38,15 +38,15 @@ def main():
         # 占据旧默认缓存目录的位置，确认内嵌路径不需要在这里建立目录。
         (work / '.lepus').write_text('blocked cache directory', encoding='utf-8')
         cases = [
-            'void main(){println("embedded standard unit");}',
-            'import std::core;\nvoid main(){std::core::String qualified="core";'
+            'fn main() {println("embedded standard unit");}',
+            'import std::core;\nfn main() {std::core::String qualified="core";'
             'String implicit=qualified;std::core::List<String> items;items.push(implicit);'
             'assert(items[0]=="core");}',
-            'import std::big_number;\nvoid main(){BigInteger value = BigInteger("9000000000000000000") + BigInteger(7);'
+            'import std::big_number;\nfn main() {BigInteger value = BigInteger("9000000000000000000") + BigInteger(7);'
             'assert(value.toString()=="9000000000000000007");}',
-            'void main(){List<int64> a;a.push(4);a.push(5);assert(a[0]+a[1]==9);}',
-            'import std::parse;\nvoid main(){assert(std::parse::Parse::parseInt64("42").unwrap()==42);}',
-            '$macro twice(n) -> {\nn+n\n}\nint64 calls=0;int64 next(){calls=calls+1;return 3;}void main(){assert($twice(next())==6 && calls==1);}',
+            'fn main() {List<int64> a;a.push(4);a.push(5);assert(a[0]+a[1]==9);}',
+            'import std::parse;\nfn main() {assert(std::parse::Parse::parseInt64("42").unwrap()==42);}',
+            '$macro twice(n) -> {\nn+n\n}\nint64 calls=0;fn next() -> int64 {calls=calls+1;return 3;}fn main() {assert($twice(next())==6 && calls==1);}',
         ]
         for index, text in enumerate(cases):
             source = work / f'case{index}.lep'
@@ -69,7 +69,7 @@ def main():
             if module.stem == 'core':
                 continue
             source = work / 'import.lep'
-            source.write_text('import std::' + module.stem + ';\nvoid main(){}\n', encoding='utf-8')
+            source.write_text('import std::' + module.stem + ';\nfn main() {}\n', encoding='utf-8')
             checked = subprocess.run([str(isolated), 'check', str(source), '--stats'], cwd=work,
                                      env=env, capture_output=True, encoding='utf-8', timeout=180)
             assert checked.returncode == 0 and '标准库预编译：命中' in checked.stderr, (module.name, checked)
@@ -80,13 +80,13 @@ def main():
                 assert '标准模块二进制命中：std::' + module.stem in checked.stderr, (module.name, checked.stderr)
             assert re.search(r'标准模板二进制：[1-9]\d* 命中，0 源码收集', checked.stderr), (module.name, checked.stderr)
         (work / 'middle.lep').write_text('module middle;\nimport std::parse;\n'
-            'struct Record{int64 value;};\nint64 number(){return std::parse::Parse::parseInt64("42").unwrap();}\n', encoding='utf-8')
+            'struct Record{int64 value;};\nfn number() -> int64 {return std::parse::Parse::parseInt64("42").unwrap();}\n', encoding='utf-8')
         combinations = (
-            'import middle;\nimport std::json;\nvoid main(){middle::Record r;r.value=middle::number();assert(r.value==42);println("mixed modules");}',
-            'import std::json;\nimport middle;\nvoid main(){assert(middle::number()==42);println("mixed modules");}',
+            'import middle;\nimport std::json;\nfn main() {middle::Record r;r.value=middle::number();assert(r.value==42);println("mixed modules");}',
+            'import std::json;\nimport middle;\nfn main() {assert(middle::number()==42);println("mixed modules");}',
             'import std::binary;\nimport std::text;\nimport std::parse;\n'
-            '$macro once(n) -> {\nn+n\n}\nint64 calls=0;int64 next(){calls=calls+1;return 3;}\n'
-            'void main(){assert($once(next())==6 && calls==1);println("mixed modules");}',
+            '$macro once(n) -> {\nn+n\n}\nint64 calls=0;fn next() -> int64 {calls=calls+1;return 3;}\n'
+            'fn main() {assert($once(next())==6 && calls==1);println("mixed modules");}',
         )
         for index, text in enumerate(combinations):
             source = work / 'combined.lep'
@@ -101,8 +101,8 @@ def main():
                     assert re.search(r'标准模块二进制：[1-9]\d* 命中，0 源码解析', result.stderr), result.stderr
                 values.append(result.stdout)
             assert values == ['mixed modules\n', 'mixed modules\n'], values
-        for old_spelling in ('import std::lang;\nvoid main(){}',
-                             'void main(){std::lang::String value="legacy";}'):
+        for old_spelling in ('import std::lang;\nfn main() {}',
+                             'fn main() {std::lang::String value="legacy";}'):
             source.write_text(old_spelling + '\n', encoding='utf-8')
             for extra in ([], ['--no-stdlib-cache']):
                 rejected = subprocess.run([str(isolated), 'check', str(source), *extra], cwd=work,
@@ -111,7 +111,7 @@ def main():
                 if old_spelling.startswith('import'):
                     assert 'std::lang' in rejected.stderr, rejected
         for statement in ('int64 value="wrong";', 'std::core::__std_eprint("private");'):
-            source.write_text('void main(){' + statement + '}\n', encoding='utf-8')
+            source.write_text('fn main() {' + statement + '}\n', encoding='utf-8')
             failures = []
             for extra in ([], ['--no-stdlib-cache']):
                 rejected = subprocess.run([str(isolated), 'check', str(source), *extra], cwd=work,

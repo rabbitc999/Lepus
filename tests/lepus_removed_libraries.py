@@ -27,7 +27,7 @@ def main():
                    'robot::kinematics', 'robot::localization', 'robot::pointcloud', 'car', 'utils', 'reflect']
         for module in modules:
             source = work / 'main.lep'
-            source.write_text('import '+module+';\nvoid main(){return;}\n', encoding='utf-8')
+            source.write_text('import '+module+';\nfn main() {return;}\n', encoding='utf-8')
             result = subprocess.run([str(standalone), 'check', str(source), 'json'],
                                     cwd=work, env=env, capture_output=True,
                                     encoding='utf-8', timeout=120)
@@ -35,8 +35,8 @@ def main():
             assert json.loads(result.stdout)['diagnostics'], (module, result.stdout, result.stderr)
         # 删除的是内置库，不占用或禁止用户自己定义的同名模块。
         for module in ('robot', 'car'):
-            (work / (module+'.lep')).write_text('module '+module+';\nint64 value(){return 7;}\n', encoding='utf-8')
-            source.write_text('import '+module+';\nvoid main(){assert('+module+'::value()==7);return;}\n', encoding='utf-8')
+            (work / (module+'.lep')).write_text('module '+module+';\nfn value() -> int64 {return 7;}\n', encoding='utf-8')
+            source.write_text('import '+module+';\nfn main() {assert('+module+'::value()==7);return;}\n', encoding='utf-8')
             result = subprocess.run([str(standalone), 'run', str(source), 'out', str(work/'program')],
                                     cwd=work, env=env, capture_output=True,
                                     encoding='utf-8', timeout=120)

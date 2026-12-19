@@ -4,6 +4,6 @@ $loop {
 }
 }
 
-void main() {
+fn main() {
     $runaway();
 }

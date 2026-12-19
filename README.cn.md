@@ -6,7 +6,7 @@
 
 <img src="doc/images/lepus-logo.png" alt="Lepus jade rabbit logo" width="120" align="right" />
 
-Lepus 是静态类型语言，编译到原生程序。赋值、传参和返回默认复制值，共享要显式取引用（`T const&` 只读、`T mut&` 可写）或移动；语言里没有指针，也没有地址算术。没有 GC，资源在离开作用域时确定性释放。
+Lepus 是静态类型语言，编译到原生程序。赋值、传参和返回默认复制值，共享要显式取引用（`T &const` 只读、`T &mut` 可写）或移动；语言里没有指针，也没有地址算术。没有 GC，资源在离开作用域时确定性释放。
 
 名称、类型、泛型、独立借用和存活范围都在编译期检查，卫生宏在语义分析阶段展开；Any 保留具体类型信息，泛型与继承按具体类型匹配，已知调用可静态化或内联，行为不变时复制可以消除。
 
@@ -78,8 +78,7 @@ Lepus 五个字母各对应一项语言特性，C 与 L 大写：
 
 在项目根目录执行：
 
-```sh
-sh gen.sh          # 首次构建先生成解析器，需要 HareParse 文法生成器
+```shsh gen.sh          # 首次构建先生成解析器，需要 HareParse 文法生成器
 make               # 构建 lepus 与 build/lepus-frontend/libparser.a
 ./lepus example/samples/hello.lep
 sh check.sh        # 运行正常与错误样例
@@ -90,8 +89,7 @@ sh check.sh        # 运行正常与错误样例
 
 首次构建以及修改下面这些真源后需要重新生成；提交真源，不提交解析器生成物：
 
-```sh
-sh gen.sh          # 用 IELR 从 lepus.gram 重新生成前端（需要 [HareParse](https://github.com/rabbitc999/HareParse) 文法生成器）
+```shsh gen.sh          # 用 IELR 从 lepus.gram 重新生成前端（需要 [HareParse](https://github.com/rabbitc999/HareParse) 文法生成器）
 ```
 
 - `source/lepus.gram` / `source/lepus_token.gram`（文法）
@@ -108,8 +106,7 @@ sh gen.sh          # 用 IELR 从 lepus.gram 重新生成前端（需要 [HarePa
 
 ## 快速使用
 
-```sh
-./lepus run  example/samples/hello.lep        # 解释运行（默认）
+```sh./lepus run  example/samples/hello.lep        # 解释运行（默认）
 ./lepus new  hello-lepus                       # 新建应用工程
 ```
 
@@ -123,8 +120,7 @@ VS Code 通过 GDB/MI 调试带 DWARF 源码行与变量信息的原生程序，
 
 语法错误给到**文件、行号、列号**，并回显出错那一行、按出错位置的长度画波浪号：
 
-```text
-语法错误：example/samples-error/syntax_extern_impl_removed.lep 第 2 行第 8 列：期望 标识符 / 常量(const) / 可变(mut) / 新建(new) 等 17 个之一，实际是 实现(impl)
+```text语法错误：example/samples-error/syntax_extern_impl_removed.lep 第 2 行第 8 列：期望 标识符 / 常量(const) / 可变(mut) / 新建(new) 等 17 个之一，实际是 实现(impl)
  2 | extern impl Value : Some = binding;
    |        ~~~~
 ```
@@ -134,8 +130,7 @@ VS Code 通过 GDB/MI 调试带 DWARF 源码行与变量信息的原生程序，
 - 不再显示 Token 内部名：`SEMI` → `分号(;)`、`IMPL` → `实现(impl)`、`VARIABLE` → `标识符`。
 - 报错文案跟随显示语言（`LEPUS_LANG=zh|en` 或 `--lang`），同一处错误分别为：
 
-  ```text
-  期望 标识符 / 常量(const) / 可变(mut) / 新建(new) 等 17 个之一，实际是 实现(impl)
+  ```text  期望 标识符 / 常量(const) / 可变(mut) / 新建(new) 等 17 个之一，实际是 实现(impl)
   expected one of identifier / constant(const) / mutable(mut) / new(new) (17 candidates), found impl(impl)
   ```
 
@@ -144,10 +139,9 @@ VS Code 通过 GDB/MI 调试带 DWARF 源码行与变量信息的原生程序，
 
 ## 语言速览
 
-```c
-struct Item { int64 value; };
+```cstruct Item { int64 value; };
 
-void main() {
+fn main() {
     List<Item> items;
     Item item;
     item.value = 7;
@@ -157,14 +151,13 @@ void main() {
 }
 ```
 
-值语义是默认：赋值、传参、返回都复制；要共享就显式取引用（`T const&` 只读、`T mut&` 可写），没有指针与地址算术。没有 GC，资源在离开作用域时确定性释放。标准库提供容器、迭代器、JSON/TOML、正则、路径与进程、网络、SQL、线性代数、并发等，见 [标准库概览](doc/07-stdlib-overview.md)。
+值语义是默认：赋值、传参、返回都复制；要共享就显式取引用（`T &const` 只读、`T &mut` 可写），没有指针与地址算术。没有 GC，资源在离开作用域时确定性释放。标准库提供容器、迭代器、JSON/TOML、正则、路径与进程、网络、SQL、线性代数、并发等，见 [标准库概览](doc/07-stdlib-overview.md)。
 
 ## 配置
 
 项目可用 `lepus.toml` 设置运行方式、编译器路径与搜索目录；命令行参数优先。示例：
 
-```toml
-[lepus]
+```toml[lepus]
 run = "run"
 opt_level = 2
 main = "src/main.lep"
@@ -181,8 +174,7 @@ main = "src/main.lep"
 
 ## 目录结构
 
-```text
-lepus/
+```textlepus/
 ├── lepus.gram / lepus_token.gram   文法：词法声明与产生式
 ├── gen.sh / Makefile               构建与自测
 ├── source/                         编译器前端、导出器与胶水

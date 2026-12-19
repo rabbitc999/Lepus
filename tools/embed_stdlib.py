@@ -258,15 +258,6 @@ GENERATOR_ASSETS = [
     "runtime_c/lepus_index.h", "runtime_c/lepus_index.c",
     "allocator/system_arena.hpp",
     "allocator/system_arena.cpp",
-    "bignum/bigint.hpp",
-    "bignum/bigint.cpp",
-    "bignum/bigfloat.hpp",
-    "bignum/bigfloat.cpp",
-    "bignum/bigfloat_roots.cpp",
-    "bignum/bigfloat_math.hpp",
-    "bignum/bigfloat_math_detail.hpp",
-    "bignum/bigfloat_transcendental.cpp",
-    "bignum/bigfloat_trigonometry.cpp",
 ]
 
 
@@ -280,13 +271,9 @@ GENERATOR_ASSETS += ["semantics/borrow_call_effects.cpp", "semantics/lifetime_fl
 
 GENERATOR_ASSETS += ['ast/ast_type.cpp', 'ast/ast_node.cpp', 'ast/ast_data.cpp', 'ast/ast_storage_detail.hpp',]
 
-GENERATOR_ASSETS += ['bignum/lepus_bigint.c', 'bignum/lepus_bigint.h', 'bignum/lepus_bigint_bits.c', 'bignum/lepus_bigint_conversion.c', 'bignum/lepus_bigint_division.c', 'bignum/lepus_bigint_internal.h', 'bignum/lepus_bigint_modular.c', 'bignum/lepus_bigint_multiplication.c', 'bignum/lepus_bigint_ntt.inc', 'bignum/lepus_bigint_number_theory.c', 'bignum/lepus_bigint_primality.c', 'bignum/lepus_bigint_roots.c', 'runtime_c/lepus_memory.h', 'runtime_c/lepus_memory.c', 'runtime_c/lepus_buffer.h', 'runtime_c/lepus_buffer.c', 'runtime_c/lepus_json.c', 'runtime_c/lepus_json.h', 'runtime_c/lepus_json_internal.h', 'runtime_c/lepus_toml.c', 'runtime_c/lepus_toml.h']
-GENERATOR_ASSETS += ['bignum/lepus_bigfloat.h', 'bignum/lepus_bigfloat.c', 'bignum/lepus_bigfloat_internal.h', 'bignum/lepus_bigfloat_arithmetic.c', 'bignum/lepus_bigfloat_conversion.c', 'bignum/lepus_bigfloat_roots.c', 'bignum/lepus_bigfloat_math.h', 'bignum/lepus_bigfloat_math_internal.h', 'bignum/lepus_bigfloat_transcendental.c', 'bignum/lepus_bigfloat_logarithm.c', 'bignum/lepus_bigfloat_trigonometry.c', 'bignum/bigfloat_c_adapter.hpp']
-GENERATOR_ASSETS += ['bignum/lepus_bigint_schoolbook.c', 'bignum/lepus_bigint_toom.c']
+GENERATOR_ASSETS += ['runtime_c/lepus_memory.h', 'runtime_c/lepus_memory.c', 'runtime_c/lepus_buffer.h', 'runtime_c/lepus_buffer.c', 'runtime_c/lepus_json.c', 'runtime_c/lepus_json.h', 'runtime_c/lepus_json_internal.h', 'runtime_c/lepus_toml.c', 'runtime_c/lepus_toml.h']
 
 GENERATOR_ASSETS += ["ircode/" + name for name in asset_names()]
-from cas_sources import asset_names as cas_asset_names
-GENERATOR_ASSETS += ["caspp/" + name for name in cas_asset_names()]
 GENERATOR_ASSETS += ["ipage/" + path.name for path in sorted(Path(LEPUS, "library/ipage/source/ipage").iterdir()) if path.suffix in (".hpp", ".cpp")]
 GENERATOR_ASSETS += ["ipage/LICENSE", "licenses/libsodium/LICENSE"]
 

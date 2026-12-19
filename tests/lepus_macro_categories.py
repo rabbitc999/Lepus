@@ -18,12 +18,12 @@ def main():
     options = parser.parse_args()
     compiler = options.lepus.resolve()
     definitions = '''
-int64 count=0;
-int64 next(){count+=1;return count;}
-int64 trace=0;
-int64 first(){trace=trace*10+1;return 3;}
-int64 second(){trace=trace*10+2;return 4;}
-void verify(bool condition){if(!condition){int64 zero=0;let failure=1/zero;}}
+let mut count : int64=0;
+fn next() -> int64 {count+=1;return count;}
+let mut trace : int64=0;
+fn first() -> int64 {trace=trace*10+1;return 3;}
+fn second() -> int64 {trace=trace*10+2;return 4;}
+fn verify(bool condition) {if(!condition){let mut zero : int64=0;let failure=1/zero;}}
 $macro VALUE(x:value) -> {
 x+x
 }
@@ -43,7 +43,7 @@ $macro UPDATE(mut &x:value) -> {
 x+=1;
 }
 $macro DECLARE(name:ident, value:value) -> {
-int64 name=value;
+let mut name : int64=value;
 }
 $macro ZERO(T:type) -> {
 cast<T>(0)
@@ -65,7 +65,7 @@ $macro FORWARD_TO_VALUE(x:expr) -> {
 $VALUE(x)
 }
 $macro TYPED<T:res,U:b>(a:value,b:value) -> {
-{T left=cast<T>(a);U right=b;yield left+cast<T>(right);}
+{let mut left : T=cast<T>(a);let mut right : U=b;yield left+cast<T>(right);}
 }
 $macro MIXED(a:value,b:expr) -> {
 a+b+b
@@ -82,66 +82,52 @@ match(item){T::Value(value)=>{value} T::Empty=>{0}}
 }
 '''
     valid = definitions + '''
-void main(){
-    count=0;int64 once=$VALUE(next());verify(once==2 && count==1);
-    count=0;int64 twice=$EXPR(next());verify(twice==3 && count==2);
-    count=0;int64 unused=$IGNORE_VALUE(next());verify(unused==0 && count==1);
+fn main() {
+    count=0;let mut once : int64=$VALUE(next());verify(once==2 && count==1);
+    count=0;let mut twice : int64=$EXPR(next());verify(twice==3 && count==2);
+    count=0;let mut unused : int64=$IGNORE_VALUE(next());verify(unused==0 && count==1);
     count=0;unused=$IGNORE_EXPR(next());verify(unused==0 && count==0);
-    int64 original=10;int64 copied=$COPY(original);verify(original==10 && copied==11);
+    let mut original : int64=10;let mut copied : int64=$COPY(original);verify(original==10 && copied==11);
     $UPDATE(original);verify(original==11);
     $DECLARE(created,42);verify(created==42);
-    int32 zero=$ZERO(int32);verify(zero==0);
+    let mut zero : int32=$ZERO(int32);verify(zero==0);
     $STATEMENT(original+=1;);verify(original==12);
     $BLOCK({original+=1;});verify(original==13);
-    count=0;int64 inlineValue=$INLINE(next());verify(inlineValue==3 && count==2);
-    count=0;int64 forwarded=$FORWARD(next());verify(forwarded==3 && count==2);
+    count=0;let mut inlineValue : int64=$INLINE(next());verify(inlineValue==3 && count==2);
+    count=0;let mut forwarded : int64=$FORWARD(next());verify(forwarded==3 && count==2);
     count=0;forwarded=$FORWARD_VALUE(next());verify(forwarded==2 && count==1);
     count=0;forwarded=$FORWARD_TO_VALUE(next());verify(forwarded==2 && count==1);
-    int32 typed=$TYPED((int64)1,(int16)2);verify(typed==3);
-    count=0;int64 mixed=$MIXED(next(),next());verify(mixed==6 && count==3);
-    trace=0;int64 ordered=$MIXED_REVERSE(first(),second());verify(ordered==7 && trace==21);
+    let mut typed : int32=$TYPED((int64)1,(int16)2);verify(typed==3);
+    count=0;let mut mixed : int64=$MIXED(next(),next());verify(mixed==6 && count==3);
+    trace=0;let mut ordered : int64=$MIXED_REVERSE(first(),second());verify(ordered==7 && trace==21);
     $SYNTAX_BUMP(original);verify(original==14);
-    int64 payload=$TAKE(Choice,Choice::Value(42));verify(payload==42);
+    let mut payload : int64=$TAKE(Choice,Choice::Value(42));verify(payload==42);
 }
 '''
     cases = [('valid', valid, None)]
     if not options.raw:
-        cases.append(('generic_interface_types', definitions + '''
-struct Holder<T>{T item;}
-interface Read {int64 get();}
-struct Reader:Read {int64 get(){return 42;}}
-$macro CONSTRUCT(T:type) -> {
-{T result;yield result;}
-}
-$macro CONVERT(T:type,value:value) -> {
-{T result=value;yield result;}
-}
-void main(){
-    Holder<int64> holder=$CONSTRUCT(Holder<int64>);holder.item=42;verify(holder.item==42);
-    Reader reader;Read result=$CONVERT(Read,reader);verify(result.get()==42);
-}
-''', None))
+        cases.append(('generic_interface_types', definitions + '\nstruct Holder<T>{T item;}\ntrait Read {fn get() -> int64 ;}\nstruct Reader { } impl Read for Reader {}; impl Reader {fn get() -> int64 {return 42;}}\n$macro CONSTRUCT(T:type) -> {\n{let mut result : T;yield result;}\n}\n$macro CONVERT(T:type,value:value) -> {\n{let mut result : T=value;yield result;}\n}\nfn main() {\n    let mut holder : Holder<int64>=$CONSTRUCT(Holder<int64>);holder.item=42;verify(holder.item==42);\n    let mut reader : Reader;let mut result : Read=$CONVERT(Read,reader);verify(result.get()==42);\n}\n', None))
         cases.append(('module_types', '''import left;
 import right;
 $macro CONSTRUCT(T:type) -> {
-{T result;yield result;}
+{let mut result : T;yield result;}
 }
-void main(){
-    left::Holder<int64> a=$CONSTRUCT(left::Holder<int64>);
-    right::Holder<int64> b=$CONSTRUCT(right::Holder<int64>);
+fn main() {
+    let mut a : left::Holder<int64>=$CONSTRUCT(left::Holder<int64>);
+    let mut b : right::Holder<int64>=$CONSTRUCT(right::Holder<int64>);
     a.item=11;b.item=22;assert(a.item==11 && b.item==22);
 }
 ''', None))
     for name, call in [('ident', '$DECLARE(1+2,42);'), ('type', 'int64 value=$ZERO(1+2);'),
                        ('value', 'int64 value=$VALUE(int64);'), ('expr', 'int64 value=$EXPR(int64);'),
                        ('block', '$BLOCK(1+2);'), ('stmt', '$STATEMENT(int64);')]:
-        cases.append((name, definitions + 'void main(){' + call + '}', '形参类别不匹配'))
+        cases.append((name, definitions + 'fn main() {' + call + '}', '形参类别不匹配'))
     cases += [
-        ('unknown', '$macro BAD(x:mystery) -> {\nx\n}\nvoid main(){}', '不支持的宏形参类别'),
-        ('reference', '$macro BAD(&x:expr) -> {\nx\n}\nvoid main(){}', '引用参数只能标注 value'),
-        ('readonly', '$macro BAD(&x:value) -> {\nx+=1;\n}\nvoid main(){int64 x=0;$BAD(x);}', '只读'),
-        ('name_value', '$macro BAD(x:value) -> {\nint64 x=1;\n}\nvoid main(){$BAD(created);}', '标识符'),
-        ('name_expr', '$macro BAD(x:expr) -> {\nint64 x=1;\n}\nvoid main(){$BAD(created);}', '标识符'),
+        ('unknown', '$macro BAD(x:mystery) -> {\nx\n}\nfn main() {}', '不支持的宏形参类别'),
+        ('reference', '$macro BAD(&x:expr) -> {\nx\n}\nfn main() {}', '引用参数只能标注 value'),
+        ('readonly', '$macro BAD(&x:value) -> {\nx+=1;\n}\nfn main() {let mut x : int64=0;$BAD(x);}', '只读'),
+        ('name_value', '$macro BAD(x:value) -> {\nlet mut x : int64=1;\n}\nfn main() {$BAD(created);}', '标识符'),
+        ('name_expr', '$macro BAD(x:expr) -> {\nlet mut x : int64=1;\n}\nfn main() {$BAD(created);}', '标识符'),
     ]
     with tempfile.TemporaryDirectory(prefix='macro-categories-') as folder:
         for module in ('left', 'right'):

@@ -1,50 +1,50 @@
 // 实际堆节点的链表、二叉搜索树，以及带自环和重边的图。
 int64 listDrops=0, treeDrops=0, treeAllocations=0;
-struct Link : Drop {
+struct Link {
     int64 value;
-    Option<Link mut&> next;
-    void drop(){listDrops+=1;}
+    Option<Link &mut> next; } impl Drop for Link{}; impl Link {
+    fn drop() {listDrops+=1;}
 };
-struct Tree : Drop {
+struct Tree {
     int64 value; int64 copies;
-    Option<Tree mut&> left;
-    Option<Tree mut&> right;
-    void drop(){treeDrops+=1;}
+    Option<Tree &mut> left;
+    Option<Tree &mut> right; } impl Drop for Tree {}; impl Tree {
+    fn drop() {treeDrops+=1;}
 };
 struct Graph {
     List<int64> head;
     List<int64> to;
     List<int64> next;
 };
-int64 random(int64 mut& seed){seed=(seed*48271)%2147483647;return seed;}
-Option<Link mut&> reverse(Option<Link mut&> head){
-    Option<Link mut&> previous=Option<Link mut&>::None;
-    Option<Link mut&> cursor=head;
+fn random(int64 &mut seed) -> int64 {seed=(seed*48271)%2147483647;return seed;}
+fn reverse(Option<Link &mut> head) -> Option<Link &mut> {
+    Option<Link &mut> previous=Option<Link &mut>::None;
+    Option<Link &mut> cursor=head;
     while(cursor.isValue()){
-        Link mut& node=cursor.unwrap();
-        Option<Link mut&> rest=node.next;
+        Link &mut node=cursor.unwrap();
+        Option<Link &mut> rest=node.next;
         node.next=previous;
         previous=cursor;
         cursor=rest;
     }
     return previous;
 }
-Tree mut& makeTree(int64 value){
-    Tree mut& node = new Tree; node.left=Option<Tree mut&>::None; node.right=Option<Tree mut&>::None; node.value=value; node.copies=1; treeAllocations+=1; return node;
+fn makeTree(int64 value) -> Tree &mut {
+    Tree &mut node = new Tree; node.left=Option<Tree &mut>::None; node.right=Option<Tree &mut>::None; node.value=value; node.copies=1; treeAllocations+=1; return node;
 }
-void insert(Tree mut& root,int64 value){
+fn insert(Tree &mut root,int64 value) {
     if(value==root.value){root.copies+=1;return;}
     if(value<root.value){
         if(root.left.isValue()){insert(root.left.unwrap(),value);}
-        else {Tree mut& node=makeTree(value);root.left=Option<Tree mut&>::Value(node);}
+        else {Tree &mut node=makeTree(value);root.left=Option<Tree &mut>::Value(node);}
     }else{
         if(root.right.isValue()){insert(root.right.unwrap(),value);}
-        else {Tree mut& node=makeTree(value);root.right=Option<Tree mut&>::Value(node);}
+        else {Tree &mut node=makeTree(value);root.right=Option<Tree &mut>::Value(node);}
     }
 }
-void inorder(Option<Tree mut&> root,List<int64> mut& result){
+fn inorder(Option<Tree &mut> root,List<int64> &mut result) {
     if(root.isNone()){return;}
-    Tree mut& node=root.unwrap();
+    Tree &mut node=root.unwrap();
     inorder(node.left,result);
     {
         int64 i=0;
@@ -55,15 +55,15 @@ result.push(node.value);
     }
     inorder(node.right,result);
 }
-void destroyTree(Option<Tree mut&> root){
+fn destroyTree(Option<Tree &mut> root) {
     if(root.isNone()){return;}
-    Tree mut& node=root.unwrap();
+    Tree &mut node=root.unwrap();
     destroyTree(node.left);destroyTree(node.right);node.drop();
 }
-void edge(Graph mut& graph,int64 from,int64 target){
+fn edge(Graph &mut graph,int64 from,int64 target) {
     graph.to.push(target);graph.next.push(graph.head[from]);graph.head[from]=graph.to.len()-1;
 }
-void dfs(Graph const& graph,int64 vertex,List<int64> mut& seen){
+fn dfs(Graph &const graph,int64 vertex,List<int64> &mut seen) {
     if(seen[vertex]!=0){return;}
     seen[vertex]=1;
     {
@@ -74,7 +74,7 @@ dfs(graph,graph.to[e],seen);
         }
     }
 }
-List<int64> bfs(Graph const& graph,int64 start){
+fn bfs(Graph &const graph,int64 start) -> List<int64> {
     List<int64> distance,queue;
     {
         int64 i=0;
@@ -105,28 +105,28 @@ distance.push(-1);
     }
     return distance;
 }
-void main(){
+fn main() {
     int64 n=std::core::inputInt(),seed=std::core::inputInt();
-    List<int64> values;Option<Link mut&> head=Option<Link mut&>::None;Option<Tree mut&> tree=Option<Tree mut&>::None;
+    List<int64> values;Option<Link &mut> head=Option<Link &mut>::None;Option<Tree &mut> tree=Option<Tree &mut>::None;
     {
         int64 i=0;
         while (i<n) {
 
         int64 value=random(&seed)%1000;values.push(value);
-        Link mut& node = new Link;node.value=value;node.next=head;head=Option<Link mut&>::Value(node);
-        if(tree.isNone()){Tree mut& root=makeTree(value);tree=Option<Tree mut&>::Value(root);}
+        Link &mut node = new Link;node.value=value;node.next=head;head=Option<Link &mut>::Value(node);
+        if(tree.isNone()){Tree &mut root=makeTree(value);tree=Option<Tree &mut>::Value(root);}
         else {insert(tree.unwrap(),value);}
     
             i++;
         }
     }
     head=reverse(head);
-    Option<Link mut&> cursor=head;
+    Option<Link &mut> cursor=head;
     {
         int64 i=0;
         while (i<n) {
 
-        std::core::assert(cursor.isValue());Link mut& node=cursor.unwrap();
+        std::core::assert(cursor.isValue());Link &mut node=cursor.unwrap();
         std::core::assert(node.value==values[i]);cursor=node.next;
     
             i++;
@@ -135,7 +135,7 @@ void main(){
     std::core::assert(cursor.isNone());
     cursor=head;
     while(cursor.isValue()){
-        Link mut& node=cursor.unwrap();Option<Link mut&> rest=node.next;node.drop();cursor=rest;
+        Link &mut node=cursor.unwrap();Option<Link &mut> rest=node.next;node.drop();cursor=rest;
     }
     List<int64> sorted;inorder(tree,&sorted);
     std::core::assert(sorted.len()==n);

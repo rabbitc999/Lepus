@@ -48,19 +48,20 @@ int main()
 struct Service {
     @Flag int64 value;
     @Flag static int64 shared;
-    @Flag Service() { self.value=0; }
-    @Flag int64 read() { return self.value; }
-    @Flag static int64 answer() { return 42; }
+}; impl Service {
+    @Flag fn Service() { self.value=0; }
+    @Flag fn read() -> int64 { return self.value; }
+    @Flag static fn answer() -> int64 { return 42; }
 };
-@Flag enum State { Ready; @Flag int64 code() { return 7; } };
-@Flag interface Value { @Flag int64 read(); };
+@Flag enum State { Ready; }; impl State { @Flag fn code() -> int64 { return 7; } };
+@Flag trait Value { @Flag fn read() -> int64; };
 @http::Route("/main")
-void main(){}
+fn main(){}
 @Flag module tail;
 )LEPUS");
     require(M_Compile("unit", "unused", 0, 0, "") == 0, M_LastError());
     const auto tops = M_ParsedNode(root).kids;
-    require(tops.size() == 7, "顶层注解声明没有保留");
+    require(tops.size() == 9, "顶层注解声明没有保留");
     const auto &definition = M_ParsedNode(tops[0]);
     require(definition.kind == MNode::AnnotationDecl && definition.s == "http::Route", "限定声明丢失");
     const auto params = M_ParsedNode(definition.kids[0]).kids;
@@ -77,16 +78,16 @@ void main(){}
     require(members.size() == 5, "结构体成员数错误");
     for (int member : members) require(M_ParsedNode(member).annotations.size() == 1, "字段或方法注解丢失");
     require(M_ParsedNode(members[1]).type2 == 1 && M_ParsedNode(members[2]).type2 == 2 && M_ParsedNode(members[4]).type2 == 1, "注解破坏静态成员或构造函数标记");
-    const auto &function = M_ParsedNode(tops[5]);
+    const auto &function = M_ParsedNode(tops[7]);
     const auto &functionUse = M_ParsedNode(function.annotations[0]);
     require(functionUse.annotationValues[0].text == "/main" && functionUse.annotationValues[1].integer == 60 && functionUse.annotationValues[2].integer == 1, "位置参数与默认值错误");
-    require(M_ParsedNode(tops[3]).annotations.size() == 1 && M_ParsedNode(tops[4]).annotations.size() == 1 && M_ParsedNode(tops[6]).annotations.size() == 1, "枚举、接口或模块注解丢失");
+    require(M_ParsedNode(tops[4]).annotations.size() == 1 && M_ParsedNode(tops[6]).annotations.size() == 1 && M_ParsedNode(tops[8]).annotations.size() == 1, "枚举、接口或模块注解丢失");
     require(M_LastErrorColumn() == 0, "成功常量解析污染错误列号");
     require(M_SetReflectionEnabled(false), "关闭能力失败");
-    parse("module __root; void main(){}");
+    parse("module __root; fn main(){}");
     require(M_Compile("unit", "unused", 0, 0, "") == 0, "历史注解污染关闭开关的新编译");
     require(M_SetReflectionEnabled(true), "重新开启失败");
-    parse("module __root; @annotation Flag @Flag void main(){}");
+    parse("module __root; @annotation Flag @Flag fn main(){}");
     require(M_Compile("unit", "unused", 0, 0, "") == 0, "历史符号污染新编译");
     bool threw = false;
     try

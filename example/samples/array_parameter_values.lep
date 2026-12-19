@@ -1,67 +1,67 @@
 /* 数组按值形参拥有独立元素；引用形参保留来源与可变性。 */
 int64 cellDrops = 0;
 
-struct Cell : Drop {
+struct Cell {
     String text;
-    int64 value;
+    int64 value; } impl Drop for Cell {}; impl Cell {
 
-    void drop() {
+    fn drop() {
         cellDrops = cellDrops + 1;
     }
 };
 
-void copyCells(Cell[] cells) {
+fn copyCells(Cell[] cells) {
     cells[0].text = "changed";
     cells[0].value = 99;
 }
 
-void copyBytes(char[] bytes) {
+fn copyBytes(char[] bytes) {
     bytes[0] = 'X';
     assert(bytes.len() == 3);
 }
 
-int64 readBytes(char[] & bytes) {
+fn readBytes(char[] & bytes) -> int64 {
     return (int64)bytes[0];
 }
 
-int64 readConstBytes(char[] const& bytes) {
+fn readConstBytes(char[] &const bytes) -> int64 {
     return (int64)bytes[1];
 }
 
-void writeBytes(char[] mut& bytes) {
+fn writeBytes(char[] &mut bytes) {
     bytes[0] = 'Z';
 }
 
-void deleteTexts(String[] mut& texts) {
+fn deleteTexts(String[] &mut texts) {
     texts.drop();
 }
 
-void deleteCopy(int64[] numbers) {
+fn deleteCopy(int64[] numbers) {
     numbers.drop();
 }
 
-void copyNumbers(int64[] numbers) {
+fn copyNumbers(int64[] numbers) {
     numbers[0] = 99;
 }
 
-void copyWithLocalReference(int64[] numbers) {
-    int64[] mut& reference = &numbers;
+fn copyWithLocalReference(int64[] numbers) {
+    int64[] &mut reference = &numbers;
     reference[0] = 123;
 }
 
-int64 readGeneric<T>(T[] const& values) {
+fn readGeneric<T>(T[] &const values) -> int64 {
     return (int64)values[0];
 }
 
-int64 readNumbers(int64[] const& numbers) {
+fn readNumbers(int64[] &const numbers) -> int64 {
     return numbers[0];
 }
 
-void writeNumbers(int64[] mut& numbers) {
+fn writeNumbers(int64[] &mut numbers) {
     numbers[0] = 42;
 }
 
-void copyTexts(String[] texts) {
+fn copyTexts(String[] texts) {
     texts[0] = "changed";
     assert(texts[1] == "second");
     texts[1][0] = 'S';
@@ -76,21 +76,21 @@ void copyTexts(String[] texts) {
     assert(cells[0].value == 7);
 }
 
-int64 forwardReadonly(char[] const& bytes) {
+fn forwardReadonly(char[] &const bytes) -> int64 {
     copyBytes(bytes);
     return readBytes(bytes);
 }
 
-void forwardMutable(int64[] mut& numbers) {
+fn forwardMutable(int64[] &mut numbers) {
     writeNumbers(numbers);
 }
 
-int64[] copyAndReturn(int64[] numbers) {
+fn copyAndReturn(int64[] numbers) -> int64[] {
     numbers[0] = 11;
     return numbers;
 }
 
-void replaceTexts(String[] mut& texts) {
+fn replaceTexts(String[] &mut texts) {
     String replacement[] = new[1];
     replacement[0] = "replacement";
     texts = replacement;
@@ -98,22 +98,22 @@ void replaceTexts(String[] mut& texts) {
     texts = texts;
 }
 
-void copyEmpty(String[] texts) {
+fn copyEmpty(String[] texts) {
     assert(texts.len() == 0);
 }
 
-String[] makeTexts() {
+fn makeTexts() -> String[] {
     String texts[] = new[1];
     texts[0] = "fresh";
     return texts;
 }
 
-void replaceWithFresh(String[] mut& texts) {
+fn replaceWithFresh(String[] &mut texts) {
     texts = makeTexts();
 }
 
-void main() {
-    char bytes[] = new[3];
+fn main() {
+    let mut bytes : char[] = new[3];
     bytes[0] = 'a';
     bytes[1] = 'b';
     bytes[2] = 'c';
@@ -124,7 +124,7 @@ void main() {
     assert(forwardReadonly(&bytes) == 97);
     writeBytes(&bytes);
     assert(bytes[0] == 'Z');
-    int64 numbers[] = new[2];
+    let mut numbers : int64[] = new[2];
     numbers[0] = 7;
     numbers[1] = 8;
     copyNumbers(numbers);
@@ -134,14 +134,14 @@ void main() {
     deleteCopy(numbers);
     assert(numbers[0] == 7);
     assert(readGeneric(&numbers) == 7);
-    int64 fn(int64[] const&) reader = readNumbers;
+    int64 fn(int64[] &const) reader = readNumbers;
     assert(reader(&numbers) == 7);
     forwardMutable(&numbers);
     assert(numbers[0] == 42);
     int64 returned[] = copyAndReturn(numbers);
     assert(returned[0] == 11);
     assert(numbers[0] == 42);
-    String texts[] = new[2];
+    let mut texts : String[] = new[2];
     texts[0] = "first";
     texts[1] = "second";
     copyTexts(texts);

@@ -1,1 +1,1 @@
-void main() { using lang; }
+fn main() { let mut lang : using; }

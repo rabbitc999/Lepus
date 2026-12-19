@@ -1,9 +1,9 @@
 module math::ops;
 
-inline int64 doubleValue(int64 value) {
+inline fn doubleValue(int64 value) -> int64 {
     return value + value;
 }
 
-int64 twice(int64 value) {
+fn twice(int64 value) -> int64 {
     return doubleValue(value);
 }

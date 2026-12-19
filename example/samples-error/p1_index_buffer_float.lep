@@ -1,1 +1,1 @@
-void main(){int64 value[2]; int64 mut& ref=&value[0]; int64 result=index(ref,1.5);}
+fn main() {int64 value[2]; int64 &mut ref=&value[0]; let mut result : int64=index(ref,1.5);}

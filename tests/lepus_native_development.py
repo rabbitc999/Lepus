@@ -51,12 +51,12 @@ def main():
         run('deps', 'lock', '--offline')
         run('deps', 'check', '--offline')
         source = root / 'main.lep'
-        source.write_text('void main(){\nreturn;\n}\n', encoding='utf-8')
+        source.write_text('fn main() {\nreturn;\n}\n', encoding='utf-8')
         run('fmt', source, '--check', code=1)
         run('fmt', source, '--write')
         run('fmt', source, '--check')
         test = root / 'test_pass.lep'
-        test.write_text('void main(){std::core::println("通过");}', encoding='utf-8')
+        test.write_text('fn main() {std::core::println("通过");}', encoding='utf-8')
         test.with_suffix('.expected').write_text('通过\n', encoding='utf-8')
         skipped = root / 'test_skip.lep'
         skipped.write_text('invalid', encoding='utf-8')
@@ -68,17 +68,17 @@ def main():
         assert report['summary'] == dict(passed=int(runnable), failed=0, skipped=1 + int(not runnable)), report
         assert report['tests'][0]['status'] == expected_pass, report
         timed = root / 'test_timeout.lep'
-        timed.write_text('void main(){while(true){}}', encoding='utf-8')
+        timed.write_text('fn main() {while(true){}}', encoding='utf-8')
         report = json.loads(run('test', timed, '--timeout', '0.1', '--json', code=0 if not runnable else 1).stdout)
         if runnable:
             assert 'timed out' in report['tests'][0]['message'], report
         else:
             assert report['tests'][0]['status'] == 'skipped', report
         module = root / 'calc.lep'
-        module.write_text('module calc;\n/// 整数文档\nint64 add(int64 a,int64 b=1){return a+b;}\n/// 浮点文档\nfloat64 add(float64 a,float64 b){return a+b;}\nstruct Box { /// 字段文档\nint64 value; };\n', encoding='utf-8')
+        module.write_text('module calc;\n/// 整数文档\nfn add(int64 a,int64 b=1) -> int64 {return a+b;}\n/// 浮点文档\nfn add(float64 a,float64 b) -> float64 {return a+b;}\nstruct Box { /// 字段文档\nint64 value; };\n', encoding='utf-8')
         included = root / 'macros.lep'
         included.write_text('module macros;\n/// 包含宏文档\n$macro TWICE(x) -> {\n((x)+(x))\n}\n', encoding='utf-8')
-        text = 'import calc;\nimport std::math;\nimport macros;\n/// 平方宏文档\n$macro SQUARE(x) -> {\nx*x\n}\n/// 单行宏文档\n$replace PLUS(x,y) x+y\n$macro ANSWER -> {\n3\n}\nvoid main(){\n    String emoji="😀";\n    calc::Box box;\n    box.value;\n    calc::add(1,2);\n    std::math::sqrt(4.0);\n    int64 answer=$SQUARE($TWICE(2))+$PLUS(1,2)+$ANSWER;\n    let enabled = $!FEATURE_A && !$!FEATURE_A;\n    let __boom = answer;\n}\n'
+        text = 'import calc;\nimport std::math;\nimport macros;\n/// 平方宏文档\n$macro SQUARE(x) -> {\nx*x\n}\n/// 单行宏文档\n$replace PLUS(x,y) x+y\n$macro ANSWER -> {\n3\n}\nfn main() {\n    String emoji="😀";\n    calc::Box box;\n    box.value;\n    calc::add(1,2);\n    std::math::sqrt(4.0);\n    int64 answer=$SQUARE($TWICE(2))+$PLUS(1,2)+$ANSWER;\n    let enabled = $!FEATURE_A && !$!FEATURE_A;\n    let __boom = answer;\n}\n'
         source.write_text(text, encoding='utf-8')
 
         def position(at):

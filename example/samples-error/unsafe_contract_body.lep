@@ -1,2 +1,2 @@
-unsafe int64 raw() { return __rawSize(int64); }
-void main() { unsafe { raw(); } }
+unsafe fn raw() -> int64 { return __rawSize(int64); }
+fn main() { unsafe { raw(); } }

@@ -1,9 +1,9 @@
 int64 closed = 0;
 int64 ended[100];
-struct OwnedElement: Closeable {
+struct OwnedElement{
     int64 id;
-    String text;
-    void close() {
+    String text; } impl Closeable for OwnedElement {}; impl OwnedElement {
+    fn close() {
         if (self.id > 0) {
             assert(ended[self.id] == 0);
             ended[self.id] = 1;
@@ -12,7 +12,7 @@ struct OwnedElement: Closeable {
         }
     }
 };
-void main() {
+fn main() {
     RawList<OwnedElement> list;
     list.reserve(80);
     assert(closed == 0);

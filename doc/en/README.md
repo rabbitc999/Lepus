@@ -4,7 +4,7 @@
 **English** · [简体中文](../README.md)
 <!-- END LANGUAGE NAVIGATION -->
 
-See [current capabilities and limits](17-capabilities.md) for implemented behavior and build defaults. Tutorials develop language usage, while reference pages provide interface details. Verification reports identify programs, configurations and platforms actually exercised.
+See [current capabilities and limits](17-capabilities.md) for implemented behavior and build defaults. Tutorials develop language usage, while reference pages provide trait details. Verification reports identify programs, configurations and platforms actually exercised.
 
 Lepus uses LLVM builds to generate native code. Prepare target runtimes, C ABI libraries, link assets and runtime resources for the actual platform; consult the module and LLVM build references for their conditions.
 
@@ -60,9 +60,8 @@ Changes: [`CHANGELOG.md`](../../CHANGELOG.md).
 | [14](../14-grammar-ebnf.md) | EBNF grammar reference | Anyone checking grammar details | Every production and token declaration generated from `source/lepus.gram`; the readable form of the authoritative grammar |
 | [15](../15-artifacts.md) | Build artifacts and intermediates | Anyone wondering where files land | `.lepus/` layout, cleanup rules, what to ship |
 | [16](../16-compact-symbols.md) | Native artifact symbols | Anyone checking symbol retention and diagnostics | Release-build symbol pruning, then `--debug` symbol and source-line retention |
-| [17](17-capabilities.md) | Current capabilities | Evaluation and integration | Language, runtime, borrowing, reflection, libraries, embedded Linux and tooling contracts |
+| [17](17-capabilities.md) | Current capabilities | Evaluation and integration | Language, runtime, borrowing, libraries, embedded Linux and tooling contracts |
 | [18](../18-panic-trace.md) | Panic and source lines | Anyone debugging crashes | Failure output, call stack, source location, compact symbol-hiding policy |
-| [19](../19-reflection.md) | Annotations and reflection | Readers using annotations and metadata | Declaration metadata and typed queries |
 | [20](../20-memory-allocator.md) | Memory allocator | Anyone wiring host memory | Pool and capacity stats, allocation range checks, external buffers |
 | [22](22-resource-lifetime.md) | Resource lifetimes and borrow control flow | Runtime contributors | Allocation identities, resource cleanup and coalescing, temporary ownership, closure borrowing |
 
@@ -97,11 +96,9 @@ Changes: [`CHANGELOG.md`](../../CHANGELOG.md).
 
 - Implicit moves in value breaks: [semantics and cleanup order](04-language-reference.md#moving-and-cleaning-up-value-breaks), [resource identity and destructor sample](../../example/samples/break_move.lep).
 
-- [Threads, channels and explicit events](30-thread-concurrency.md)
+- [Tasks, channels and shared state](30-thread-concurrency.md)
 
-- [Exact symbolic computation and high precision mathematics](31-symbolic-computation.md)
 - [Standard library ownership and string methods](32-opcode-values-strings.md)
-- [Reflection serialization and dynamic SQL](33-reflection-serialization-sql.md)
 
 - [Compiler safety boundaries and focused regression tests](34-compiler-safety.md)
 

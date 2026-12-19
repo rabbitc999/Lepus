@@ -1,1 +1,1 @@
-struct Counter{int64 value; void update(){int64 mut& alias=&self.value; alias=9;}}; void main(){Counter value; Counter const& readonly=&value; readonly.update();}
+struct Counter{int64 value; }; impl Counter { fn update() {let mut alias : int64 &mut=&self.value; alias=9;}}; fn main() {let mut value : Counter; Counter &const readonly=&value; readonly.update();}

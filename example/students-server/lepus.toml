@@ -1,7 +1,0 @@
-[package]
-name = "students-server"
-version = "0.1.0"
-
-[lepus]
-run = "run"
-main = "src/main.lep"

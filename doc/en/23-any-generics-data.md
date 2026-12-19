@@ -27,7 +27,7 @@ elements. See the [collection storage regression](../../example/samples/collecti
 
 ## Any and type checks
 
-The public boxed type `Object` is now `Any`, available from the automatically loaded core module. Copying, destruction, interface conversion and borrow checks retain their existing rules. The new name does not permit local addresses to escape through a longer-lived box.
+The public boxed type `Object` is now `Any`, available from the automatically loaded core module. Copying, destruction, trait conversion and borrow checks retain their existing rules. The new name does not permit local addresses to escape through a longer-lived box.
 
 `nameof` and the box's `.name()` method are not application API. Internal dispatch tags are not application identifiers and must not be stored in files, protocols or databases.
 
@@ -40,36 +40,33 @@ The public boxed type `Object` is now `Any`, available from the automatically lo
 | Borrowed extraction | `tryGetReference<T>(&value)` or `tryGetMut<T>(&value)` |
 
 ```lepus
-void main() {
-    Any value;
+fn main() {
+    let mut value : Any;
     assert(value.isEmpty());
     value.set((int64)7);
     assert(isType<int64>(&value));
-    Option<int64> number = tryGet<int64>(&value);
+    let mut number : Option<int64> = tryGet<int64>(&value);
     assert(number.unwrap() == 7);
     assert(!tryGet<String>(&value).isValue());
     println("Any: {}", number.unwrap());
 }
 ```
 
-`isType<T>` checks the exact stored type without numeric conversions. `tryGet<T>` copies an owned value. Reference extraction respects the lifetime of both the box and the original object; interface extraction also checks the implementation and receiver mutability. The existing `getValue` and `getReference` methods remain available and report runtime errors on mismatches.
-
-Stable metadata identities, fields, methods and annotations belong to `std::reflect`. Its `getTypeId<T>()` still requires a reflection build and `--reflection`. The private `__typeTag` operation is restricted to core-library and generated reflection code.
+`isType<T>` checks the exact stored type without numeric conversions. `tryGet<T>` copies an owned value. Reference extraction respects the lifetime of both the box and the original object; trait extraction also checks the implementation and receiver mutability. The existing `getValue` and `getReference` methods remain available and report runtime errors on mismatches.
 
 ## Any target conversions and heterogeneous containers
 
 An explicit `Any` target automatically boxes supported concrete values. This applies to arguments, returns, explicit generic instantiations such as `identity<Any>(value)`, generic fields, enum payloads, and container element/key/value positions. Existing Any values copy directly without another boxing layer. A user-defined direct `ImplicitConvert<Any>` takes precedence.
 
 ```lepus
-T identity<T>(T value) { return value; }
-void main()
-{
-    List<Any> values = [1, "two", true];
+fn identity<T>(T value) -> T { return value; }
+fn main() {
+    let mut values : List<Any> = [1, "two", true];
     values.push(1.5);
-    Any value = identity<Any>("generic");
-    Map<String, Any> record = {"count": 3, "name": "Lepus"};
-    Set<Any> unique;
-    Any key = "key";
+    let mut value : Any = identity<Any>("generic");
+    let mut record : Map<String, Any> = {"count": 3, "name": "Lepus"};
+    let mut unique : Set<Any>;
+    let mut key : Any = "key";
     unique.add(key);
     unique.add(key);
     assert(unique.len() == 1);
@@ -84,26 +81,26 @@ void main()
 
 **Any keys compare by identity.** Copies retain identity, so inserting the same box twice deduplicates and its copy can query a map entry. Independent boxing of equal payloads creates distinct keys. Preserve an `Any key` for heterogeneous-key queries; prefer `Map<String, Any>` for lookup by string contents. Boxing does not extend borrowed lifetimes. Multi-slot structs/enums/arrays retain the existing address-boxing restrictions; local or temporary storage cannot escape, and unsupported void/resource values cannot be boxed.
 
-## Direct interface reference binding
+## Direct trait reference binding
 
 ```lepus
-interface Readable { int64 read(); };
-struct Counter : Readable
-{
+trait Readable { fn read() -> int64 ; };
+struct Counter {
     int64 value;
-    int64 read() { return self.value; }
-};
-int64 consume(Readable const& view) { return view.read(); }
-void main()
-{
-    Counter counter;
+}
+impl Readable for Counter {
+    fn read() -> int64 { return self.value; }
+}
+fn consume(Readable &const view) -> int64 { return view.read(); }
+fn main() {
+    let mut counter : Counter;
     counter.value = 7;
-    Readable const& view = &counter;
+    Readable &const view = &counter;
     println("{} {}", view.read(), consume(&counter));
 }
 ```
 
-Interface reference targets accept references to concrete types implementing that interface in initializers, assignments, arguments, and returns. No Any intermediary is needed. Lowering directly creates the existing address-and-type-tag view and reuses interface dispatch. Read-only sources cannot acquire mutable permissions. Copying the view copies its handle, not the underlying object; the original object must outlive every view. Missing implementations and escaping local references remain compile-time errors.
+Trait reference targets accept references to concrete types implementing that trait in initializers, assignments, arguments, and returns. No Any intermediary is needed. Lowering directly creates the existing address-and-type-tag view and reuses trait dispatch. Read-only sources cannot acquire mutable permissions. Copying the view copies its handle, not the underlying object; the original object must outlive every view. Missing implementations and escaping local references remain compile-time errors.
 
 ## Explicit generic arguments
 
@@ -112,12 +109,12 @@ Missing type arguments no longer default to Any. Function inference and defaults
 ```lepus
 struct MyBox<T> { T value; };
 struct ExplicitDefault<T = Any> { T value; };
-void main() {
-    MyBox<int64> number;
+fn main() {
+    let mut number : MyBox<int64>;
     number.value = 7;
-    MyBox<Any> dynamic;
+    let mut dynamic : MyBox<Any>;
     dynamic.value.set("explicit");
-    ExplicitDefault<> chosen;
+    let mut chosen : ExplicitDefault<>;
     chosen.value.set(true);
 }
 ```
@@ -128,53 +125,15 @@ Type arguments resolve in the caller's module; defaults and constraints resolve 
 
 ## Heap boxing with `Box<T>`
 
-`std::core::Box<T>` owns one heap-allocated value. Create it with `Box<T>::newBox(value)`. Import `std::macro` to use `$BOX(value)` and infer the payload type. A Box is move-only. `get()` returns a copy of a copyable payload. `take()` consumes the box and moves out the payload. Calling `close()` or leaving scope releases the storage and destroys any remaining payload. A default-constructed box is empty. Use `isEmpty()` to check it. Calling `get()` or `take()` on an empty box triggers an assertion.
+`std::core::Box<T>` owns one heap-allocated value. Create it with `Box<T>::newBox(value)`.  A Box is move-only. `get()` returns a copy of a copyable payload. `take()` consumes the box and moves out the payload. Calling `close()` or leaving scope releases the storage and destroys any remaining payload. A default-constructed box is empty. Use `isEmpty()` to check it. Calling `get()` or `take()` on an empty box triggers an assertion.
 
 A recursive enum can store child nodes as `Box<Node>` payloads. Pass the result of `Box<Node>::newBox(...)` directly to a variant constructor and each payload takes ownership of its box. Use `move` to transfer ownership from an existing box variable.
 
 ```lepus
 let number = Box<int64>::newBox(42);
 assert(number.get() == 42);
-int64 value = number.take();
+let mut value : int64 = number.take();
 ```
-
-## Shared and weak ownership
-
-Import `std::memory` and call `rc(value)` to create an `Rc<T>` for one thread. `clone()` creates another strong owner, and the last strong owner destroys the value. `downgrade()` returns a `Weak<T>`. Its `upgrade()` method returns a new strong owner while the value is alive and an empty `Rc<T>` after it expires.
-
-## New modules
-
-| Module | Initial functionality | Errors and platform boundary |
-| --- | --- | --- |
-| [`std::encoding`](../library/std-encoding.md) | Base64, Base64URL, hexadecimal | Strict `Result` decoding; implemented in Lepus |
-| [`std::csv`](../library/std-csv.md) | Reading, writing, quoting, delimiters, error positions | Multiline quoted fields; one-based lines and byte columns; implemented in Lepus |
-| [`std::date_time`](../library/std-date_time.md) | Unix seconds, UTC dates, formatting and arithmetic | Gregorian years 1..9999; UTC ISO text at second precision; current time needs a host clock |
-| [`std::io`](../library/std-io.md) | Byte streams, whole files, directory listing, metadata, creation and renaming | File operations use C frames; path operations use the host filesystem |
-| [`std::cli`](../library/std-cli.md) | Long/short options, positional values, defaults, help and validation | Returns results without printing or exiting; implemented in Lepus |
-| [`std::utf8`](../library/std-utf8.md) | Validation, code points, counts and slicing | Strict UTF-8; code points are not grapheme clusters; byte APIs support U+0000 |
-
-Use short names when unambiguous. Module reference pages link to complete executable examples.
-
-```lepus
-import std::encoding;
-import std::date_time;
-import std::utf8;
-void main() {
-    List<uint8> bytes = decodeHex("666f6f").unwrap();
-    println("{}", encodeBase64(bytes));
-    DateTime utc = parseUtc("2024-02-29T12:34:56Z").unwrap();
-    println("{}", formatUtc(addDays(utc, 1).unwrap()).unwrap());
-    println("{}", sliceCodePoints("A中文😀", 1, 2).unwrap());
-}
-```
-
-## Files and embedded hosts
-
-`FileStream.readBytes(count)` returns a short list at EOF. Byte writes preserve zero bytes. Operating-system hosts provide file access through C entries. Windows filenames and parent directories are converted from UTF-8 to native paths; file contents remain byte based.
-
-`readAllBytes` defaults to a 16 MiB limit that callers can change. `readAllText` reads the entire content but rejects embedded zero bytes; use byte APIs for binary files. Directory listing is one level deep and sorted. File metadata follows symbolic links. Rename replacement rules depend on the platform; these operations do not promise transactional or atomic writes.
-
-Custom hosts register file services through the C function table, using public C record, buffer, and error protocols. Desktop directory operations are not automatically available on a board. Date conversion does not depend on the operating system's timezone; `nowUtc` requires an actual UTC clock from the host.
 
 ## Compatible quadruple formats and historical measurements
 

@@ -2,6 +2,6 @@ $macro BAD() -> expr {
 $let<bool> small = 1
 small
 }
-void main() {
+fn main() {
     let value = $BAD();
 }

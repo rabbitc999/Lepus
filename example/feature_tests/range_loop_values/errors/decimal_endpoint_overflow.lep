@@ -1,1 +1,1 @@
-void main(){for(let item in 0..=18446744073709551616){}}
+fn main() {for(let item in 0..=18446744073709551616){}}

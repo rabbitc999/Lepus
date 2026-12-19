@@ -1,25 +1,24 @@
 // 一元运算的拥有结果、临时接收者和按值操作数都应独立清理。
-struct UnaryValue : Drop, Negate<UnaryValue,UnaryValue>,
-Positive<UnaryValue,UnaryValue>, BitNot<UnaryValue,UnaryValue> {
+struct UnaryValue {
     static int64 drops;
     int64 number;
     String text;
-    List<int64> items;
-    static UnaryValue create(int64 number) {
+    List<int64> items; } impl Drop for UnaryValue {} impl Negate<UnaryValue,UnaryValue> for UnaryValue {} impl Positive<UnaryValue,UnaryValue> for UnaryValue {} impl BitNot<UnaryValue,UnaryValue> for UnaryValue {}; impl UnaryValue {
+    static fn create(int64 number) -> UnaryValue {
         self.number=number;self.text="owned";self.items.push(number);
     }
-    UnaryValue negate(UnaryValue value) {
+    fn negate(UnaryValue value) -> UnaryValue {
         assert(self.text=="owned" && value.text=="owned");
         value.items.push(99);
         assert(self.items.len()==1);
         return UnaryValue::create(0-self.number);
     }
-    UnaryValue positive(UnaryValue value) {return UnaryValue::create(self.number);}
-    UnaryValue bitNot(UnaryValue value) {return UnaryValue::create(0-self.number-1);}
-    int64 read(){return self.number;}
-    void drop(){UnaryValue::drops=UnaryValue::drops+1;}
+    fn positive(UnaryValue value) -> UnaryValue {return UnaryValue::create(self.number);}
+    fn bitNot(UnaryValue value) -> UnaryValue {return UnaryValue::create(0-self.number-1);}
+    fn read() -> int64 {return self.number;}
+    fn drop() {UnaryValue::drops=UnaryValue::drops+1;}
 };
-void main(){
+fn main() {
     for (int64 i=0; i<32; i=i+1) {
 
         int64 before=UnaryValue::drops;

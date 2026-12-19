@@ -10,9 +10,6 @@
 
 | 类型 | 普通复制 | 生命周期及快照 |
 | --- | --- | --- |
-| `std::sql::Database` | 禁止，使用 `move value` 转移 | 宿主记录统一保存连接、驱动、错误及影响行数；退出作用域自动关闭，`close()` 可重复调用 |
-| `std::event::Timer` | 禁止，私有 opcode 独占定时源 | stop 及作用域退出取消定时源；`id()` 和 `Event.timer` 只是来源标识，不承担释放责任 |
-| `std::random::Random` | 深复制当前序列状态 | 副本从相同位置开始，后续调用独立推进；固定种子序列保持可复现 |
 | `Graph`、`UnionFind`、各类树及堆 | 深复制宿主状态 | 查询和修改不往返复制内部列表；仅显式快照或遍历生成结果列表 |
 | `LinkedList` | 深复制节点并重建游标索引 | 删除或 clear 后旧游标永久失效；副本内保留原游标与对应节点的关系 |
 | `JsonValue`、`TomlValue` | 深复制拥有的子树 | 提取子值产生独立值；close 只影响当前值，副本及已提取子值继续有效 |
@@ -59,4 +56,4 @@ replace 与 replaceAll 相同，均替换不重叠匹配；空搜索串保持原
 
 split 默认保留中间、起始和末尾空项，空 separator 按严格 UTF-8 码点拆分。splitWhitespace 忽略连续空白产生的空项。lines 将 CRLF 视为一次换行，也接受独立 CR 与 LF，默认保留末尾空项。join 把当前字符串作为分隔符，空列表生成空字符串。已有 `chars()` 惰性迭代入口仍由 `std::iter` 提供；unicodeChars 直接返回独立 `List<String>`。
 
-完整示例见[字符串方法](../example/samples/string_methods.lep)、[值语义](../example/samples/opcode_value_semantics.lep)及[红黑树删除](../example/samples/std_red_black_delete.lep)。
+完整示例见[字符串方法](../example/samples/string_methods.lep)、值语义及红黑树删除。

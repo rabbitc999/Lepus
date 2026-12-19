@@ -3,7 +3,7 @@ struct LayoutPair { uint8 first; int64 second; };
 struct LayoutNested { LayoutPair pair; int64 values[3]; String label; };
 enum LayoutChoice { Empty, Value(int64 value), Pair(LayoutPair value) };
 
-void checkLayout<T>() {
+fn checkLayout<T>() {
     int64 size = std::core::rawSize<T>();
     assert(size > 0);
     RawStorage<T> storage = RawStorage<T>::allocate(2);
@@ -16,9 +16,9 @@ void checkLayout<T>() {
 }
 
 @Export("raw_size_int64")
-int64 fixedSize() { return std::core::rawSize<int64>(); }
+fn fixedSize() -> int64 { return std::core::rawSize<int64>(); }
 
-void main() {
+fn main() {
     assert(rawSize<uint8>() == 1 && std::core::rawSize<int64>() == 8);
     assert(rawSize<int8>() == 8 && rawSize<bool>() == 8 && rawSize<char>() == 1);
     assert(rawSize<float32>() == 8 && rawSize<float64>() == 8);

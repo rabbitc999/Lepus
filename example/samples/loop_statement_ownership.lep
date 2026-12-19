@@ -1,12 +1,12 @@
 int64 statementCloses = 0;
-struct StatementHandle : Closeable {
-    int64 id;
-    void close() { assert(self.id == 7); statementCloses++; }
+struct StatementHandle {
+    int64 id; } impl Closeable for StatementHandle {}; impl StatementHandle {
+    fn close() { assert(self.id == 7); statementCloses++; }
 }
-StatementHandle statementHandle() {
+fn statementHandle() -> StatementHandle {
     StatementHandle value; value.id = 7; return move value;
 }
-void main() {
+fn main() {
     for (int64 round = 0; round < 64; round++) {
         loop { StatementHandle value = statementHandle(); yield move value; }
         loop { yield statementHandle(); }

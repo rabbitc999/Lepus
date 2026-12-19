@@ -1,1 +1,1 @@
-void main() { print("Lepus RTOS"); }
+fn main() { print("Lepus RTOS"); }

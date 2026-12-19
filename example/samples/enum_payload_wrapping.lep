@@ -1,23 +1,18 @@
-import std::iter;
-import std::macro;
 enum Choice { Number(int64 value), Text(String value), Empty }
 enum Failure { IoError(String text), Other }
 enum Packet {
     Empty, Text(String value);
-    $std::macro::Equal<Packet>(leftEqual);
-    $std::macro::Hash<Packet>(hash);
-    $std::macro::Clone<Packet>(clone);
 }
-int64 overloaded(Option<int64> value) { return read(value); }
-int64 overloaded(bool value) { return -1; }
-Choice identity(Choice const& value) { return value; }
+fn overloaded(Option<int64> value) -> int64 { return read(value); }
+fn overloaded(bool value) -> int64 { return -1; }
+fn identity(Choice &const value) -> Choice { return value; }
 int64 evaluations = 0;
-int64 nextValue() { evaluations += 1; return 73; }
-Result<String, Error> fail() { return MessageError::from("failure"); }
-Result<String, Failure> failCustom() { return IoError("custom"); }
-Option<T> optional<T>(T value) { return value; }
-Result<T, Error> genericResult<T>(T value) { return value; }
-Result<T, MessageError> required<T>(Option<T> value) {
+fn nextValue() -> int64 { evaluations += 1; return 73; }
+fn fail() -> Result<String, Error> { return MessageError::from("failure"); }
+fn failCustom() -> Result<String, Failure> { return IoError("custom"); }
+fn optional<T>(T value) -> Option<T> { return value; }
+fn genericResult<T>(T value) -> Result<T, Error> { return value; }
+fn required<T>(Option<T> value) -> Result<T, MessageError> {
     match(value) {
         Value(item) => { return Ok(item); }
         None => {
@@ -26,17 +21,17 @@ Result<T, MessageError> required<T>(Option<T> value) {
         }
     }
 }
-int64 read(Option<int64> value) {
+fn read(Option<int64> value) -> int64 {
     return match(value) { Value(number) => { number } None => { -1 } };
 }
 struct Holder { Option<int64> value; }
-Result<int64, Error> branch(int64 kind) {
+fn branch(int64 kind) -> Result<int64, Error> {
     return match(kind) { 1 => { (int64)17 } _ => { MessageError::from("branch") } };
 }
-Option<int64> conditional(bool flag) {
+fn conditional(bool flag) -> Option<int64> {
     return if(flag) { (int64)5 } else { None };
 }
-void main() {
+fn main() {
     Result<String, Error> result = MessageError::from("initial");
     assert(result.isErr());
     result = "success";
@@ -64,10 +59,6 @@ void main() {
     Option<int64> array[2];
     array[0] = (int64)91;
     assert(read(array[0]) == 91);
-    Packet first = Text("value");
-    Packet second = first.clone();
-    assert(!(first == Packet::Empty) && first == second);
-    assert(first.hash(first) == second.hash(second));
     assert(overloaded((int64)29) == 29 && overloaded(true) == -1);
     assert(genericResult((int64)8).isOk());
     assert(genericResult(2.5).isOk() && genericResult("generic").isOk());

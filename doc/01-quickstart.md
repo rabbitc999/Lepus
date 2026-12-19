@@ -43,14 +43,14 @@ lepus help
 新建 `hello.lep`：
 
 ```lepus
-void main() {
+fn main() {
     println("Hello, Lepus!");
 }
 ```
 
 三件事值得注意：
 
-- 入口函数固定叫 `main`，返回 `void`；`void main` 正常结束返回进程退出码 0。
+- 入口函数固定叫 `main`，返回 `void`；`fn main()` 正常结束返回进程退出码 0。
 - `println` 来自自动加载的核心库，完整写法是 `std::core::println`；没有命名冲突时前缀可省。
 - 分号和大括号的用法和 C 系语言一样 —— 这是刻意的，Lepus 借用 C 的表达式与块语法。
 
@@ -77,7 +77,7 @@ lepus hello.lep Alice "two words"
 需要参数时把入口写成：
 
 ```lepus
-void main(List<String> arguments) {
+fn main(List<String> arguments) {
     println("hello, {}", arguments[0]);
 }
 ```

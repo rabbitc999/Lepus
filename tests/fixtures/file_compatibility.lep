@@ -1,5 +1,5 @@
 import std::io;
-void main() {
+fn main() {
     String root = __ROOT__;
     {
         File raw = File::new(root + "/legacy.txt", "w+");

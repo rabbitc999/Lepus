@@ -18,7 +18,7 @@ def main():
     compiler = args.lepus.resolve()
     work = ROOT / "build/lepus-update-restrictions"
     work.mkdir(parents=True, exist_ok=True)
-    prefix = "struct Pair{int64 x;int64 y;};\nint64 sum(int64 x,int64 y) { return x+y; }\nvoid main() { int64 a=3,b=2,i=1; int64 data[4]; "
+    prefix = "struct Pair{int64 x;int64 y;};\nfn sum(int64 x,int64 y) -> int64 { return x+y; }\nfn main() { int64 a=3,b=2,i=1; int64 data[4]; "
     suffix = " return; }\n"
     cases = []
     legal = []
@@ -32,12 +32,12 @@ def main():
         ("读写冲突", "a=i++ + i;"),
         ("函数实参", "sum(i++, i++);"),
         ("下标依赖", "data[i++]=i;"),
-        ("别名", "int64 mut& r=&i; a=i++ + r++;"),
+        ("别名", "int64 &mut r=&i; a=i++ + r++;"),
         ("元素冲突", "a=data[0]++ + data[0]++;"),
-        ("元素别名", "int64 mut& r=&data[0]; a=r++ + data[0]++;"),
+        ("元素别名", "int64 &mut r=&data[0]; a=r++ + data[0]++;"),
         ("动态下标", "a=data[i]++ + data[b]++;"),
         ("字段冲突", "Pair p; a=p.x++ + p.x++;"),
-        ("字段别名", "Pair p; int64 mut& r=&p.x; a=r++ + p.x++;"),
+        ("字段别名", "Pair p; int64 &mut r=&p.x; a=r++ + p.x++;"),
         ("短路", "bool ready=false && (i++ > ++i);"),
     ])
     legal.extend([
@@ -46,8 +46,8 @@ def main():
         "data[i++]+=2; std::core::assert(i==2 && data[1]==2);",
         "data[i++]++; std::core::assert(i==2 && data[1]==1);",
         "a=data[0]++ + data[1]++; std::core::assert(data[0]==1 && data[1]==1);",
-        "int64 mut& r=&data[0]; a=r++ + data[1]++; std::core::assert(data[0]==1 && data[1]==1);",
-        "Pair p; int64 mut& r=&p.x; a=r++ + p.y++; std::core::assert(p.x==1 && p.y==1);",
+        "int64 &mut r=&data[0]; a=r++ + data[1]++; std::core::assert(data[0]==1 && data[1]==1);",
+        "Pair p; int64 &mut r=&p.x; a=r++ + p.y++; std::core::assert(p.x==1 && p.y==1);",
         "sum(i++, b+=2); std::core::assert(i==2 && b==4);",
         "bool ready=false && (i++ > (a+=2)); std::core::assert(i==1 && a==3);",
         "i++; a+=i; --i; b*=2;",

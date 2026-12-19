@@ -151,7 +151,7 @@ int main(int argc,char**argv){try{if(argc!=2)return 2;std::ifstream f(argv[1],st
         clang = ROOT / 'build/dependencies/llvm/toolchain/bin' / ('clang.exe' if os.name == 'nt' else 'clang')
         clang = Path(os.environ.get('LEPUS_LLVM_CLANG', str(clang)))
         fixture = work / 'sample.c'
-        fixture.write_text('int transform(int value){return value*3+7;}\n', encoding='utf-8')
+        fixture.write_text('fn transform(int value) -> int {return value*3+7;}\n', encoding='utf-8')
         for triple in ['x86_64-w64-windows-gnu', 'x86_64-unknown-linux-gnu', 'aarch64-unknown-linux-gnu']:
             llvm, code = work / 'sample.ll', work / 'sample.bc'
             for suffix, output in [(['-S', '-emit-llvm'], llvm), (['-c', '-emit-llvm'], code)]:

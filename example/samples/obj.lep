@@ -1,9 +1,9 @@
 /** Any 的显式类型擦除、安全提取与值复制，不读取内部类型编号。 */
 struct Record { String text; int64 number; };
-Record globalRecord;
-int64 increment(int64 value){return value+1;}
-void main(){
-    Any box;
+let mut globalRecord : Record;
+fn increment(int64 value) -> int64 {return value+1;}
+fn main() {
+    let mut box : Any;
     assert(box.isEmpty() && !isType<int64>(&box));
     assert(!tryGet<int64>(&box).isValue());
     box.set((int64)42);
@@ -19,9 +19,9 @@ void main(){
     box.set(increment);
     int64 fn(int64) callback=tryGet<int64 fn(int64)>(&box).unwrap();assert(callback(8)==9);
     globalRecord.text="record";globalRecord.number=10;box.set(&globalRecord);
-    assert(isType<Record mut&>(&box));
-    let borrowed=tryGetMut<Record>(&box);assert(borrowed.isValue());
-    Record mut& view=borrowed.unwrap();view->number=11;assert(globalRecord.number==11);
+    assert(isType<Record &mut>(&box));
+    let mut borrowed=tryGetMut<Record>(&box);assert(borrowed.isValue());
+    Record &mut view=borrowed.unwrap();view->number=11;assert(globalRecord.number==11);
     assert(!tryGetReference<String>(&box).isValue());
     println("Any type checks and safe extraction OK");
 }

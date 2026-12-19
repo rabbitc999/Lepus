@@ -1,5 +1,5 @@
 import std::xml;
-void main() {
+fn main() {
     let document = parse("<message from='Lepus'>Hi<em>there</em></message>").unwrap();
     assert(document.name() == "message");
     assert(document.attribute("from").unwrap() == "Lepus");

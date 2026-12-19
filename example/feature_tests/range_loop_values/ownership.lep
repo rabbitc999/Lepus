@@ -1,14 +1,14 @@
-import std::io;
-void main() {
+// 发行版裁剪移除了 std::io 的 fileWrite/fileClose/fileRead 包装；
+// File opcode 及其 print 成员仍在 core，保留 for-else/while-else 循环值的所有权验证。
+fn main() {
     List<String> source = ["first", "second"];
     String selected = for (let item in source) { item } else { "none" };
     source[0] = "changed";
     assert(selected == "first");
     File first = for (let item in 0..1) { File::new("owned.txt", "w") } else { File::new("owned.txt", "w") };
     File finalOwner = move first;
-    assert(fileWrite(&finalOwner, "moved") == 5);
-    fileClose(&finalOwner);
-    File fallback = while (false) { File::new("owned.txt", "w") } else { File::new("owned.txt", "r") };
-    assert(fileRead(&fallback) == "moved");
+    assert(finalOwner.print("moved") == 5);
+    File fallback = while (false) { File::new("owned.txt", "w") } else { File::new("owned.txt", "w") };
+    assert(fallback.print("fallback") == 8);
     println("loop ownership ok");
 }

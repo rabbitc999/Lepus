@@ -31,7 +31,7 @@ def main():
             assert result.returncode == 0, (backend, result.stdout, result.stderr)
             assert (result.returncode, result.stdout, result.stderr) == (0, 'tuple swap OK\n', ''), result
             print(backend + '：括号元组交换通过', flush=True)
-        cases = {'parenthesized_arity': ('int64 a,b;(a,b)=(1,2,3);', '数量'), 'parenthesized_const': ('const int64 a=1;int64 b;(a,b)=(2,3);', '不可变'), 'arity': ('int64 a,b;a,b=(1,2,3);', '数量'), 'shape': ('int64 a,b,c;a,(b,c)=(1,2);', '形状'), 'not_tuple': ('int64 a,b;a,b=1;', '必须是元组'), 'const_target': ('const int64 a=1;int64 b;a,b=(2,3);', '不可变'), 'readonly': ('int64 a=1;int64 const& r=&a;int64 b;r,b=(2,3);', '只读'), 'type_mismatch': ('int64 a,b;a,b=(1,"wrong");', '不能隐式转换'), 'invalid_target': ('int64 b;1,b=(1,2);', '赋值'), 'unknown_target': ('int64 b;missing,b=(1,2);', 'missing'), 'return_mismatch': ('', '不能隐式转换'), 'missing_assignment': ('int64 a,b;a,b;', '必须使用'), 'tuple_readonly': ('(int64,int64) pair=(1,2);int64 b;pair[0],b=(3,4);', '元组'), 'return_borrow': ('', '生命周期'), 'capture_write': ('const int64 a=0;int64 b;let f=void fn(){a,b=(1,2);};f();', '不可变')}
+        cases = {'parenthesized_arity': ('int64 a,b;(a,b)=(1,2,3);', '数量'), 'parenthesized_const': ('const int64 a=1;int64 b;(a,b)=(2,3);', '不可变'), 'arity': ('int64 a,b;a,b=(1,2,3);', '数量'), 'shape': ('int64 a,b,c;a,(b,c)=(1,2);', '形状'), 'not_tuple': ('int64 a,b;a,b=1;', '必须是元组'), 'const_target': ('const int64 a=1;int64 b;a,b=(2,3);', '不可变'), 'readonly': ('int64 a=1;int64 &const r=&a;int64 b;r,b=(2,3);', '只读'), 'type_mismatch': ('int64 a,b;a,b=(1,"wrong");', '不能隐式转换'), 'invalid_target': ('int64 b;1,b=(1,2);', '赋值'), 'unknown_target': ('int64 b;missing,b=(1,2);', 'missing'), 'return_mismatch': ('', '不能隐式转换'), 'missing_assignment': ('int64 a,b;a,b;', '必须使用'), 'tuple_readonly': ('(int64,int64) pair=(1,2);int64 b;pair[0],b=(3,4);', '元组'), 'return_borrow': ('', '生命周期'), 'capture_write': ('const int64 a=0;int64 b;let f=fn () -> void {a,b=(1,2);};f();', '不可变')}
         cases.update({
             'tuple_index_oob': ('let pair=(1,"text");println(pair[2]);', '元组下标超出范围'),
             'tuple_index_negative': ('let pair=(1,"text");println(pair[-1]);', '元组下标超出范围'),
@@ -40,11 +40,11 @@ def main():
             'tuple_old_dot': ('let pair=(1,"text");println(pair.0);', ''),
         })
         for name, (body, diagnostic) in cases.items():
-            code = 'void main(){' + body + '}'
+            code = 'fn main() {' + body + '}'
             if name == 'return_mismatch':
-                code = '(int64,String) bad(){return 1,2;}void main(){}'
+                code = 'fn bad() -> (int64,String) {return 1,2;}fn main() {}'
             if name == 'return_borrow':
-                code = '(int64 mut&,int64) bad(){int64 local=1;return &local,1;}void main(){}'
+                code = 'fn bad() -> (int64 &mut,int64) {int64 local=1;return &local,1;}fn main() {}'
             source = work / (name + '.lep')
             source.write_text(code, encoding='utf-8')
             result = run(compiler, 'check', source, 'json')

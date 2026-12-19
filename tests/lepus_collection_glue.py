@@ -6,18 +6,16 @@ import os
 import subprocess
 from project_temp import tempfile
 
-SOURCE = """List<int64> transform(List<int64> values, int64 fn(int64) mapper)
-{
+SOURCE = """fn transform(List<int64> values, int64 fn(int64) mapper) -> List<int64> {
     for (int64 index in 0..values.len()) { values[index] = mapper(values[index]); }
     return values;
 }
-Map<int64, int64> copyMap(Map<int64, int64> values) { return values; }
-Set<int64> copySet(Set<int64> values) { return values; }
+fn copyMap(Map<int64, int64> values) -> Map<int64, int64> { return values; }
+fn copySet(Set<int64> values) -> Set<int64> { return values; }
 
-int64 doubleValue(int64 value) { return value * 2; }
+fn doubleValue(int64 value) -> int64 { return value * 2; }
 
-void main()
-{
+fn main() {
     List<int64> source = [1, 2, 3];
     List<int64> transformed = transform(source, doubleValue);
     assert(source[0] == 1 && transformed[0] == 2 && transformed[2] == 6);

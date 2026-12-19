@@ -1,1 +1,1 @@
-struct G<T=T>{T value;};void main(){}
+struct G<T=T>{T value;};fn main() {}

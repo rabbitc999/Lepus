@@ -43,7 +43,7 @@ $macro CHECK_NESTED(value) -> expr {
     yield $ADD_ONE(result);
 }
 
-void main() {
+fn main() {
     int64 total = 500;
     assert($CHECK_BINDINGS(10, 2, 20, 5) == 7);
     assert($CHECK_BINDINGS(3, 2, 20, 5) == 2);

@@ -18,17 +18,17 @@ fn compose<T>(fx<T> a, fx<T> b) -> fx<T> {
     return fn move(T x) { a(b(x)) };
 }
 
-fx<T> add<T>(fx<T> a, fx<T> b) {
+fn add<T>(fx<T> a, fx<T> b) -> fx<T> {
     return fn move(T x) { a(x) + b(x) };
 }
 
 fn add2(int64 left, int64 right) -> int64 { return left + right; }
 fn show() { println("void"); }
 fn makeAdder<T>(T base) -> (T fn(T)) {
-    return T fn copy (T value) { return base + value; };
+    return fn copy (T value) -> T { return base + value; };
 }
 
-void main() {
+fn main() {
     int64 fn(int64) twice = fn(int64 x) { x * 2 };
     println("{}", compose(add, add)(3));
 }

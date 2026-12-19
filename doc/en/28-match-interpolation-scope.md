@@ -19,8 +19,8 @@ With `match (move node)`, the selected branch takes ownership of resource-owning
 ## Interpolated strings
 
 ```lepus
-int64 f = 3;
-String text = f"value={f + 1}, nested={f"inner {f}"}, \{literal\}";
+let mut f : int64 = 3;
+let mut text : String = f"value={f + 1}, nested={f"inner {f}"}, \{literal\}";
 ```
 
 Only f immediately followed by a double quote starts interpolation; f remains an ordinary identifier elsewhere. Each brace pair contains a complete expression. Arguments evaluate once from left to right. Lexical normalization separates text and expression boundaries, while the generated parser reads the expressions. Formatting uses the existing `std::core::format` semantics and runtime implementation.
@@ -30,22 +30,23 @@ Ordinary string escapes apply; `\{` and `\}` produce literal braces. Ordinary st
 ## Associated types
 
 ```lepus
-interface Container { type Item; Item get(int64 index); };
-struct Numbers : Container {
+trait Container { type Item; fn get(int64 index) -> Item ; };
+struct Numbers { }
+impl Container for Numbers {
     type Item = int64;
-    Item get(int64 index) { return index; }
-};
-C.Item first<C: Container>(C container) { return container.get(0); }
+    fn get(int64 index) -> Item { return index; }
+}
+fn first<C: Container>(C container) -> C.Item { return container.get(0); }
 ```
 
-An interface declares an associated type with `type Item;`; an implementation supplies `type Item = T;` in its body. C.Item resolves to the associated type of C. Associated types participate in signature checking and interface inheritance. Missing or cyclic definitions and mismatched method signatures are errors. At module scope, `type Name = T;` declares a host type and `type alias Name = T;` declares a transparent alias.
+A trait declares an associated type with `type Item;`; an implementation supplies `type Item = T;` in its `impl` block. C.Item resolves to the associated type of C. Associated types participate in signature checking and trait inheritance. Missing or cyclic definitions and mismatched method signatures are errors. At module scope, `type Name = T;` declares a host type and `type alias Name = T;` declares a transparent alias.
 
 ## Const generics and fixed array fields
 
 ```lepus
-struct Buffer<T, N: int64> { T data[N]; int64 len() { return N; } };
+struct Buffer<T, N: int64> { T data[N]; }; impl Buffer<T, N> { fn len() -> int64 { return N; } };
 struct Matrix<T, rows: int64, cols: int64> { T data[rows][cols]; };
-Buffer<int64, 4> values;
+let mut values : Buffer<int64, 4>;
 values.data[3] = 7;
 ```
 
@@ -56,8 +57,8 @@ Fixed array fields are stored inline; two-dimensional arrays use row-major order
 ## Defer and scope(exit)
 
 ```lepus
-void main() {
-    int64 value = 1;
+fn main() {
+    let mut value : int64 = 1;
     defer println("last {}", value);
     scope(exit) { println("first"); }
     value = 2;

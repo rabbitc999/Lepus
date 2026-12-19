@@ -3,7 +3,7 @@
  * 递归调用的结果也直接放回本层的变量里。 */
 
 /* 切出 [lo, hi) 那一段 */
-List<int64> slice(List<int64> values, int64 lo, int64 hi) {
+fn slice(List<int64> values, int64 lo, int64 hi) -> List<int64> {
     List<int64> result;
     int64 i = lo;
     while (i < hi) {
@@ -14,7 +14,7 @@ List<int64> slice(List<int64> values, int64 lo, int64 hi) {
 }
 
 /* 归并两段都排好的序列 */
-List<int64> merge(List<int64> left, List<int64> right) {
+fn merge(List<int64> left, List<int64> right) -> List<int64> {
     List<int64> result;
     int64 i = 0;
     int64 j = 0;
@@ -39,7 +39,7 @@ List<int64> merge(List<int64> left, List<int64> right) {
 }
 
 /* 归并排序：切开 -> 递归排两半 -> 合并 */
-List<int64> mergeSort(List<int64> values) {
+fn mergeSort(List<int64> values) -> List<int64> {
     if (values.len() <= 1) { return values; }
     int64 mid = values.len() / 2;
     List<int64> left = mergeSort(slice(values, 0, mid));
@@ -48,7 +48,7 @@ List<int64> mergeSort(List<int64> values) {
 }
 
 /* 递归二分查找：命中返回下标，否则返回 -1 */
-int64 binarySearch(List<int64> const& sorted, int64 target, int64 lo, int64 hi) {
+fn binarySearch(List<int64> &const sorted, int64 target, int64 lo, int64 hi) -> int64 {
     if (lo >= hi) { return -1; }
     int64 mid = lo + (hi - lo) / 2;
     if (sorted[mid] == target) { return mid; }
@@ -56,7 +56,7 @@ int64 binarySearch(List<int64> const& sorted, int64 target, int64 lo, int64 hi) 
     return binarySearch(&sorted, target, lo, mid);
 }
 
-void main() {
+fn main() {
     List<int64> values;
     values.push(38);
     values.push(7);

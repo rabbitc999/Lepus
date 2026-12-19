@@ -76,7 +76,7 @@ class LepusPromo(Scene):
         dots=VGroup(*[Dot(radius=.055,color=c) for c in ['#D98C7D',GOLD,TEAL]]).arrange(RIGHT,buff=.13).move_to([-5.35,1.16,0])
         filename=text('hello.lep',20,MUTED,True).move_to([-1.9,1.16,0])
         self.play(FadeIn(editor),FadeIn(dots),FadeIn(filename),run_time=.6)
-        rows=VGroup(text('void main() {',29,INK,True),text('    println("Hello, Lepus!");',29,INK,True),text('}',29,INK,True)).arrange(DOWN,aligned_edge=LEFT,buff=.25).move_to([-2.1,-.3,0])
+        rows=VGroup(text('fn main() {',29,INK,True),text('    println("Hello, Lepus!");',29,INK,True),text('}',29,INK,True)).arrange(DOWN,aligned_edge=LEFT,buff=.25).move_to([-2.1,-.3,0])
         self.play(LaggedStart(*[Write(row) for row in rows],lag_ratio=.35),run_time=1.7)
         result=VGroup(panel(3.1,1.65,'#ECF3F6'),text('Hello, Lepus!',27,INK,True)).move_to([4.25,-.25,0])
         arrow=Arrow([2.2,-.25,0],[2.65,-.25,0],buff=0,color=BLUE,stroke_width=3)

@@ -1,7 +1,7 @@
-struct Holder : IDrop {
-    void drop() { }
+struct Holder { } impl IDrop for Holder{}; impl Holder {
+    fn drop() { }
 };
 
-void main() {
-    Holder holder;
+fn main() {
+    let mut holder : Holder;
 }

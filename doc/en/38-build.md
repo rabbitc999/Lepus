@@ -78,8 +78,7 @@ Place `export` before a function definition to expose it to native callers:
 
 ```lepus
 @Export("f_add")
-int64 add(int64 left, int64 right)
-{
+fn add(int64 left, int64 right) -> int64 {
     return left + right;
 }
 ```
@@ -157,7 +156,7 @@ lepus build app.lep --target mcu-cortex-m4 --llvm clang \
 
 Compile the C sources under `source/aot/mcu/` into the board runtime. A bare-metal port provides `HAL_Lepus_Print`, `HAL_Lepus_Allocate`, and `HAL_Lepus_Free`. For an RTOS build, compile the HAL forwarding layer with `LEPUS_MCU_RTOS` and provide the corresponding `RTOS_HAL_Lepus_*` symbols. Both modes require the board to supply `HAL_Lepus_Panic`. The print hook receives a byte pointer and length. The allocation hook returns a 16-byte-aligned address.
 
-The MCU core omits file, process, and standard input entry points, and rejects imports of `std::reflect`. Dynamic strings and collections still require board runtime primitives that are unavailable. Bare-metal print samples ran in instruction emulators for Cortex-M4 and RV32. The Cortex-M4 [FreeRTOS test script](../../tests/lepus_mcu_freertos.py) downloads and verifies a pinned kernel and uses QEMU to check that a scheduled task prints, allocates, and frees memory through the HAL.
+The MCU core omits file, process, and standard input entry points. Dynamic strings and collections still require board runtime primitives that are unavailable. Bare-metal print samples ran in instruction emulators for Cortex-M4 and RV32. The Cortex-M4 [FreeRTOS test script](../../tests/lepus_mcu_freertos.py) downloads and verifies a pinned kernel and uses QEMU to check that a scheduled task prints, allocates, and frees memory through the HAL.
 
 ## Target machine assembly
 
@@ -189,7 +188,7 @@ The static variant uses LLVM MC in process without clang and rejects `--llvm`; t
 
 `build` accepts repeated `--asm FILE.s` and `--asm-include DIR` options. Every object uses the same target and CPU as the language unit and participates in the final link. Use the established C ABI declaration to reference an assembly symbol; the assembly must follow that target's calling convention. These inputs require executable/shared-library output and cannot be combined with `--emit-asm`, `--emit-obj` or `--emit-llvm`. Assembling a cross-target object does not verify executable deployment on that target.
 
-Declare a linked scalar C function as `@Native("C", "@link", "asm_add") int64 asm_add(int64 a, int64 b);`. The object or archive supplied to the linker provides the symbol. Signatures with structures, references, buffers or callbacks use a compatible dynamic library and the [C ABI marshalling rules](41-unsafe-abi.md).
+Declare a linked scalar C function as `@Native("C", "@link", "asm_add") fn asm_add(int64 a, int64 b) -> int64 ;`. The object or archive supplied to the linker provides the symbol. Signatures with structures, references, buffers or callbacks use a compatible dynamic library and the [C ABI marshalling rules](41-unsafe-abi.md).
 
 
 ## Standalone linking and static archives
@@ -216,7 +215,7 @@ Input checks cover object format, width, architecture and archive-member bounds;
 `$system` and `$cpu` are bare string constants describing the target program's operating system and architecture. Windows, macOS and Linux use `"win"`, `"mac"` and `"linux"`; common architecture names are `"amd64"`, `"arm64"` and `"arm32"`. Cross builds use the selected target rather than the compiler host. CPU tuning through `--cpu` does not change the architecture macro. Name normalization does not add native output targets; consult the LLVM build chapter for supported targets.
 
 ```csharp
-void main() {
+fn main() {
     println("system={}, cpu={}", $system, $cpu);
     println("A={}, B={}", $!A, $!B);
 }
@@ -268,4 +267,4 @@ search_paths = ["src"]
 
 Bare library names without dots or path separators are resolved by the linker; other paths are relative to the manifest. CPU tuning does not change the target architecture reported by `$cpu`. `$!NAME`, `$system` and `$cpu` become constants during macro expansion; see [Chapter 22](../book/en/22-macros.md).
 
-The static LLVM variant uses its embedded backend and rejects `--llvm` and `[build] llvm`. External toolchain paths are supported by the external variant. A manifest cannot switch a static compiler to an external backend. Consult the [LLVM build reference](38-build.md) for the complete interface and [Chapter 11](../book/en/11-modules-projects.md) for entry and search rules.
+The static LLVM variant uses its embedded backend and rejects `--llvm` and `[build] llvm`. External toolchain paths are supported by the external variant. A manifest cannot switch a static compiler to an external backend. Consult the [LLVM build reference](38-build.md) for the complete trait and [Chapter 11](../book/en/11-modules-projects.md) for entry and search rules.

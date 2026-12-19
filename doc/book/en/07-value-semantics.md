@@ -16,12 +16,11 @@ struct Student
     int64 score;
 }
 
-void main()
-{
-    Student original;
+fn main() {
+    let mut original : Student;
     original.name = "Ada";
     original.score = 70;
-    Student copy = original;
+    let mut copy : Student = original;
     copy.name = "Bob";
     copy.score = 90;
     println("{} {}", original.name, original.score);
@@ -48,18 +47,16 @@ A method's result type matters too:
 ```lepus
 struct Counter
 {
-    int64 total;
+    int64 total; }; impl Counter {
 
-    Counter add(int64 x)
-    {
+    fn add(int64 x) -> Counter {
         self.total = self.total + x;
         return self;
     }
 };
 
-void main()
-{
-    Counter c;
+fn main() {
+    let mut c : Counter;
     c = c.add(1).add(2).add(3);
     println("{}", c.total);
 }
@@ -85,9 +82,9 @@ Modify the copy and print both values to observe value semantics.
 
 <!-- verify-book -->
 ```lepus
-void main() {
-    String original = "tea";
-    String copied = original;
+fn main() {
+    let mut original : String = "tea";
+    let mut copied : String = original;
     copied.append("!");
     println("{} {}", original, copied);
 }

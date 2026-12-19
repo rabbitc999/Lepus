@@ -1,2 +1,2 @@
 // 自增减表达式数量或可写性错误。
-void main() { let value=(1,"text"); ++value[0]; }
+fn main() { let mut value=(1,"text"); ++value[0]; }

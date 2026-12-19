@@ -1,12 +1,12 @@
-interface Code {
-    int64 code();
-    String describe();
+trait Code {
+    fn code() -> int64 ;
+    fn describe() -> String ;
 };
 
-enum Status : Code {
-    Ready, Failed;
+enum Status {
+    Ready, Failed; } impl Code for Status {}; impl Status {
 
-    int64 code() { return 1; }
+    fn code() -> int64 { return 1; }
 };
 
-void main() { }
+fn main() { }

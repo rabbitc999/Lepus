@@ -1,11 +1,8 @@
-import std::iter;
 
-struct Tick : NextValue<Tick>, Equal<Tick>
-{
-    int64 value;
+struct Tick {
+    int64 value; } impl NextValue<Tick> for Tick {} impl Equal<Tick> for Tick {}; impl Tick {
 
-    Option<Tick> nextValue(Tick end, bool inclusive)
-    {
+    fn nextValue(Tick end, bool inclusive) -> Option<Tick> {
         if (self.value > end.value || (!inclusive && self.value == end.value))
         {
             return Option<Tick>::None;
@@ -15,14 +12,12 @@ struct Tick : NextValue<Tick>, Equal<Tick>
         return Option<Tick>::Value(result);
     }
 
-    bool leftEqual(Tick other)
-    {
+    fn leftEqual(Tick other) -> bool {
         return self.value == other.value;
     }
 };
 
-Tick tick(int64 value)
-{
+fn tick(int64 value) -> Tick {
     Tick result;
     result.value = value;
     return result;
@@ -30,25 +25,22 @@ Tick tick(int64 value)
 
 int64 endpointCalls = 0;
 
-int64 endpoint(int64 value)
-{
+fn endpoint(int64 value) -> int64 {
     endpointCalls += 1;
     return value;
 }
 
-int64 sumInterval(int64 total, int64 value)
-{
+fn sumInterval(int64 total, int64 value) -> int64 {
     return total + value;
 }
 
-void main()
-{
+fn main() {
     assert((1..5).intoIter().fold(0, sumInterval) == 10);
-    let narrow = (254..=255).intoIter();
+    let mut narrow = (254..=255).intoIter();
     assert(narrow.next().unwrap() == 254);
     assert(narrow.next().unwrap() == 255);
     assert(narrow.next().isNone());
-    let customCursor = std::core::rangeEq(tick(2), tick(3)).intoIter();
+    let mut customCursor = std::core::rangeEq(tick(2), tick(3)).intoIter();
     assert(customCursor.next().unwrap().value == 2);
     assert(customCursor.next().unwrap().value == 3);
     assert(customCursor.next().isNone());

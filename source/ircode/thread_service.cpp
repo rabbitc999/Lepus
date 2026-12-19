@@ -42,14 +42,16 @@ std::optional<bool> Machine::callThreadService(runtimeDetail::ConcurrentCallStat
     };
 #endif
 #if RUNTIME_WITH_THREADS
-    if (name.rfind("std::thread::", 0u) == 0u || typedCreate)
+    const bool coreThread = name.rfind("std::core::__thread", 0u) == 0u;
+    if (name.rfind("std::thread::", 0u) == 0u || typedCreate || coreThread)
     {
-        const bool resultWait = name == "std::thread::__waitResult";
-        const bool timedWait = name == "std::thread::waitFor" || resultWait;
+        const bool resultWait = name == "std::thread::__waitResult" || name == "std::core::__threadWaitResult";
+        const bool timedWait = name == "std::thread::waitFor" || resultWait || name == "std::core::__threadWaitFor";
         const bool create = name == "std::thread::create" || typedCreate;
-        const std::size_t wanted = create || name == "std::thread::wait" ? 1u : name == "std::thread::send" || timedWait ? 2u :
+        const std::size_t wanted = create || name == "std::thread::wait" || name == "std::core::__threadWait" ? 1u : name == "std::thread::send" || timedWait ? 2u :
                                                                                                                            0u;
-        if (!create && name != "std::thread::wait" && !timedWait && name != "std::thread::send" && name != "std::thread::receive" && name != "std::thread::current" && name != "std::thread::parent")
+        if (!create && name != "std::thread::wait" && !timedWait && name != "std::thread::send" && name != "std::thread::receive" && name != "std::thread::current" && name != "std::thread::parent" &&
+            name != "std::core::__threadWait" && name != "std::core::__threadCurrent" && name != "std::core::__threadParent")
             return false;
         if (!threadsEnabled_ || threadRuntime_ == nullptr)
         {
@@ -69,11 +71,11 @@ std::optional<bool> Machine::callThreadService(runtimeDetail::ConcurrentCallStat
             pending.clear();
             return true;
         }
-        if (name == "std::thread::current" || name == "std::thread::parent")
+        if (name == "std::thread::current" || name == "std::thread::parent" || name == "std::core::__threadCurrent" || name == "std::core::__threadParent")
         {
             pending.clear();
             if (!returnDest.empty()) assign(returnDest, Slot::fromInt(
-                                                            static_cast<std::int64_t>(name == "std::thread::current" ? threadId_ : parentThreadId_)));
+                                                            static_cast<std::int64_t>((name == "std::thread::current" || name == "std::core::__threadCurrent") ? threadId_ : parentThreadId_)));
             return true;
         }
         if (create)

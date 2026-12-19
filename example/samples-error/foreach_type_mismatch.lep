@@ -1,8 +1,8 @@
-struct Values : Iterator<int64> {
-    Option<int64> iterator(int64 index) { return Option<int64>::None; }
+struct Values { } impl Iterator<int64> for Values {}; impl Values {
+    fn iterator(int64 index) -> Option<int64> { return Option<int64>::None; }
 };
 
-void main() {
-    Values values;
+fn main() {
+    let mut values : Values;
     for (String value in values) { std::core::print("{}", value); }
 }

@@ -1,11 +1,11 @@
 /** 用独立定长数组模型核对碰撞、回绕、密集末项补洞和索引修复。 */
-struct CollisionKey: Equal<bool,CollisionKey>, Hash<CollisionKey> {
-    int64 id;
-    bool leftEqual(CollisionKey other) { return self.id==other.id; }
-    uint64 hash(CollisionKey other) { return 18446744073709551615u-(uint64)(self.id%7); }
+struct CollisionKey{
+    int64 id; } impl Equal<bool,CollisionKey> for CollisionKey {} impl Hash<CollisionKey> for CollisionKey {}; impl CollisionKey {
+    fn leftEqual(CollisionKey other) -> bool { return self.id==other.id; }
+    fn hash(CollisionKey other) -> uint64 { return 18446744073709551615u-(uint64)(self.id%7); }
 };
-CollisionKey collision(int64 id) { CollisionKey key; key.id=id; return key; }
-void main() {
+fn collision(int64 id) -> CollisionKey { CollisionKey key; key.id=id; return key; }
+fn main() {
     Map<CollisionKey,int64> values; Set<CollisionKey> keys;
     values.clear(); keys.clear();
     bool present[128]; int64 expected[128]; int64 count=0; int64 seed=12345; int64 step=0;

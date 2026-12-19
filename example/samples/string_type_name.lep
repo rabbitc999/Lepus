@@ -1,20 +1,20 @@
 // 核心字符串可省略 std::core::，所有组合保持同一类型与值复制语义。
 struct TextBox<T>{T value;};
-struct TextBorrow{
-    static String const& view(String const& value){return value;}
+struct TextBorrow{ }; impl TextBorrow {
+    static fn view(String &const value) -> String &const {return value;}
 };
-String const& borrowText(String const& value){return value;}
+fn borrowText(String &const value) -> String &const {return value;}
 
-String copyText(String value){return value;}
-void main(){
+fn copyText(String value) -> String {return value;}
+fn main() {
     String original="abcd";
-    String copied=original;
-    String mut& writable=&copied;
-    String const& readable=writable;
+    let mut copied=original;
+    String &mut writable=&copied;
+    String &const readable=writable;
     writable[0]='X';
     assert(readable=="Xbcd");
     assert(original=="abcd" && copied=="Xbcd");
-    Option<String const&> borrowed=Option<String const&>::Value(&original);
+    Option<String &const> borrowed=Option<String &const>::Value(&original);
     assert(borrowed.unwrap()=="abcd");
     assert(borrowText(&original)=="abcd");
     assert(TextBorrow::view(&original)=="abcd");

@@ -5,7 +5,7 @@ struct Wrap<T> {
     T value;
 };
 
-void main() {
-    Wrap<names::left::Shared> source;
-    Wrap<names::right::Shared> target = source;
+fn main() {
+    let mut source : Wrap<names::left::Shared>;
+    let mut target : Wrap<names::right::Shared> = source;
 }

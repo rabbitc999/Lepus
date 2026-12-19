@@ -1,30 +1,30 @@
 int64 elseCloses = 0;
 int64 elseTrace = 0;
-struct ElseHandle : Closeable {
-    int64 id;
-    void close() { elseCloses++; }
+struct ElseHandle {
+    int64 id; } impl Closeable for ElseHandle {}; impl ElseHandle {
+    fn close() { elseCloses++; }
 }
-struct ElseValues : Iterator<ElseHandle> {
-    int64 count;
-    Option<ElseHandle> iterator(int64 index) {
+struct ElseValues {
+    int64 count; } impl Iterator<ElseHandle> for ElseValues {}; impl ElseValues {
+    fn iterator(int64 index) -> Option<ElseHandle> {
         if (index >= self.count) { return None; }
         ElseHandle value; value.id = index + 1;
         return Value(move value);
     }
 }
-struct ElseText : Iterator<String const&> {
+struct ElseText {
     String text;
-    int64 count;
-    Option<String const&> iterator(int64 index) {
+    int64 count; } impl Iterator<String &const> for ElseText {}; impl ElseText {
+    fn iterator(int64 index) -> Option<String &const> {
         if (index >= self.count) { self.text = "expired"; return None; }
         self.text = format("item{}", index);
         return Value(&self.text);
     }
 }
-T lastAfterLoop<T>(List<T> items) {
+fn lastAfterLoop<T>(List<T> items) -> T {
     return for (let x in items) {} else { x };
 }
-int64 countAfterLoop(int64 size) {
+fn countAfterLoop(int64 size) -> int64 {
     for (int64 i = 0; i < size; i++) {} else { return i; }
 }
 
@@ -32,9 +32,9 @@ $macro LOOP_END(mut &out) -> stmt {
 for (int64 i = 0; i < 4; i++) {} else { out = i; }
 }
 
-void main() {
+fn main() {
     assert(countAfterLoop(5) == 5 && countAfterLoop(0) == 0);
-    let completed = for (let i = 0; i < 4; i++) {} else { i };
+    let completed = for (let mut i = 0; i < 4; i++) {} else { i };
     assert(completed == 4);
     for (int64 first = 2, last = 8; first < last; first++, last--) {}
     else { assert(first == 5 && last == 5); }
@@ -82,7 +82,7 @@ void main() {
         if (x == 2) { yield x; }
     } else { elseTrace++; yield x; };
     assert(found == 2 && elseTrace == 0);
-    int64 macroResult = 0;
+    let mut macroResult : int64 = 0;
     $LOOP_END(macroResult);
     assert(macroResult == 4);
     println("for else: initialized,last,default,reference snapshot,generic,macro,resource cleanup");

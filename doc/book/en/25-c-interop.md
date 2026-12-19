@@ -6,7 +6,7 @@
 
 C libraries provide databases, system services and mature algorithms. Crossing the boundary requires agreement on widths, layout, pointers, results and resource responsibility. Finding a symbol does not establish that a call is correct.
 
-Build the interface through prototypes, marshalling, resource/error handling and synchronous callbacks. A declaration fragment still needs a real compatible library to run, and deployed applications retain their actual library dependencies.
+Build the trait through prototypes, marshalling, resource/error handling and synchronous callbacks. A declaration fragment still needs a real compatible library to run, and deployed applications retain their actual library dependencies.
 
 ## 25.1 Declare the actual host prototype
 
@@ -20,7 +20,7 @@ Declare the actual C prototype: an int32_t return is different from void even wh
 
 ```lepus
 @Native("C", "./native.dll", "bump")
-void bump(int32 mut& value);
+fn bump(int32 &mut value) ;
 ```
 
 The ABI directive associates the following prototype with C symbol bump in the specified dynamic library. Its strings identify convention, library path and symbol. The trailing semicolon declares a prototype without a Lepus body. The actual native implementation must match the signature and platform ABI.
@@ -30,7 +30,7 @@ Mut& expresses possible writes to the supplied integer source, while void suppli
 
 Library paths are relative to the source declaring the function, and local names may differ from exported symbol names. The linked project includes complete struct, array and optional-reference examples.
 
-A host can associate a registered C entry with a language interface method. This example uses the compiler's built-in counter entries; see the [complete C API example](../../../example/samples/c_api_host.lep) and its [C implementation](../../../source/abi/abi_demo.c).
+A host can associate a registered C entry with a language trait method. This example uses the compiler's built-in counter entries; see the [complete C API example](../../../example/samples/c_api_host.lep) and its [C implementation](../../../source/abi/abi_demo.c).
 
 <!-- verify-book -->
 ```lepus
@@ -38,14 +38,13 @@ type HostHandle<T> = uint64;
 impl uint64 : ExplicitConvert<HostHandle<int32>> = demo_counter_from_uint;
 impl HostHandle<int32> : ExplicitConvert<uint64> = demo_counter_to_uint;
 
-interface HostValue {
-    int64 hostValue();
+trait HostValue {
+    fn hostValue() -> int64 ;
 };
 impl HostHandle<int32> : HostValue = demo_counter_to_uint;
 
-void main()
-{
-    HostHandle<int32> counter = cast<HostHandle<int32>>((uint64)42);
+fn main() {
+    let mut counter : HostHandle<int32> = cast<HostHandle<int32>>((uint64)42);
     println("{}", counter.hostValue());
 }
 ```
@@ -56,7 +55,7 @@ void main()
 
 The first line declares a nominal generic handle backed by `uint64`. The next two `impl` declarations select explicit conversion entries between the integer and handle. `cast` uses these conversions; the language handle is not a C pointer.
 
-`HostValue` declares a method returning `int64`. The following `impl` associates that method with `demo_counter_to_uint` in the C function table. `main` converts 42 to the concrete handle, calls the interface method and prints 42. A table name selects a registered entry; it cannot stand in for an arbitrary machine function address.
+`HostValue` declares a method returning `int64`. The following `impl` associates that method with `demo_counter_to_uint` in the C function table. `main` converts 42 to the concrete handle, calls the trait method and prints 42. A table name selects a registered entry; it cannot stand in for an arbitrary machine function address.
 
 ## 25.2 References, arrays and marshalling
 
@@ -110,7 +109,7 @@ Errors use the caller's bounded `LepusAbiError` buffer together with a separate 
 
 ### 26.4.2 Byte views, owned values and callback contexts
 
-Addition does not access the language heap, so its example can use a null `frame.runtime`. Strings, logical memory, host records and language function values need a context supplied by the runtime. Obtain opaque handles through their corresponding interfaces instead of fabricating a context in C.
+Addition does not access the language heap, so its example can use a null `frame.runtime`. Strings, logical memory, host records and language function values need a context supplied by the runtime. Obtain opaque handles through their corresponding traits instead of fabricating a context in C.
 
 `lepus_abi_bytes` returns a byte view and length without guaranteeing a terminating zero. Stop using the view after the synchronous borrow. Allocation, growth, release or reentry into language code invalidates the previous pointer. Keep a copy in your own valid storage when stable text is needed, and process its actual length.
 
@@ -126,10 +125,10 @@ Run the fixed-width scalar function before connecting it to a host interface.
 
 <!-- verify-book -->
 ```lepus
-int32 next_code(int32 value) {
+fn next_code(int32 value) -> int32 {
     return value+(int32)1;
 }
-void main() {
+fn main() {
     println("{}", next_code((int32)41));
 }
 ```
@@ -142,6 +141,6 @@ void main() {
 
 Review agreement of prototypes, data transfer, ownership and failure reporting. Distinguish input from output pointers, object references from contiguous arrays, and borrowed buffers from owned copies.
 
-Environment-bearing functions require supported callback protocols. Pointer casts cannot remove environment or failure-propagation obligations. Contain low-level complexity behind small, checkable interfaces for business code.
+Environment-bearing functions require supported callback protocols. Pointer casts cannot remove environment or failure-propagation obligations. Contain low-level complexity behind small, checkable traits for business code.
 
 Next: [Chapter 26](26-aot-export.md).

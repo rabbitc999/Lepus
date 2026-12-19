@@ -2,4 +2,4 @@
 $macro BAD(value) -> {
 $concat(value, +)
 }
-void main() { return $BAD(x); }
+fn main() { return $BAD(x); }

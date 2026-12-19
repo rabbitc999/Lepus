@@ -6,27 +6,28 @@
  *    samples-error/operator_right_forbidden.lep）；左向 `f + 5` 照旧。
  */
 
-struct Loose : Add<int64,int64> {
-    int64 v;
+struct Loose {
+    int64 v; } impl Add<int64,int64> for Loose {}; impl Loose {
 
-    int64 leftAdd(int64 other) { return self.v + other; }
+    fn leftAdd(int64 other) -> int64 { return self.v + other; }
 };
 
-struct Money : Add<int64,int64>, RightAdd<int64,int64> {
-    int64 cents;
+struct Money {
+    int64 cents; } impl Add<int64,int64> for Money {} impl RightAdd<int64,int64> for Money {}; impl Money {
 
-    int64 leftAdd(int64 other) { return self.cents + other; }    /* m + 5 */
-    int64 rightAdd(int64 other) { return other - self.cents; }   /* 5 + m */
+    fn leftAdd(int64 other) -> int64 { return self.cents + other; }    /* m + 5 */
+    fn rightAdd(int64 other) -> int64 { return other - self.cents; }   /* 5 + m */
 };
 
 @OperatorRight(Add)
-struct Forbid : Add<int64,int64> {
-    int64 v;
+struct Forbid {
+    int64 v; } impl Add<int64,int64> for Forbid {}; impl Forbid {
 
-    int64 leftAdd(int64 other) { return self.v + other; }
+
+    fn leftAdd(int64 other) -> int64 { return self.v + other; }
 };
 
-void main() {
+fn main() {
     Loose a;
     a.v = 10;
     println("a + 5 = {}", a + 5);

@@ -10,14 +10,14 @@ def main():
     """应用编辑后再次检查，并覆盖非穷尽、已完整、错误与泛型回退。"""
     binary = compiler_path()
     cases = [
-        ('interface Read { int64 read(); };\nstruct Device : Read { };\nvoid main(){}\n', '接口'),
-        ('interface Read { int64 read(); void change(int64 n); };\nstruct Device : Read { int64 read(){return 1;} };\nvoid main(){}\n', '接口'),
-        ('enum Mode { A, B };\nvoid main(){ Mode m=Mode::A; match(m){ A => {} } }\n', 'match'),
-        ('enum Mode { A, B };\nvoid main(){ Mode m=Mode::A; match(m){ A => {} B => {} } }\n', None),
-        ('enum Mode { A, B };\nvoid main(){ Mode m=Mode::A; match(m){ _ => {} } }\n', None),
-        ('interface Read { int64 read(); };\nstruct Device : Read { };\nvoid main(){ missing(); }\n', None),
-        ('interface Read { int64 read(); };\nstruct Device : Read { int64 read(){return 1;} };\nvoid main(){}\n', None),
-        ('interface Read<T> { T read(); };\nstruct Device : Read<int64> { };\nvoid main(){}\n', None),
+        ('trait Read { fn read() -> int64 ; };\nstruct Device  { } impl Read for Device {};\nfn main() {}\n', '接口'),
+        ('trait Read { fn read() -> int64 ; fn change(int64 n) ; };\nstruct Device  { } impl Read for Device {}; impl Device { fn read() -> int64 {return 1;} };\nfn main() {}\n', '接口'),
+        ('enum Mode { A, B };\nfn main() { Mode m=Mode::A; match(m){ A => {} } }\n', 'match'),
+        ('enum Mode { A, B };\nfn main() { Mode m=Mode::A; match(m){ A => {} B => {} } }\n', None),
+        ('enum Mode { A, B };\nfn main() { Mode m=Mode::A; match(m){ _ => {} } }\n', None),
+        ('trait Read { fn read() -> int64 ; };\nstruct Device  { } impl Read for Device {};\nfn main() { missing(); }\n', None),
+        ('trait Read { fn read() -> int64 ; };\nstruct Device  { } impl Read for Device {}; impl Device { fn read() -> int64 {return 1;} };\nfn main() {}\n', None),
+        ('trait Read<T> { fn read() -> T ; };\nstruct Device  { } impl Read<int64> for Device {};\nfn main() {}\n', None),
     ]
     with tempfile.TemporaryDirectory(prefix='lsp-actions-') as folder:
         root = Path(folder)
@@ -49,7 +49,7 @@ def main():
                 stats = server.query('lepus/lspStats')
                 # 候选检查不进入预处理／报告缓存；正式根报告只记录原始文本。
                 for entry in (Path(stats['cacheDirectory']) / 'diagnostics').glob('*.json'):
-                    assert 'TODO: implement interface method' not in entry.read_text(encoding='utf-8')
+                    assert 'TODO: implement trait method' not in entry.read_text(encoding='utf-8')
         finally:
             server.close()
     print('LSP actions: compiler-checked interface/match edits and conservative rejection passed')

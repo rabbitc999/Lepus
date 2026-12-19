@@ -1,12 +1,12 @@
 struct Parcel { String title; int64[] data; int64 serial; };
 enum Envelope { Empty, Filled(Parcel parcel); };
 int64 drops = 0;
-struct Tracked: Drop {
-    int64 serial;
-    void drop() { drops = drops + self.serial; }
+struct Tracked{
+    int64 serial; } impl Drop for Tracked {}; impl Tracked {
+    fn drop() { drops = drops + self.serial; }
 };
 
-Parcel makeParcel(int64 serial) {
+fn makeParcel(int64 serial) -> Parcel {
     Parcel result;
     result.title = format("parcel {}", serial);
     result.data = new[3];
@@ -16,25 +16,25 @@ Parcel makeParcel(int64 serial) {
     result.serial = serial;
     return result;
 }
-Parcel forwardParcel(int64 serial) { return makeParcel(serial); }
-Parcel duplicateParcel(Parcel const& source) { return source; }
-Parcel recursiveParcel(int64 depth) {
+fn forwardParcel(int64 serial) -> Parcel { return makeParcel(serial); }
+fn duplicateParcel(Parcel &const source) -> Parcel { return source; }
+fn recursiveParcel(int64 depth) -> Parcel {
     if (depth == 0) { return makeParcel(0); }
     Parcel result = recursiveParcel(depth - 1);
     result.data[0] = result.data[0] + 1;
     result.serial = depth;
     return result;
 }
-Envelope wrapParcel(int64 serial) { return Envelope::Filled(makeParcel(serial)); }
-Tracked makeTracked(int64 serial) { Tracked result; result.serial = serial; return result; }
-int64 readParcel(Parcel const& value) { return value.data[0] + value.serial; }
-int64 increment(int64 value) { return value + 1; }
-Parcel observeInitialization(Parcel const& previous) {
+fn wrapParcel(int64 serial) -> Envelope { return Envelope::Filled(makeParcel(serial)); }
+fn makeTracked(int64 serial) -> Tracked { Tracked result; result.serial = serial; return result; }
+fn readParcel(Parcel &const value) -> int64 { return value.data[0] + value.serial; }
+fn increment(int64 value) -> int64 { return value + 1; }
+fn observeInitialization(Parcel &const previous) -> Parcel {
     defer assert(previous.serial == 0);
     return makeParcel(55);
 }
 
-void main() {
+fn main() {
     int64 i = 0;
     while (i < 24) {
         Parcel original = forwardParcel(i);

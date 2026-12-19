@@ -1,2 +1,1 @@
-import std::iter;
-void main() { std::core::List<int64> values; values.push(1); let borrowed = values.iter(); let moved = values.intoIter(); }
+fn main() { let mut values : std::core::List<int64>; values.push(1); let borrowed = values.iter(); let moved = values.intoIter(); }

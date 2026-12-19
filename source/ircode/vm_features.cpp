@@ -13,7 +13,9 @@ using namespace runtimeDetail;
  */
 std::uint32_t supportedProgramFeatures()
 {
-    return kFeatureReflection | kFeatureByteMemory | kFeatureBulkMemory;
+    // 本发行版已移除反射能力：不声明 kFeatureReflection，任何要求反射的程序都会
+    // 在 validateProgramFeatures 中被拒绝，--reflection 也会因缺少能力而报错。
+    return kFeatureByteMemory | kFeatureBulkMemory;
 }
 
 /**

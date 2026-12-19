@@ -41,8 +41,8 @@ description: 编写、修改与调试 Lepus (.lep) 程序，依据实际文法�
 | --- | --- |
 | 导出书稿与查看章节 | `lepus man book`、`lepus man book 6` |
 | 关键字语法和用法 | `lepus man keyword break`、`lepus man keyword move` |
-| 标准库模块 | `lepus man api std::text` |
-| 类型、方法及参数 | `lepus man api std::text::Text::split` |
+| 标准库模块 | `lepus man api std::core` |
+| 类型、方法及参数 | `lepus man api std::core::intIter` |
 | 搜索 API | `lepus man api --search delimiter` |
 | 机器可读结果 | `lepus man keyword break --json` |
 | 获取这份 AI SKILL | `lepus man skill` |
@@ -55,9 +55,9 @@ description: 编写、修改与调试 Lepus (.lep) 程序，依据实际文法�
 ## 第一个能跑的程序
 
 ```lepus
-void main() {
-    int64 total = 0;
-    int64 i = 1;
+fn main() {
+    let mut total : int64 = 0;
+    let mut i : int64 = 1;
     while (i <= 10) {
         total = total + i;
         i = i + 1;
@@ -71,41 +71,44 @@ void main() {
 total=55
 ```
 
-程序入口必须返回 `void`，可写 `void main()` 或 `void main(List<String> args)`；写 `int32 main()` 会报「main 返回类型必须为 void」。结构体、枚举和接口声明在 `}` 结束，尾分号可选；普通函数写 `int32 add(int32 a, int32 b) { return a + b; }`。
+程序入口必须返回 `void`，可写 `fn main()` 或 `fn main(List<String> args)`；写 `int32 main()` 会报「main 返回类型必须为 void」。结构体、枚举和 trait 声明在 `}` 结束，尾分号可选；普通函数写 `fn add(int32 a, int32 b) -> int32 { return a + b; }`。
 
 ## 常见决策
 
 - 核心 `std::core` 自动加载，可直接使用 `String`、`List<T>`、`println`、`assert`。其他模块按实际文档导入，查到真实 API 再调用；无歧义的名称优先用短名，泛型函数调用能从实参推断时省略显式类型参数；`lepus man api` 没有的东西不要凭印象写。
 - 标准库公开复合类型使用大驼峰（`DateTime`、`XmlNode`），方法和模块级函数使用小驼峰（`childCount`、`isPlaying`、`formatUtc`）；模块使用小写下划线（`std::date_time`、`std::number_theory`），`std::gui`、`std::audio`、`std::xml` 等单词模块保持小写。
 - `int32`、`int64`、`uint64`、`float32` 等是具体类型。未标记整数字面量可按上下文定型；浮点无后缀默认 `float64`，`1.25f` 为 `float32`，`1u` 为无符号整数。`-1u` 和 `-(1u)` 是编译错误，不用它们表示回绕；按需求选择有符号值、显式转换或无符号减法。
-- 普通赋值和按值传参复制值；字符串、列表和聚合也遵守值语义。要避免大对象复制就传引用（`T&` 只读、`T mut&` 可写），要转移资源就写 `move x`。
+- 普通赋值和按值传参复制值；字符串、列表和聚合也遵守值语义。要避免大对象复制就传引用（`T&` 只读、`T &mut` 可写），要转移资源就写 `move x`。
 - 用 `if (condition) { value } else { value }` 取条件值，简单分支的值不带分号。多语句分支用 `yield value;`。不要生成 `?:`、`choose` 或 `chooseLazy`。
 - 三段式 `for (int64 i = 0; i < n; i++) { ... }` 支持循环内初始化声明、空段和逗号顺序执行的初始化／更新表达式；条件须为 bool，continue 先更新。计数循环优先用 for 或 for-in，避免额外独立块包住计数变量。独立 `loop { ... }` 可省略分号；作为值表达式时按外层语句收尾。 两种 for 的 else 均能访问循环变量：三段式读取最终初始化状态，for-in 读取最后一个值；空输入使用普通默认值，无来源引用禁止读取。借用迭代器的 else 元素保存独立副本，要求值可复制。
-- 非空独立块可作为表达式：`int32 a = { int32 b = 3; yield b; };`，以及 `a = { int32 b = 4; yield b; };`。每条正常路径必须给出值；空 `{}` 是集合字面量。`yield value;` 穿透无值循环，交给最近有接收者的表达式；内部可写变量优先移动，外部变量复制。无接收者时报错。`break;` 退出最近循环；在 `while`、`for-in`、三段式 `for` 或语句 `loop` 前声明标签，例如 `outer: while (true) { break outer; }`，即可用 `break 标签;` 退出该循环。标签不能跨函数边界，活动标签不能重复；`all` 也只是普通标签名。`continue;` 继续最近循环，块表达式本身不建立循环。
+- 非空独立块可作为表达式：`let mut a : int32 = { let mut b : int32 = 3; yield b; };`，以及 `a = { let mut b : int32 = 4; yield b; };`。每条正常路径必须给出值；空 `{}` 是集合字面量。`yield value;` 穿透无值循环，交给最近有接收者的表达式；内部可写变量优先移动，外部变量复制。无接收者时报错。`break;` 退出最近循环；在 `while`、`for-in`、三段式 `for` 或语句 `loop` 前声明标签，例如 `outer: while (true) { break outer; }`，即可用 `break 标签;` 退出该循环。标签不能跨函数边界，活动标签不能重复；`all` 也只是普通标签名。`continue;` 继续最近循环，块表达式本身不建立循环。
 - 用 `println("value={}", value)` 做格式输出，或直接 `println(f"value={value}")`。后者可包含表达式、嵌套插值，使用 `\{`、`\}` 表示字面花括号。不要给插值输出附加传统格式参数。
-- `List<int32> values;` 已经是空列表，`values.push(element)` 追加，`len(values)` 取长度。窄类型元素需要合适的类型上下文，可先声明 `int32 element = 1;` 再 push，不假设所有容器方法都会替字面量推导类型。
-- 局部拥有数组可写 `int64[] values = new[2];` 或 `int64 values[] = new[2];`；形参也接受 `T[] values` 和 `T values[]`。数组分配后长度不变，按值传参独立复制，借用用 `T[] const&` / `T[] mut&`；两种局部写法都必须初始化，并遵守相同的作用域清理与移动限制。全局拥有数组仍写 `T values[]`。
+- `let mut values : List<int32>;` 已经是空列表，`values.push(element)` 追加，`len(values)` 取长度。窄类型元素需要合适的类型上下文，可先声明 `let mut element : int32 = 1;` 再 push，不假设所有容器方法都会替字面量推导类型。
+- 局部拥有数组可写 `let mut values : int64[] = new[2];` 或 `let mut values : int64[] = new[2];`；形参也接受 `T[] values` 和 `T values[]`。数组分配后长度不变，按值传参独立复制，借用用 `T[] &const` / `T[] &mut`；两种局部写法都必须初始化，并遵守相同的作用域清理与移动限制。全局拥有数组仍写 `T values[]`。
 - 元组使用编译期整数常量下标，例如 `pair[0]`、`pair[1]`，数组中的元组写 `pairs[0][0]`。下标从零开始并在编译期检查范围；元素只读，更新需给整个元组赋值。
-- 函数类型及匿名函数返回类型前置，例如 `int64 fn(int64) callback`、`int64 fn(int64 x) { return x; }`；匿名函数使用 `fn`，捕获修饰和列表写在 `fn` 后。
-- 处理可能失败的操作时查 `Option`、`Result` 的当前接口；不要自行发明 Rust 风格的方法名或泛型默认参数。
+- 函数类型及匿名函数返回类型前置，例如 `int64 fn(int64) callback`、`fn (int64 x) -> int64 { return x; }`；匿名函数使用 `fn`，捕获修饰和列表写在 `fn` 后。
+- 处理可能失败的操作时查 `Option`、`Result` 的当前 trait；不要自行发明 Rust 风格的方法名或泛型默认参数。
+- trait 用 `trait 名字 { ... }` 声明，行为写在 `impl Trait for Type { ... }`；类型自身的方法写在 `impl Type { ... }`。`struct` / `enum` 声明处不列出 trait，`impl Trait for Type` 必须补齐必需方法，默认方法可省略，多 trait 的同名同签名方法实现一次即可。
 
 ## 值语义与 `move`
 
 普通拥有值赋值时**深拷贝**其资源，副本与原值独立；引用仍然只复制借用关系，不延长来源寿命。只有确实要把资源交出去时才用 `move`，它不复制、直接把源槽清空：
 
 ```lepus
-struct Buffer : Drop {
+struct Buffer {
     String text;
-    void drop() { println("释放 {}", self.text); }
+}
+impl Drop for Buffer {
+    fn drop() { println("释放 {}", self.text); }
 }
 
-void main() {
-    Buffer first;
+fn main() {
+    let mut first : Buffer;
     first.text = "alpha";
-    Buffer second = first;
+    let mut second : Buffer = first;
     println("{}/{}", first.text, second.text);
 
-    Buffer third = move second;
+    let mut third : Buffer = move second;
     println("third={}", third.text);
 }
 ```
@@ -131,22 +134,22 @@ third=alpha
 可能没有值用 `Option<T>`，可能失败用 `Result<T, E>`。类型上下文明确或名称唯一时，优先写 `Value(x)` / `None`、`Ok(x)` / `Fail(e)`，泛型参数由上下文推断；其他枚举也优先使用短变体名。名称冲突且上下文不足时再保留必要的 `类型::变体` 限定。判断与取值用 `isValue()` / `isNone()` / `isOk()` / `isErr()`，取值用 `take()`（转移载荷）、`unwrap()`、`unwrapOr(兜底)`、`takeError()`：
 
 ```lepus
-Option<int64> look(List<int64> values, int64 index) {
+fn look(List<int64> values, int64 index) -> Option<int64> {
     if (index < 0 || index >= len(values)) {
         return None;
     }
     return Value(values[index]);
 }
 
-Result<int64, MessageError> divide(int64 a, int64 b) {
+fn divide(int64 a, int64 b) -> Result<int64, MessageError> {
     if (b == 0) {
         return Fail(MessageError::from("除数为零"));
     }
     return Ok(a / b);
 }
 
-void main() {
-    List<int64> values;
+fn main() {
+    let mut values : List<int64>;
     values.push(7);
     values.push(9);
 
@@ -155,9 +158,9 @@ void main() {
         None => { println("越界"); }
     }
 
-    Result<int64, MessageError> ok = divide(9, 3);
+    let mut ok : Result<int64, MessageError> = divide(9, 3);
     if (ok.isOk()) { println("商 {}", ok.take()); }
-    Result<int64, MessageError> bad = divide(1, 0);
+    let mut bad : Result<int64, MessageError> = divide(1, 0);
     if (bad.isErr()) { println("错误 {}", bad.takeError()); }
 }
 ```
@@ -174,7 +177,7 @@ void main() {
 
 ```lepus
 $macro vec<T:first>[first,...rest] -> {
-    List<T> result;
+    let mut result : List<T>;
     result.push(first);
     $for (element in rest) {
         result.push(element);
@@ -182,8 +185,8 @@ $macro vec<T:first>[first,...rest] -> {
     yield result;
 }
 
-void main() {
-    List<int64> values = $vec[1, 2, 3];
+fn main() {
+    let mut values : List<int64> = $vec[1, 2, 3];
     assert(values.len() == 3 && values.at(2) == 3);
     println("count={}", values.len());
 }
@@ -201,10 +204,10 @@ count=3
 
 对新增或修改的程序执行 `lepus check path/to/program.lep`，再 `lepus run path/to/program.lep`，比较输出并检查断言。命令以安装工具链的实际 `--help` 为准；Windows 仓库可用 `python tools/compiler_path.py` 定位正式命名的编译器，或显式指定本阶段产物。无法执行时说明未验证，不能把推测写成实测结果。
 
-在 Lepus 仓库内，默认编入前端与运行时反射。普通 run／build 从检查后的 AST 直接生成 LLVM IR；IR（四元式）保留独立导出与兼容输入，不做内部优化。优化由 LLVM 执行，原生发布默认 O3 与完整 LTO；`--debug` 使用 O0，`--debug-optimized` 保留调试信息并使用 O3。编写文档时使用功能说明，发布变更放根目录 `CHANGELOG.md`，`doc/` 不新增版本发布页。
+在 Lepus 仓库内，普通 run／build 从检查后的 AST 直接生成 LLVM IR；IR（四元式）保留独立导出与兼容输入，不做内部优化。优化由 LLVM 执行，原生发布默认 O3 与完整 LTO；`--debug` 使用 O0，`--debug-optimized` 保留调试信息并使用 O3。编写文档时使用功能说明，发布变更放根目录 `CHANGELOG.md`，`doc/` 不新增版本发布页。
 
 单独执行 `lepus man` 与 `lepus man help` 均显示用法；`lepus man api` 显示 API 分类，`lepus man api XXX` 查询内嵌 `doc/library/` 的 API。
 
-标准库错误类型实现 `Error.toString()`；通用处理接收 `Error const&` 或约束 `<E: Error>`。文本错误使用 `MessageError::from(text)`，保留错误原文。
+标准库错误类型实现 `Error.toString()`；通用处理接收 `Error &const` 或约束 `<E: Error>`。文本错误使用 `MessageError::from(text)`，保留错误原文。
 
 目标枚举已确定时，返回、初始化、赋值与实参可以直接使用唯一匹配的单载荷值，例如 `return MessageError::from("failed");` 自动成为 `Fail(...)`。相同最佳匹配必须显式选择变体；无载荷、多载荷和未确定的泛型参数不靠此规则猜测。资源移动与引用生命周期检查仍然适用。

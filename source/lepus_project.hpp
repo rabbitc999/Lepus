@@ -99,8 +99,8 @@ inline int runCli(int argc, char **argv)
             if (!output) throw std::runtime_error(LEPUS_TEXT("无法写入工程文件：") + file.u8string());
         };
         write("lepus.toml", "[package]\nname = \"" + name + "\"\nversion = \"0.1.0\"\n\n[lepus]\nrun = \"run\"\nmain = \"src/main.lep\"\n\n[build]\nbuild_option = []\n");
-        write("src/main.lep", "void main() {\n    std::core::println(\"Hello, Lepus!\");\n    return;\n}\n");
-        write("tests/test_main.lep", "void main() {\n    std::core::assert(1 + 1 == 2);\n    return;\n}\n");
+        write("src/main.lep", "fn main() {\n    std::core::println(\"Hello, Lepus!\");\n    return;\n}\n");
+        write("tests/test_main.lep", "fn main() {\n    std::core::assert(1 + 1 == 2);\n    return;\n}\n");
         write(".gitignore", "/build/\n/.lepus/\n/lepus_out*\n*.exe\n");
         write("README.md", "# " + name + LEPUS_TEXT("\n\nLepus 应用工程。以下命令在工程根目录执行：\n\n") + "```sh\nlepus run src/main.lep\nlepus check src/main.lep\nlepus test tests\nlepus build src/main.lep out build/main\n```\n\n" + LEPUS_TEXT("运行示例输出 `Hello, Lepus!`。开发命令原生内建，无需 Python；程序通过原生编译执行。\n") + LEPUS_TEXT("`lepus.toml` 配置项目包；`src/` 放应用源码，`tests/` 放普通 main 测试。\n"));
         /* 系统里装了 git 就顺手 `git init`，方便后续版本管理。

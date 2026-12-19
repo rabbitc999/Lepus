@@ -6,7 +6,7 @@ import json
 import argparse
 import sys
 from documentation_navigation import decorate
-from library_reference_data import MODULES, BEHAVIOR, ITER, PARAMETERS, BIG_BEHAVIOR, CONCURRENCY_BEHAVIOR
+from library_reference_data import MODULES, BEHAVIOR, ITER, PARAMETERS
 from library_reference_native import MODULES as NATIVE_MODULES
 MODULES.update(NATIVE_MODULES)
 
@@ -55,13 +55,13 @@ def inventory():
             for side in ('left','right') if table=='operators' else ('',):
                 trait=name if side!='right' else 'Right'+name
                 method_name=side+method if side else method
-                traits.append(f'interface {trait}<R,T> {{ R {method_name}(T value); }};')
-    traits += ['interface Hash<T> { uint64 hash(T value); };',
-               '/** 显式独立值复制协议，不改变赋值规则。 */ interface Copy<T> { /** 返回独立的值副本。 */ T copy(); };',
-               'interface ExplicitConvert<T> { T explicitConvert(); };',
-               'interface ImplicitConvert<T> { T implicitConvert(); };',
-               'interface Index<R,T> { R index(T key); };',
-               'interface Iterator<R> { Option<R> iterator(int64 index); };']
+                traits.append(f'trait {trait}<R,T> {{ R {method_name}(T value); }};')
+    traits += ['trait Hash<T> { fn hash(T value) -> uint64 ; };',
+               '/** 显式独立值复制协议，不改变赋值规则。 */ trait Copy<T> { /** 返回独立的值副本。 */ T copy(); };',
+               'trait ExplicitConvert<T> { fn explicitConvert() -> T ; };',
+               'trait ImplicitConvert<T> { fn implicitConvert() -> T ; };',
+               'trait Index<R,T> { fn index(T key) -> R ; };',
+               'trait Iterator<R> { fn iterator(int64 index) -> Option<R> ; };']
     for entry in declarations(path,'module std::core;\n'+'\n'.join(traits)):
         entry['intrinsic']=True
         entry['line'] = source.count('\n', 0, source.index('addBuiltin("Copy",')) + 1 if entry['name'] == 'Copy' or entry['owner'] == 'Copy' else 827
@@ -77,7 +77,7 @@ def inventory():
     documented={r['name'] for r in data['std::algorithms'] if r['kind']=='function'}
     if intrinsic_names-documented: raise ValueError('算法内建缺失：'+str(intrinsic_names-documented))
     # 泛型方法由语义层适配到顶层实现，公开签名独立登记为所属容器的方法。
-    adapters = declarations(ROOT/'source/std/core.lep', 'module std::core;\nstruct Result<T,E> { Result<T,F> mapErr<F>(F fn(E) mapper); };\nstruct Option<T> { Result<T,E> okOr<E>(E error); Result<T,E> okOrElse<E>(E fn() factory); };\nstruct BarePtr<T> { unsafe BarePtr<U> castTo<U>(); };')
+    adapters = declarations(ROOT/'source/std/core.lep', 'module std::core;\nstruct Result<T,E> { fn mapErr<F>(F fn(E) mapper) -> Result<T,F> ; };\nstruct Option<T> { fn okOr<E>(E error) -> Result<T,E> ; fn okOrElse<E>(E fn() factory) -> Result<T,E> ; };\nstruct BarePtr<T> { unsafe fn castTo<U>() -> BarePtr<U> ; };')
     for row in adapters:
         if row['kind']=='function':
             row['intrinsic']=True
@@ -106,37 +106,16 @@ def behavior(entry):
     if module == 'std::core' and (owner in ('RawStorage', 'BarePtr', 'Box') or name in ('initAt','readAt','borrowAt','takeAt','dropAt','relocateNonOverlapping','barePointer','pointerFromAddress','dereference','memcpy','memset')):
         return comment_text(entry['comment'])
 
-    if module == 'std::clock' and owner in ('Duration', 'Instant'):
-        return comment_text(entry['comment'])
-
     if module == 'std::memory' and owner in ('Rc', 'Weak'):
         return comment_text(entry['comment'])
 
-    if module == 'std::sql' and not owner and name == 'insert':
-        return '按反射模型值生成参数化 INSERT，返回 SQL 与有序参数列表。'
-    if module == 'std::sql' and owner == 'Database' and name == 'exec' and 'SqlStatement' in entry['signature']:
-        return '在 SQLite 中绑定并执行一条 SqlStatement，严格检查参数数量并返回独立结果；其他后端报告不支持参数化执行。'
-    if module == 'std::cas':
-        return comment_text(entry['comment'])
-    if module == 'std::concurrency' and owner in ('Arc', 'ArcWeak'):
-        return comment_text(entry['comment'])
-    if module in ('std::thread','std::concurrency','std::event','std::message'):
-        if name in CONCURRENCY_BEHAVIOR: return CONCURRENCY_BEHAVIOR[name]
-        if module=='std::event' and name=='stop': return '删除定时源及其未接收通知，重复停止安全。'
-        if name=='close': return '关闭队列并停止定时源；已排队的值先排空，再返回 CLOSED。'
-        if module=='std::concurrency' and owner=='Channel' and name in ('send','receive'):
-            return '按值复制并等待发送，队列满时施加背压。' if name=='send' else '等待并按值接收下一项，关闭排空后返回 CLOSED。'
-        if module=='std::event' and name=='receive': return '显式等待并消费事件，不执行隐式用户回调。'
-
-    if owner+'::'+name in BIG_BEHAVIOR: return BIG_BEHAVIOR[owner+'::'+name]
-    if module=='std::iter' and name in ITER: return ITER[name]
+    if module=='std::core' and name in ITER: return ITER[name]
     if module=='std::linear_algebra' and name=='add': return '返回同维向量/矩阵逐项相加的新值。'
     if owner=='Any' and name=='clear': return '释放盒子拥有的载荷并恢复空状态；保留盒子自身的键身份。'
     if owner=='Any' and name=='set': return '以 value 的值副本和类型编号替换盒子内容。'
     if owner=='Any' and name=='get': return '依据接收上下文取得盒子内的值。'
     if entry.get('intrinsic') and owner.startswith(('Right','Add','Subtract','Multiply','Divide','Modulo','Equal','NotEqual','Less','Greater','And','Or','Xor','Shift','Negate','BitNot','Positive')):
         return '用户类型实现此运算符接口时提供 '+name+'；R 为运算结果类型，T 为操作数类型，左右方向由接口名决定。'
-    if name.startswith('as') and module=='std::reflect': return '精确提取 '+name[2:]+' 载荷；变体不匹配返回 Fail(TypeMismatch)，不进行隐式数值转换。'
     if name in ('drop', 'close'):
         return ('释放对象拥有的资源，调用后遵守本模块失效规则。' if name=='drop' else '关闭底层资源；文档节点会使同文档所有视图失效。')
     if name=='create' or name==owner:
@@ -150,7 +129,6 @@ def behavior(entry):
         if owner in ('FixedVector','RingBuffer') and name=='push': return '追加 value；容量已满时返回 false，成功为 true。'
         if owner in ('Deque','Queue','FixedVector','RingBuffer','Channel'):
             return {'push':'追加元素。','pop':'移除并返回下一元素；空容器返回 None。','send':'将 value 加入本地值队列。','receive':'取出队首值；空队列返回 None。'}[name]
-        if module == 'std::thread': return '向目标任务发送字符串消息。' if name=='send' else '等待并接收当前任务队列的一条字符串消息。'
     for prefix in ('numerics','numtheory','random','signal'):
         if name.startswith(prefix) and len(name)>len(prefix):
             short=name[len(prefix):]; short=short[0].lower()+short[1:]
@@ -195,19 +173,18 @@ def render(data):
                 expected=expected.with_suffix('.txt').read_text(encoding='utf-8'),language='lepus')
     module_info={}
     capability={name:group for group,names in {
-        'core': ['std','std::core','std::reflect'],
-        'collections': ['std::array','std::collections','std::iter','std::algorithms'],
+        'core': ['std','std::core'],
+        'collections': ['std::array','std::collections','std::algorithms'],
         'text': ['std::text','std::utf8','std::encoding','std::parse','std::regex','std::json','std::toml','std::csv','std::binary','std::compress'],
         'math': ['std::math','std::cas','std::complex','std::linear_algebra','std::numerics','std::number_theory','std::signal','std::random'],
         'io': ['std::io','std::path','std::cli','std::net','std::sql','std::process'],
-        'concurrency': ['std::concurrency','std::thread','std::message','std::event'],
-        'system': ['std::memory','std::clock','std::date_time','std::probe'],
+        'system': ['std::memory','std::date_time','std::probe'],
     }.items() for name in names}
     index=['# 库函数 API 参考手册', '', '采用 C/C++ 参考手册常见的组织方式：模块 → 类型 → 函数/重载，逐项列出声明、参数、返回值、行为、边界及调用形式。语法仍为 Lepus，不是 C++。', '',
-           '覆盖工具链自带的 `std::core`、`std`、`std::*` 与可选 `std::reflect`；编译器注入的算法和核心容器另有来源标记。`__` 前缀胶水是实现细节，不作为应用 API。底层 C++ 依赖库与宿主 C ABI 见[宿主集成](../08-host-integration.md)。', '',
+           '覆盖当前发行版自带的 `std::core`、`std`、`std::*`；编译器注入的算法和核心容器另有来源标记。`__` 前缀胶水是实现细节，不作为应用 API。底层 C++ 依赖库与宿主 C ABI 见[宿主集成](../08-host-integration.md)。', '',
            '## 阅读约定', '', '签名中 `static` 使用 `类型::方法`，实例方法使用 `对象.方法`。重载分别编号；泛型参数必须满足源码接口约束。`T`、`U`、`R` 等为类型参数，不能直接作为完整程序的具体类型。内建函数用等价调用签名表示，其参数检查由编译器完成。', '',
-           '参数为值时遵循值语义；`const&` 只读借用，`mut&` 可写借用。修改/释放资源会影响依赖它的借用；`const&` 不能调用 `drop`。显式释放统一使用 `value.drop();`，底层释放非幂等；编译器合并已知重复操作，释放后仍不能读取。', '',
-           '每项的“调用形式”展示如何排列参数，参数名代表调用者已准备的值，不能单独运行。模块页链接的 `.lep` 是带入口的完整参考代码；有输入、线程、反射或外部服务条件时以示例说明为准。错误条件既包括库显式返回的 Option/Result，也包括断言、宿主检查和借用检查诊断。', '',
+           '参数为值时遵循值语义；`&const` 只读借用，`&mut` 可写借用。修改/释放资源会影响依赖它的借用；`&const` 不能调用 `drop`。显式释放统一使用 `value.drop();`，底层释放非幂等；编译器合并已知重复操作，释放后仍不能读取。', '',
+           '每项的“调用形式”展示如何排列参数，参数名代表调用者已准备的值，不能单独运行。模块页链接的 `.lep` 是带入口的完整参考代码；有输入、线程或外部服务条件时以示例说明为准。错误条件既包括库显式返回的 Option/Result，也包括断言、宿主检查和借用检查诊断。', '',
            '## 模块目录', '', '| 模块 | 内容 | 函数重载数 | 宏数 |', '| --- | --- | ---: | ---: |']
     for module, records in data.items():
         visible={'std::core', module}
@@ -231,16 +208,15 @@ def render(data):
         lines+=['## 参考代码', '']
         if example:
             expected=ROOT/'example/expected'/Path(example).stem
-            flags=' --reflection' if module=='std::reflect' else ''
+            flags=''
             if module=='std::io': flags+=' -- build/library-example.txt'
             lines += [f'完整程序：[{example}](../../{example})。', '', '```powershell', 'lepus run '+example+flags, '```', '']
             if module=='std::net': lines += ['非阻塞与可取消线程配合的完整程序：[std_net_async.lep](../../example/samples/std_net_async.lep)。', '']
             if module=='std::io': lines+=['先创建 `build` 目录；示例会覆盖给定路径，请使用专用测试文件。','']
-            if module=='std::reflect': lines+=['需先用 `make reflection` 构建支持反射的工具链；当前二进制未编入支持时，上述命令会明确报缺失宏。','']
             if module in ('std::gui','std::audio'): lines+=['交互示例需要图形会话或音频设备；音频示例的输入文件及参数见程序入口。','']
             path=ROOT/example
             if path.exists():
-                example_flags=['--reflection'] if module=='std::reflect' else []
+                example_flags=[]
                 examples.setdefault(example,dict(id=example,source=example,code=path.read_text(encoding='utf-8'),
                     arguments=expected.with_suffix('.args').read_text(encoding='utf-8').splitlines() if expected.with_suffix('.args').exists() else ['example.txt'] if module=='std::io' else [],
                     flags=example_flags,input=expected.with_suffix('.in').read_text(encoding='utf-8') if expected.with_suffix('.in').exists() else '',
@@ -248,12 +224,12 @@ def render(data):
                 lines+=['<details>', '<summary>展开完整参考代码</summary>', '', '```lepus',path.read_text(encoding='utf-8').rstrip(), '```', '', '</details>', '']
             if expected.with_suffix('.txt').exists():
                 lines+=['<details>','<summary>示例输出</summary>','','```text',expected.with_suffix('.txt').read_text(encoding='utf-8').rstrip(),'```','','</details>','']
-        if module=='std::iter':
-            lines+=['## 点调用与自由函数对应','','`Iter` 的适配器点调用由编译器转为同名自由函数，接收者作为第一个参数。例如 `cursor.map(mapper)` 等价于 `std::iter::map(cursor,mapper)`。下表中的方法同样适用各函数条目的参数、返回值与边界。','','| 点调用 | 对应入口 |','| --- | --- |']
+        if module=='std::core':
+            lines+=['## 点调用与自由函数对应','','迭代器已并入 `std::core`，无需 import。`Iter` 的适配器点调用由编译器转为同名自由函数，接收者作为第一个参数。例如 `cursor.map(mapper)` 等价于 `map(cursor,mapper)`。下表中的方法同样适用各函数条目的参数、返回值与边界。','','| 点调用 | 对应入口 |','| --- | --- |']
             inference=(ROOT/'source/semantics/generic_inference.cpp').read_text(encoding='utf-8')
             adapters=re.search(r'adapters\{(.*?)\};',inference,re.S).group(1)
             for adapter in re.findall(r'"(\w+)"',adapters):
-                lines.append(f'| `cursor.{adapter}(...)` | `std::iter::{adapter}(cursor,...)` |')
+                lines.append(f'| `cursor.{adapter}(...)` | `{adapter}(cursor,...)` |')
             lines+=['| `list.iter()` / `list.iterMut()` | `listIter(&list)` / `listIterMut(&list)` |','| `list.intoIter()` | `listIntoIter(&list)`，移动元素，源容器清空 |','| `set.iter()` / `map.iter()` | `setIter(&set)` / `mapIter(&map)`，借用快照，来源容器保持不变 |','| `set.intoIter()` / `map.intoIter()` | `setIntoIter(&set)` / `mapIntoIter(&map)`，移动元素，源容器清空 |','| `text.chars()` / `range.intoIter()` | `chars(text)` / `fromRange(range)` |','']
         else:
             lines += ['聚合入口的具体操作参见对应子模块；本页类型/方法的调用形式列在下方。', '']
@@ -352,7 +328,7 @@ def render(data):
             if generic_names and '&' not in parameter_text and all(re.search(r'\b'+re.escape(name)+r'\b', parameter_text) for name in generic_names):
                 type_args=''
             owner_decl=next((t['signature'] for t in types if t['kind'] in ('struct','enum','interface','opcode') and t['name']==r['owner']), '')
-            owner_type=re.match(r'(?:(?:#|@)\s*(?:NonCopyable|MoveOnly|CopyOnly)\s+)*(?:struct|enum|interface|opcode)\s+(\w+(?:<[^>]+>)?)',owner_decl)
+            owner_type=re.match(r'(?:(?:#|@)\s*(?:NonCopyable|MoveOnly|CopyOnly)\s+)*(?:struct|enum|interface|trait|opcode)\s+(\w+(?:<[^>]+>)?)',owner_decl)
             owner_type=owner_type.group(1) if owner_type else r['owner']
             # 本页已给出导入；与核心或依赖模块重名时保留限定名。
             lookup_name=r['owner'] if r['owner'] else r['name']

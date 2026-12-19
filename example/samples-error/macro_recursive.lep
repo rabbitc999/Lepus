@@ -1,4 +1,4 @@
 $macro LOOP(x) -> {
 $LOOP(x)
 }
-void main() { return $LOOP(1); }
+fn main() { return $LOOP(1); }

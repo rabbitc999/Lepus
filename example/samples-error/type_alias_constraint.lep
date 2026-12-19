@@ -1,2 +1,2 @@
 type alias Restricted<T:Closeable> = T;
-void main() { Restricted<int64> value = 3; }
+fn main() { let mut value : Restricted<int64> = 3; }

@@ -23,8 +23,8 @@ def main():
         project.mkdir()
         source = project / 'main.lep'
         dependency = project / 'dep.lep'
-        dependency.write_text('module dep;\nint64 read(){return 1;}\n', encoding='utf-8')
-        text = 'import dep;\n$macro once(n) -> {\nn\n}\nvoid main(){int64 fixed=dep::read();let value=$once(fixed);assert(value==1);}\n'
+        dependency.write_text('module dep;\nfn read() -> int64 {return 1;}\n', encoding='utf-8')
+        text = 'import dep;\n$macro once(n) -> {\nn\n}\nfn main() {int64 fixed=dep::read();let value=$once(fixed);assert(value==1);}\n'
         source.write_text(text, encoding='utf-8')
         server = Transport(compiler, project)
         uri = source.as_uri()
@@ -72,13 +72,13 @@ def main():
             assert configured['checks'] > reused['checks'], configured
             # 未保存依赖改变实际类型，不能复用入口旧报告。
             before = len(server.notifications)
-            changed = 'module dep;\nString read(){return "changed";}\n'
+            changed = 'module dep;\nfn read() -> String {return "changed";}\n'
             server.send(dict(method='textDocument/didOpen', params=dict(textDocument=dict(uri=dependency.as_uri(), text=changed, version=1))))
             diagnostic = server.diagnostic(uri, 4, lambda values: any(d['severity'] == 1 for d in values), after=before)
             assert any('String' in d['message'] for d in diagnostic['diagnostics']), diagnostic
             assert server.query('lepus/lspStats')['checks'] > configured['checks']
             # 快速替换入口及依赖，等待最终版本，随后不允许旧结果覆盖。
-            latest = 'import dep;\nvoid main(){String value=dep::read();assert(value=="changed");}\n'
+            latest = 'import dep;\nfn main() {String value=dep::read();assert(value=="changed");}\n'
             for version in range(5, 12):
                 server.send(dict(method='textDocument/didChange', params=dict(textDocument=dict(uri=uri, version=version), contentChanges=[dict(text=latest)])))
             server.diagnostic(uri, 11, lambda values: not values)
@@ -90,7 +90,7 @@ def main():
         finally:
             server.close()
         # JSON 诊断的源码摘录来自未保存文本，不能回读磁盘上的旧程序。
-        overlay = 'void main(){\n missingUnsaved();\n}\n'
+        overlay = 'fn main() {\n missingUnsaved();\n}\n'
         result = subprocess.run([str(compiler), '--check', '--diagnostics=json', '--source-stdin', str(source)],
                                 input=overlay, capture_output=True, encoding='utf-8', cwd=project, timeout=90)
         assert result.returncode != 0, result

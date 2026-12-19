@@ -19,7 +19,7 @@ $replace LIMIT 100
 
 int64 var_x = 9;
 
-void main() {
+fn main() {
     /* 替换后的加法 AST 保持完整，先计算 2 + 3，再乘 10，结果为 50。 */
     println("{}", $ADD(2, 3) * 10);
 
