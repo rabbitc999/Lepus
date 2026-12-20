@@ -12820,7 +12820,7 @@ fn range(int64 start, int64 stop) -> __Range;
 range(start, stop);
 ```
 
-**源码**：[source/lepus_generic.cpp:2892](../../source/lepus_generic.cpp#L2892)。
+**源码**：[source/lepus_generic.cpp:2891](../../source/lepus_generic.cpp#L2891)。
 
 **完整示例**：[example/samples/std_core.lep](../../example/samples/std_core.lep)。
 
@@ -12861,7 +12861,7 @@ fn range(int64 start, int64 stop, int64 step) -> __Range;
 range(start, stop, step);
 ```
 
-**源码**：[source/lepus_generic.cpp:2900](../../source/lepus_generic.cpp#L2900)。
+**源码**：[source/lepus_generic.cpp:2899](../../source/lepus_generic.cpp#L2899)。
 
 **完整示例**：[example/samples/std_core.lep](../../example/samples/std_core.lep)。
 
@@ -12902,7 +12902,7 @@ fn rangeEq(int64 start, int64 stop) -> __Interval_int64;
 rangeEq(start, stop);
 ```
 
-**源码**：[source/lepus_generic.cpp:2915](../../source/lepus_generic.cpp#L2915)。
+**源码**：[source/lepus_generic.cpp:2914](../../source/lepus_generic.cpp#L2914)。
 
 **完整示例**：[example/samples/std_core.lep](../../example/samples/std_core.lep)。
 
@@ -12938,7 +12938,7 @@ fn drop();
 obj.drop();
 ```
 
-**源码**：[source/lepus_generic.cpp:3121](../../source/lepus_generic.cpp#L3121)。
+**源码**：[source/lepus_generic.cpp:3120](../../source/lepus_generic.cpp#L3120)。
 
 **完整示例**：[example/samples/std_core.lep](../../example/samples/std_core.lep)。
 
@@ -12974,7 +12974,7 @@ fn close();
 obj.close();
 ```
 
-**源码**：[source/lepus_generic.cpp:3129](../../source/lepus_generic.cpp#L3129)。
+**源码**：[source/lepus_generic.cpp:3128](../../source/lepus_generic.cpp#L3128)。
 
 **完整示例**：[example/samples/std_core.lep](../../example/samples/std_core.lep)。
 
@@ -13575,7 +13575,7 @@ fn toReference<T>(Option<T &mut> value) -> T &mut;
 toReference<T>(value);
 ```
 
-**源码**：[source/lepus_generic.cpp:2827](../../source/lepus_generic.cpp#L2827)（编译器内建，签名为等价调用形式）。
+**源码**：[source/lepus_generic.cpp:2826](../../source/lepus_generic.cpp#L2826)（编译器内建，签名为等价调用形式）。
 
 **完整示例**：[example/samples/std_core.lep](../../example/samples/std_core.lep)。
 
@@ -13613,7 +13613,7 @@ fn toOptional<T>(T &mut value) -> Option<T &mut>;
 toOptional<T>(value);
 ```
 
-**源码**：[source/lepus_generic.cpp:2833](../../source/lepus_generic.cpp#L2833)（编译器内建，签名为等价调用形式）。
+**源码**：[source/lepus_generic.cpp:2832](../../source/lepus_generic.cpp#L2832)（编译器内建，签名为等价调用形式）。
 
 **完整示例**：[example/samples/std_core.lep](../../example/samples/std_core.lep)。
 
@@ -16869,7 +16869,7 @@ T copy();
 obj.copy();
 ```
 
-**源码**：[source/lepus_generic.cpp:2810](../../source/lepus_generic.cpp#L2810)（编译器内建，签名为等价调用形式）。
+**源码**：[source/lepus_generic.cpp:2809](../../source/lepus_generic.cpp#L2809)（编译器内建，签名为等价调用形式）。
 
 **完整示例**：[example/samples/std_core.lep](../../example/samples/std_core.lep)。
 

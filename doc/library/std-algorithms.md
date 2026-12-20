@@ -89,7 +89,7 @@ fn choiceValue<T>(std::core::List<T> items, uint64 seed) -> T;
 choiceValue(items, seed);
 ```
 
-**源码**：[source/lepus_generic.cpp:2942](../../source/lepus_generic.cpp#L2942)。
+**源码**：[source/lepus_generic.cpp:2941](../../source/lepus_generic.cpp#L2941)。
 
 <a id="api-1"></a>
 
@@ -126,7 +126,7 @@ Fisher-Yates 洗牌，返回**打乱后的副本**（原表不动）。 从后�
 shuffleValue(items, seed);
 ```
 
-**源码**：[source/lepus_generic.cpp:2951](../../source/lepus_generic.cpp#L2951)。
+**源码**：[source/lepus_generic.cpp:2950](../../source/lepus_generic.cpp#L2950)。
 
 <a id="api-2"></a>
 
@@ -164,7 +164,7 @@ Fisher-Yates 洗牌的**引用形式**：直接在 `data` 里 `count` 个元素�
 shuffleReference<T>(data, count, seed);
 ```
 
-**源码**：[source/lepus_generic.cpp:2971](../../source/lepus_generic.cpp#L2971)。
+**源码**：[source/lepus_generic.cpp:2970](../../source/lepus_generic.cpp#L2970)。
 
 <a id="api-3"></a>
 
@@ -203,7 +203,7 @@ Pair corresponding elements; excess elements in the longer list are ignored.
 zipValue(left, right);
 ```
 
-**源码**：[source/lepus_generic.cpp:2985](../../source/lepus_generic.cpp#L2985)。
+**源码**：[source/lepus_generic.cpp:2984](../../source/lepus_generic.cpp#L2984)。
 
 <a id="api-4"></a>
 
@@ -240,7 +240,7 @@ fn sortReference<T>(T &mut data, int64 count);
 sortReference<T>(data, count);
 ```
 
-**源码**：[source/lepus_generic.cpp:3015](../../source/lepus_generic.cpp#L3015)。
+**源码**：[source/lepus_generic.cpp:3014](../../source/lepus_generic.cpp#L3014)。
 
 <a id="api-5"></a>
 
@@ -277,7 +277,7 @@ fn reverseReference<T>(T &mut data, int64 count);
 reverseReference<T>(data, count);
 ```
 
-**源码**：[source/lepus_generic.cpp:3020](../../source/lepus_generic.cpp#L3020)。
+**源码**：[source/lepus_generic.cpp:3019](../../source/lepus_generic.cpp#L3019)。
 
 <a id="api-6"></a>
 
@@ -315,7 +315,7 @@ fn findReference<T>(T &const data, int64 count, T value) -> int64;
 findReference<T>(data, count, value);
 ```
 
-**源码**：[source/lepus_generic.cpp:3033](../../source/lepus_generic.cpp#L3033)。
+**源码**：[source/lepus_generic.cpp:3032](../../source/lepus_generic.cpp#L3032)。
 
 <a id="api-7"></a>
 
@@ -353,7 +353,7 @@ fn binarySearchReference<T>(T &const data, int64 count, T value) -> int64;
 binarySearchReference<T>(data, count, value);
 ```
 
-**源码**：[source/lepus_generic.cpp:3043](../../source/lepus_generic.cpp#L3043)。
+**源码**：[source/lepus_generic.cpp:3042](../../source/lepus_generic.cpp#L3042)。
 
 <a id="api-8"></a>
 
@@ -390,7 +390,7 @@ fn minReference<T>(T &mut data, int64 count) -> Option<T &mut>;
 minReference<T>(data, count);
 ```
 
-**源码**：[source/lepus_generic.cpp:3055](../../source/lepus_generic.cpp#L3055)。
+**源码**：[source/lepus_generic.cpp:3054](../../source/lepus_generic.cpp#L3054)。
 
 <a id="api-9"></a>
 
@@ -427,7 +427,7 @@ fn maxReference<T>(T &mut data, int64 count) -> Option<T &mut>;
 maxReference<T>(data, count);
 ```
 
-**源码**：[source/lepus_generic.cpp:3067](../../source/lepus_generic.cpp#L3067)。
+**源码**：[source/lepus_generic.cpp:3066](../../source/lepus_generic.cpp#L3066)。
 
 <a id="api-10"></a>
 
@@ -465,7 +465,7 @@ fn countReference<T>(T &const data, int64 count, T value) -> int64;
 countReference<T>(data, count, value);
 ```
 
-**源码**：[source/lepus_generic.cpp:3079](../../source/lepus_generic.cpp#L3079)。
+**源码**：[source/lepus_generic.cpp:3078](../../source/lepus_generic.cpp#L3078)。
 
 <a id="api-11"></a>
 
@@ -503,7 +503,7 @@ fn sumReference<T>(T &mut data, int64 count) -> T;
 sumReference<T>(data, count);
 ```
 
-**源码**：[source/lepus_generic.cpp:3090](../../source/lepus_generic.cpp#L3090)。
+**源码**：[source/lepus_generic.cpp:3089](../../source/lepus_generic.cpp#L3089)。
 
 <a id="api-12"></a>
 

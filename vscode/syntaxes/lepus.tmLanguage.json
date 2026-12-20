@@ -137,7 +137,7 @@
         },
         {
           "name": "keyword.control.lepus",
-          "match": "\\b(?:_|unsafe|__rawSize|__rawAlign|break|cast|const|continue|defer|drop|elif|else|enum|export|fn|for|if|impl|import|in|inline|interface|let|loop|match|module|move|mut|new|opcode|return|scope|static|struct|type|while|yield)\\b"
+          "match": "\\b(?:_|unsafe|__rawSize|__rawAlign|arc|atom|break|cast|cell|const|continue|defer|drop|elif|else|enum|export|fn|for|if|impl|import|in|inline|interface|let|loop|match|module|move|mut|new|opcode|return|rwlock|scope|static|struct|trait|type|weak|while|yield)\\b"
         },
         {
           "name": "keyword.declaration.annotation.lepus",
