@@ -4,7 +4,14 @@
 [English（中文原文）](CHANGELOG.md) · **简体中文**
 <!-- END LANGUAGE NAVIGATION -->
 
-版本号写在 [`VERSION`](VERSION) 里，格式 `MAJOR.MINOR.PATCH`。当前语言版本为 **1.0.0**：版本使用三段编号，不兼容变更升主版本，兼容功能新增升次版本，修复升补丁版本；所有变更均须记入本文件（改 [`tools/changelog_data.json`](tools/changelog_data.json) 后跑 `--build`），并同步更新 [`doc/21-semantics-frozen.md`](doc/21-semantics-frozen.md) 与 `AGENTS.md`。发行 VS Code 扩展包与编译器使用相同版本；历史开发基线采用三段 0.x.x 编号。较长的开发记录可拆为补丁版本分段，这些分段不重新标记历史二进制、测量结果或既有 tag；其余历史版本保留简要摘要。
+版本号写在 [`VERSION`](VERSION) 里，格式 `MAJOR.MINOR.PATCH`。当前语言版本为 **1.0.1**：版本使用三段编号，不兼容变更升主版本，兼容功能新增升次版本，修复升补丁版本；所有变更均须记入本文件（改 [`tools/changelog_data.json`](tools/changelog_data.json) 后跑 `--build`），并同步更新 [`doc/21-semantics-frozen.md`](doc/21-semantics-frozen.md) 与 `AGENTS.md`。发行 VS Code 扩展包与编译器使用相同版本；历史开发基线采用三段 0.x.x 编号。较长的开发记录可拆为补丁版本分段，这些分段不重新标记历史二进制、测量结果或既有 tag；其余历史版本保留简要摘要。
+
+
+## 1.0.1 — 编译器构建与门禁修正
+
+- 清理编译器与运行时的未引用死代码，保持 LLVM 原生构建与运行时行为不变。
+- 修复 CI 门禁：重新生成库参考文档中的源码行号，并将新增的 arc、atom、cell、rwlock、trait、weak 关键字同步到 Python 补全、原生语言服务、编辑器高亮和书稿高亮。
+- 发布 Windows x64 静态内置 LLVM 与外置 LLVM 编译器版本。
 
 
 ## 1.0.0 — Lepus 首个正式版本

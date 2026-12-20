@@ -2,7 +2,7 @@
   "name": "lepus-editor",
   "displayName": "Lepus",
   "description": "Lepus 语言支持：用编译器自带的 lepus lsp 提供诊断、悬停、补全、跳转定义、文档大纲、格式化、代码块与宏块折叠。支持在线模块依赖下载、共享缓存与离线校验。支持原生可执行文件发布构建。",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "publisher": "rabbitc999",
   "devDependencies": {
     "vscode-oniguruma": "^2.0.1",
@@ -494,6 +494,6 @@
     "type": "git",
     "url": "https://github.com/rabbitc999/Lepus.git"
   },
-  "lepusCompilerVersion": "1.0.0",
+  "lepusCompilerVersion": "1.0.1",
   "lepusLLVMVariant": "external"
 }

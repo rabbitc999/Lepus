@@ -145,7 +145,7 @@ Memory::Vector<Memory::String> tomlArray(const toml::Value &value,
 /**
  * @brief 当前工具链版本，参与项目最低版本验证。
  */
-inline constexpr const char *compilerVersion = "1.0.0";
+inline constexpr const char *compilerVersion = "1.0.1";
 
 /**
  * @brief 解析 `1.2.3` 形式的三段版本号。

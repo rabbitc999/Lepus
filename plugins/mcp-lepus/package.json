@@ -1,6 +1,6 @@
 {
   "name": "@lepus/mcp-server",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "MCP server for writing, checking, running, building, and documenting Lepus programs.",
   "type": "module",

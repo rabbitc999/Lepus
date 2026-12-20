@@ -1,6 +1,15 @@
 {
   "versions": [
     {
+      "version": "1.0.1",
+      "title": "编译器构建与门禁修正",
+      "entries": [
+        "清理编译器与运行时的未引用死代码，保持 LLVM 原生构建与运行时行为不变。",
+        "修复 CI 门禁：重新生成库参考文档中的源码行号，并将新增的 arc、atom、cell、rwlock、trait、weak 关键字同步到 Python 补全、原生语言服务、编辑器高亮和书稿高亮。",
+        "发布 Windows x64 静态内置 LLVM 与外置 LLVM 编译器版本。"
+      ]
+    },
+    {
       "version": "1.0.0",
       "title": "Lepus 首个正式版本",
       "entries": [

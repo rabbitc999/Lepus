@@ -86,7 +86,7 @@ The first three use the configured `main`. The last additionally defines `EXTRA`
 
 Distinguish source text, precompiled frontend representation and final machine code. Source supports reading, diagnostics and export. Frontend representation preserves recognized declarations and syntax. Machine code depends on the target and instantiated types. Embedding one layer does not complete all subsequent work.
 
-Version 1.0.0 embeds the std::core core, optional standard modules and template catalogs as binary assets. Imports restore parsing nodes and template definitions in process, checking the format, source identity and content digest. Distributed compilers do not need the original build directory for these assets, and default standard-library compilation does not read or write a disk standard-library cache.
+Version 1.0.1 embeds the std::core core, optional standard modules and template catalogs as binary assets. Imports restore parsing nodes and template definitions in process, checking the format, source identity and content digest. Distributed compilers do not need the original build directory for these assets, and default standard-library compilation does not read or write a disk standard-library cache.
 
 Concrete generic instantiation, macro expansion, user-program checking and target code generation still take place. For example, `List<int64>` and `List<String>` share an embedded template definition, while the current compilation checks their concrete types and generates target code. The embedded representation is relocatable frontend data, so it does not copy one target's container machine code to another. Source remains embedded for reading, diagnostics, export and parsing fallback when needed.
 

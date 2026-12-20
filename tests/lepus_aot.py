@@ -199,7 +199,7 @@ def main():
         assert result.returncode == 0, (result.stdout, result.stderr)
         header = (shared.with_suffix('.h')).read_text(encoding='utf-8')
         assert 'int64_t f_add(int64_t' in header, header
-        assert 'fn lepus_init(void) ;' in header
+        assert 'void lepus_init(void);' in header
         assert 'f_hidden(' not in header, header
         missing_main = invoke([compiler, 'build', exported, '--emit-llvm', '--out', work / 'needs-main'])
         assert missing_main.returncode != 0 and 'main' in missing_main.stderr, missing_main

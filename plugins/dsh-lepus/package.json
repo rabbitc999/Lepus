@@ -1,6 +1,6 @@
 {
   "name": "Lepus AI Assistance",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "DeepSeek Harness plugin that registers the Lepus programming skill and tools for writing, checking, running, and building Lepus (.lep) programs.",
   "type": "module",

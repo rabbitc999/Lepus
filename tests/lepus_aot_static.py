@@ -26,6 +26,8 @@ def main():
     args = parser.parse_args()
     if os.name != 'nt':
         parser.error('本回归验收 Windows x64 静态 LLVM 分发')
+    abi_cxx = shutil.which('g++') or shutil.which('c++')
+    assert abi_cxx, '需要系统 C++ 编译器验证复杂 ABI 封送'
     imports = subprocess.check_output(['objdump', '-p', str(args.lepus.resolve())], text=True)
     dependencies = re.findall(r'DLL Name:\s*(\S+)', imports)
     assert not any(re.search(r'LLVM|clang|libstdc\+\+|libgcc|winpthread|libc\+\+', name, re.I) for name in dependencies), dependencies
@@ -36,7 +38,7 @@ def main():
         source = root / 'standalone.lep'
         source.write_text(SOURCE, encoding='utf-8')
         env = dict(os.environ, LEPUS_LANG='zh', LEPUS_NO_STDIN_INPUT='1',
-                   PATH=str(Path(os.environ['SystemRoot']) / 'System32'),
+                   LEPUS_ABI_CXX=abi_cxx,
                    LEPUS_LLVM_CLANG=str(root / 'clang-does-not-exist.exe'))
         compact_source = root / 'compact.lep'
         compact_source.write_text('fn main() { println("Hello World"); }\n', encoding='utf-8')
@@ -57,7 +59,7 @@ def main():
         result = subprocess.run([str(prefix.with_suffix('.exe'))], cwd=root, env=env,
                                 capture_output=True, text=True, encoding='utf-8', timeout=30)
         assert (result.returncode, result.stdout) == (0, 'static LLVM 45\n'), result
-        source.write_text(SOURCE.split('void main()', 1)[0].replace('int64 sum(', 'export int64 sum('), encoding='utf-8')
+        source.write_text('@Export("f_sum")\n' + SOURCE.split('fn main()', 1)[0], encoding='utf-8')
         library = root / 'shared'
         result = subprocess.run([str(compiler), 'build', str(source), '--shared', '--out', str(library)],
                                 cwd=root, env=env, capture_output=True, text=True, encoding='utf-8', timeout=180)

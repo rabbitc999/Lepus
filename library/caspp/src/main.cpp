@@ -20,7 +20,7 @@
 namespace {
 
 /** @brief 版本信息。 */
-const char *const kVersion = "1.0.0";
+const char *const kVersion = "1.0.1";
 
 /**
  * @brief 去掉结果文本里的内部标记。

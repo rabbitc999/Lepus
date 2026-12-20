@@ -4,7 +4,7 @@
 
 Default `run` and `build` publish final outputs beside the `.lep` source, including executables produced by run. Intermediate files use a unique workspace under the source-adjacent `.lepus` directory, hidden on Windows and removed when empty after success or failure. Existing user files are preserved. Explicit output/retention settings remain available. VS Code defaults to source-adjacent output; static VSIX packages omit `Lepus › Build: Llvm Path`, while external packages require it and pass `--llvm` for both build and run.
 
-The extension runs the compiler's native language server (`lepus lsp`). The VSIX includes a compiler; Python is needed for repository build and verification tools, not for editor language services. The compiler and extension versions are 1.0.0.
+The extension runs the compiler's native language server (`lepus lsp`). The VSIX includes a compiler; Python is needed for repository build and verification tools, not for editor language services. The compiler and extension versions are 1.0.1.
 
 ## Editing
 

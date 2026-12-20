@@ -44,6 +44,11 @@ ifeq ($(OS),Windows_NT)
 # VSIX 只内嵌编译器 EXE；静态链接 MinGW 运行库，避免依赖用户的 MinGW PATH。
 LDFLAGS += -static
 endif
+ifeq ($(LEPUS_STATIC_LLVM),1)
+# 锁定的 LLVM 静态库与 GCC 16 的 libstdc++ 对同一 STL 模板静态符号各有一份定义；
+# 允许链接器保留首个定义，避免静态编译器链接失败。
+LDFLAGS += -Wl,--allow-multiple-definition
+endif
 LDLIBS   = -lm
 export TMPDIR := $(CURDIR)/tmp
 export TMP := $(CURDIR)/tmp
