@@ -300,11 +300,6 @@ Condition FieldRef::isNull() const
     return Condition::compare(column_, OperatorType::IsNull, {});
 }
 
-Condition FieldRef::isNotNull() const
-{
-    return Condition::compare(column_, OperatorType::IsNotNull, {});
-}
-
 Condition FieldRef::contains(std::string_view value) const
 {
     return Condition::compare(column_, OperatorType::Like, {Cell(likePattern(value, 0))});

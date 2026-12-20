@@ -335,12 +335,5 @@ std::optional<Memory::String> toHex(const Table &table);
  * @return 合法返回真。
  */
 bool fromHex(std::string_view text, Table &output);
-
-/**
- * @brief 生成自包含导出的静态编码数据及拥有型表工厂。
- * @param table 表。
- * @return C++ 定义；非法表返回空。
- */
-std::optional<Memory::String> cppDefinition(const Table &table);
 }  // namespace runtime::reflection
 #endif

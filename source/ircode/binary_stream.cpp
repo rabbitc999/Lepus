@@ -20,23 +20,6 @@ void binaryDiagnostic(Memory::Vector<Memory::String> *diagnostics, const Memory:
 }
 
 /**
- * @brief 计算二进制中间产物的完整性校验值。
- * @param data 输入或待写入的字节数据。
- * @param size 输入数据或目标区域的大小。
- * @retval 二进制数据的完整性校验值。
- */
-std::uint32_t binaryChecksum(const std::uint8_t *data, std::size_t size)
-{
-    std::uint32_t hash = 2166136261u;
-    for (std::size_t index = 0; index < size; ++index)
-    {
-        hash ^= data[index];
-        hash *= 16777619u;
-    }
-    return hash;
-}
-
-/**
  * @brief 将二进制文件内容读取到字节数组。
  * @param path 目标文件或目录的路径。
  * @param bytes 内存区域或数据的字节数。

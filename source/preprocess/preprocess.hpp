@@ -96,7 +96,6 @@ struct IncludeRequest
  * 常见用法：
  *
  *   - `useDefault()`：我不处理，交回库的默认逻辑（读文件）；
- *   - `useFile()`：路径我认了，正文仍从 `resolvedPath` 读；
  *   - `inlineText(text, label)`：正文我自己给（CSV、数据库、内存文本都行），
  *     `label` 会进依赖表、去重集合与循环检测（留空则用 `resolvedPath` / 原文路径）；
  *   - `skip()`：这次包含什么都不做；
@@ -138,13 +137,6 @@ struct IncludeResult
      * @return 结果。
      */
     static IncludeResult useDefault();
-
-    /**
-     * @brief 构造"路径我认了、正文仍从文件读"的结果。
-     * @param label 可选标识（留空用 resolvedPath）。
-     * @return 结果。
-     */
-    static IncludeResult useFile(const Memory::String &label = Memory::String());
 
     /**
      * @brief 构造"正文我自己给"的结果。

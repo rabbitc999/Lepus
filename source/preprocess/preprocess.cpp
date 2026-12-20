@@ -1579,19 +1579,6 @@ IncludeResult IncludeResult::useDefault()
 }
 
 /**
- * @brief 构造"路径我认了、正文仍从文件读"的结果。
- * @param label 可选标识（留空用 resolvedPath）。
- * @return 结果。
- */
-IncludeResult IncludeResult::useFile(const Memory::String &label)
-{
-    IncludeResult result;
-    result.action = Action::UseFile;
-    result.label = label;
-    return result;
-}
-
-/**
  * @brief 构造"正文我自己给"的结果。
  * @param text 正文。
  * @param label 可选标识（留空用 resolvedPath / 原文路径）。

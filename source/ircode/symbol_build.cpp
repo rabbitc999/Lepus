@@ -91,32 +91,5 @@ bool buildSymbols(const Program &program, Memory::Vector<SymbolRecord> &records,
     }
     return true;
 }
-/**
- * @brief 按 JSON 标准转义字符串，不依赖运行时文件。
- * @param value 字符串。
- * @return 带双引号的 JSON 字面量。
- */
-Memory::String symbolJsonString(const Memory::String &value)
-{
-    Memory::String out = "\"";
-    const char *hex = "0123456789abcdef";
-    for (unsigned char c : value)
-    {
-        if (c == '"' || c == '\\')
-        {
-            out += '\\';
-            out += static_cast<char>(c);
-        }
-        else if (c < 32)
-        {
-            out += "\\u00";
-            out += hex[c >> 4];
-            out += hex[c & 15];
-        }
-        else
-            out += static_cast<char>(c);
-    }
-    return out + "\"";
-}
 }  // namespace runtimeDetail
 }  // namespace runtime

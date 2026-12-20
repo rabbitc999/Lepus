@@ -58,13 +58,6 @@ struct QuadFile
 [[nodiscard]] QuadFile parseQuads(std::string_view text, Memory::String label);
 
 /**
- * @brief 读一个 `.quad` 文件。
- * @param path 路径。
- * @return 解析结果（打不开时诊断里给消息）。
- */
-[[nodiscard]] QuadFile loadQuadFile(const Memory::String &path);
-
-/**
  * @brief 编码带字符串表的二进制四元式，不写入宿主路径。
  * @param file 已解析的四元式。
  * @return 编码字节；输入含诊断时返回空。

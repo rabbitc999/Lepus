@@ -145,39 +145,6 @@ Memory::String formatDouble(double value)
 }
 
 /**
- * @brief 浮点**字面量**的四元式文本：一定带小数点（`2` → `2.0`）。
- *
- * 四元式是文本形态，后端按"有没有小数点"区分整数槽位与浮点槽位；折叠出来的
- * 浮点常量必须写成 `2.0`，否则 `(:=, 2, _, t)` 之后按浮点用时会被当成整数。
- * @param value 浮点。
- * @return 文本。
- */
-Memory::String formatFloatLiteral(double value)
-{
-    Memory::String text = formatDouble(value);
-    if (text.find_first_of(".eE") == Memory::String::npos) text += ".0";
-    return text;
-}
-
-/**
- * @brief 按位宽回绕并做符号扩展。
- * @param value 原值。
- * @param type 类型。
- * @return 归一化后的值。
- */
-std::int64_t normalizeInt(std::int64_t value, const TypeInfo &type)
-{
-    if (type.bits <= 0 || type.bits >= 64) return value;
-    const std::int64_t mask = (static_cast<std::int64_t>(1) << type.bits) - 1;
-    value &= mask;
-    if (!type.isUnsigned && (value & (static_cast<std::int64_t>(1) << (type.bits - 1))))
-    {
-        value -= (static_cast<std::int64_t>(1) << type.bits);
-    }
-    return value;
-}
-
-/**
  * @brief 判断浮点值是否落在目标整数类型的可表示范围内。
  * @param value 待转换的浮点值。
  * @param type 目标整数类型（位宽与是否有符号）。
@@ -191,17 +158,6 @@ bool floatFitsInteger(double value, const TypeInfo &type)
     const double magnitude = std::ldexp(1.0, type.isUnsigned ? type.bits : type.bits - 1);
     if (type.isUnsigned) return value >= 0.0 && value < magnitude;
     return value >= -magnitude && value < magnitude;
-}
-
-/**
- * @brief f32 在每次带类型的运算或转换后按 IEEE-754 单精度舍入，f64 保持 double。
- * @param value 待转换、保存或参与计算的值。
- * @param bits 数值类型的位宽。
- * @retval 保存f32 在每次带类型的运算或转换后按 IEEE-754 单精度舍入，f64 保持 double结果的对象。
- */
-double normalizeFloat(double value, int bits)
-{
-    return bits == 32 ? static_cast<double>(static_cast<float>(value)) : value;
 }
 
 /**

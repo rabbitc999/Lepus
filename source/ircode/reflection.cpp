@@ -520,27 +520,4 @@ bool fromHex(std::string_view text, Table &output)
     }
     return decode(bytes.data(), bytes.size(), output);
 }
-
-/**
- * @brief 生成自包含导出的静态编码数据及拥有型表工厂。
- * @param table 表。
- * @return C++ 定义；非法表返回空。
- */
-std::optional<Memory::String> cppDefinition(const Table &table)
-{
-    Memory::Vector<std::uint8_t> bytes;
-    if (!encode(table, bytes)) return std::nullopt;
-    Memory::String code = "\n/** @brief 在调用方分配域构造本产物的元数据。 @return 拥有型表，查询返回只读引用。 */\n"
-                          "runtime::reflection::Table lepus_reflection_metadata() {\n"
-                          "        static const std::uint8_t bytes[] = {\n";
-    for (std::size_t i = 0; i < bytes.size(); ++i)
-    {
-        code += Memory::toString(static_cast<unsigned>(bytes[i])) + ",";
-        if (i % 24 == 23) code += "\n";
-    }
-    code += "\n        };\n        runtime::reflection::Table result;\n"
-            "        if (!runtime::reflection::decode(bytes, sizeof(bytes), result)) std::abort();\n"
-            "        return result;\n}\n";
-    return code;
-}
 }  // namespace runtime::reflection

@@ -463,9 +463,6 @@ bool run(preprocess::Result &result, Memory::String &error)
         if (result.text.compare(bodyOpen, 2u, "->") == 0)
         {
             // `-> fn(形参) -> 类型` 里的内层是返回类型后置的函数类型，不是 lambda。
-            std::size_t before = at;
-            while (before > 0 && std::isspace(static_cast<unsigned char>(result.text[before - 1u]))) --before;
-            const bool trailing = before > 0 && result.text[before - 1u] == '>';
             std::size_t after = skipTypeText(result.text, bodyOpen + 2u);
             while (after < result.text.size() && std::isspace(static_cast<unsigned char>(result.text[after]))) ++after;
             output += result.text.substr(cursor, at + keywordLength - cursor);

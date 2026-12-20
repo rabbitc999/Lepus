@@ -25,19 +25,6 @@ bool nameStart(char c) { return std::isalpha(static_cast<unsigned char>(c)) || c
 bool namePart(char c) { return std::isalnum(static_cast<unsigned char>(c)) || c == '_'; }
 
 /**
- * @brief 去除文本首尾空白。
- * @param text 待处理的文本。
- * @retval 生成或读取的结果文本。
- */
-std::string trim(const std::string &text)
-{
-    const std::size_t start = text.find_first_not_of(" \t\r");
-    if (start == std::string::npos) return {};
-    const std::size_t end = text.find_last_not_of(" \t\r");
-    return text.substr(start, end - start + 1);
-}
-
-/**
  * @brief 将源码位置转换为语言服务器范围对象。
  * @param line 源码行号。
  * @param column 源码列号。

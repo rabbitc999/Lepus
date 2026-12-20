@@ -130,34 +130,6 @@ QuadFile parseQuads(std::string_view text, Memory::String label)
 }
 
 /**
- * @brief 读一个 `.quad` 文件。
- * @param path 路径。
- * @return 解析结果（打不开时诊断里给消息）。
- */
-QuadFile loadQuadFile(const Memory::String &path)
-{
-#if RUNTIME_WITH_HOST_IO
-
-    std::ifstream stream(Memory::u8path(path), std::ios::binary);
-    if (!stream)
-    {
-        QuadFile file;
-        file.path = path;
-        file.diagnostics.push_back("打不开文件：" + path);
-        return file;
-    }
-    Memory::OutputStringStream buffer;
-    buffer << stream.rdbuf();
-    return parseQuads(buffer.str(), path);
-
-#else
-    QuadFile file;
-    file.diagnostics.push_back("这个构建禁用了宿主文件 I/O");
-    return file;
-#endif
-}
-
-/**
  * @brief 名字 → 类型；没写 `decl` 时按 `i16`（与 transfer 的旧语义一致）。
  * @param name 类型名；空串表示"没声明"。
  * @return 类型信息。

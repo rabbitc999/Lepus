@@ -482,18 +482,6 @@ bool Heap::restrictAllocation(std::size_t address, std::size_t offset, std::size
 }
 
 /**
- * @brief 将有效逻辑地址转换为物理偏移。
- * @param address 已验证的逻辑地址。
- * @return 字节区偏移。
- */
-std::size_t Heap::physicalOffset(std::size_t address) const
-
-{
-    const auto *block = index_.find(address);
-    return block ? block->offset + address - block->address : bytes_.size();
-}
-
-/**
  * @brief 整段范围必须落在同一活跃分配内。
  * @param address 地址。
  * @param count 长度。

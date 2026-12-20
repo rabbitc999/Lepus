@@ -864,7 +864,6 @@ void analyze(Translator &state)
     for (auto at = state.functionAddresses.begin(); at != state.functionAddresses.end();)
         if (state.addressedFunctions.count(std::string(at->second.c_str())) == 0u) at = state.functionAddresses.erase(at);
         else ++at;
-    for (const auto &label : state.reachable)
     for (const auto &label : state.addressedFunctions) pending.push_back(Memory::String(label.c_str()));
     while (!pending.empty())
     {

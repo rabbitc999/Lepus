@@ -441,8 +441,6 @@ public:
 
     /** `IS NULL`。 */
     [[nodiscard]] Condition isNull() const;
-    /** `IS NOT NULL`。 */
-    [[nodiscard]] Condition isNotNull() const;
 
     /**
      * @brief `LIKE '%值%'`。

@@ -679,7 +679,6 @@ bool extractGenericMethodsImpl(Memory::String &source, Memory::String &error, bo
             const std::size_t eraseAt = genericOpen - methodStart;
             const std::size_t eraseCount = genericClose - genericOpen + 1u;
             methodText.erase(eraseAt, eraseCount);
-            std::size_t ownerSanitized = 0;
             Memory::String ownerKey;
             bool lastUnderscore = false;
             for (const char character : ownerHeader)

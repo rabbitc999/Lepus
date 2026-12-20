@@ -218,14 +218,6 @@ struct BinaryReader
 void binaryDiagnostic(Memory::Vector<Memory::String> *diagnostics, const Memory::String &message);
 
 /**
- * @brief 计算二进制中间产物的完整性校验值。
- * @param data 输入或待写入的字节数据。
- * @param size 输入数据或目标区域的大小。
- * @retval 二进制数据的完整性校验值。
- */
-std::uint32_t binaryChecksum(const std::uint8_t *data, std::size_t size);
-
-/**
  * @brief 将二进制文件内容读取到字节数组。
  * @param path 目标文件或目录的路径。
  * @param bytes 内存区域或数据的字节数。
@@ -245,13 +237,6 @@ bool readBinaryFile(const Memory::String &path, Memory::Vector<std::uint8_t> *by
 bool buildSymbols(const Program &program, Memory::Vector<SymbolRecord> &records,
                   Memory::Map<Memory::String, std::uint64_t> &indices,
                   Memory::Vector<Memory::String> *diagnostics);
-
-/**
- * @brief 按 JSON 标准转义字符串，不依赖运行时文件。
- * @param value 字符串。
- * @return 带双引号的 JSON 字面量。
- */
-Memory::String symbolJsonString(const Memory::String &value);
 
 /**
  * @brief 验证条目与程序元数据一致并统计真实指令引用。

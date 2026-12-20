@@ -228,12 +228,6 @@ private:
      */
     void invalidateViews();
     /**
-     * @brief 将有效逻辑地址转换为物理偏移。
-     * @param address 已验证的逻辑地址。
-     * @return 字节区偏移。
-     */
-    std::size_t physicalOffset(std::size_t address) const;
-    /**
      * @brief 整段范围必须落在同一活跃分配内。
      * @param address 地址。
      * @param count 长度。

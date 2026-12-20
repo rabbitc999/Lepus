@@ -794,14 +794,12 @@ ast::NodePtr LowerAddressOf(int id)
             /* 运行时数组：长度在对象里（句柄前 8 字节），先查越界再算地址 */
             const ast::NodePtr length = ast::Node::loadInt(ast::Node::binary(
                 "-", target, ast::Node::i(8)));
-            const int stride = StructStride(base->elem);
             return ast::Node::offset(
                 target, ast::Node::checkIndex(position, length, label),
                 ElementBytes(base->elem));
         }
         if (base->kind == MType::Ptr)
         {
-            const int stride = StructStride(base->elem);
             const int bytes = ElementBytes(base->elem);
             return ast::Node::offset(
                 target, ast::Node::checkPointer(position, target, bytes, label), bytes);
