@@ -12,7 +12,7 @@
     "name": "小兔糖糖_OvO",
     "email": "rabbitc999@outlook.com"
   },
-  "license": "Apache-2.0",
+  "license": "MIT",
   "engines": {
     "vscode": "^1.75.0"
   },

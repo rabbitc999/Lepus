@@ -171,8 +171,8 @@ function main() {
   check('「运行」由 src/runner.js 提供',
     typeof require(path.join(EXTENSION_DIR, 'src', 'runner.js')).buildRunCommand === 'function');
 
-  check('有 Apache-2.0 LICENSE（vsce 打包会找它）',
-    String(pkg.license || '') === 'Apache-2.0'
+  check('有 MIT LICENSE（vsce 打包会找它）',
+    String(pkg.license || '') === 'MIT'
       && fs.existsSync(path.join(EXTENSION_DIR, 'LICENSE')));
   check('宏块折叠由 src/folding.js 提供',
     typeof require(path.join(EXTENSION_DIR, 'src', 'folding.js')).planFoldingRanges === 'function');

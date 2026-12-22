@@ -225,4 +225,4 @@ Type, ownership and runtime rules are defined by the language; supported hosts, 
 
 ## License
 
-Apache License 2.0, see [LICENSE](LICENSE) and [NOTICE](NOTICE).
+MIT License, see [LICENSE](LICENSE) and [NOTICE](NOTICE) (third-party components retain their own licenses).

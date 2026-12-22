@@ -206,4 +206,4 @@ main = "src/main.lep"
 
 ## 许可证
 
-Apache License 2.0，见 [LICENSE](LICENSE) 与 [NOTICE](NOTICE)。
+MIT License，见 [LICENSE](LICENSE) 与 [NOTICE](NOTICE)（第三方组件保留各自许可）。

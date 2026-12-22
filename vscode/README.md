@@ -43,7 +43,7 @@ node tools/package.js --llvm-variant static --compiler ABSOLUTE_COMPILER_PATH --
 
 Use `external` for the external LLVM package. Packaging checks the manifest, real compiler version/variant, native LSP behavior, extension interactions, macro rendering and highlighting, cancellation and build outputs. Test dependencies and tool history are excluded from the package. Do not treat package checks as the repository's full regression suite.
 
-The publisher is `rabbitc999`; the author is 小兔糖糖_OvO <rabbitc999@outlook.com>. The extension uses Apache-2.0; retain the root LICENSE, NOTICE and dependency notices.
+The publisher is `rabbitc999`; the author is 小兔糖糖_OvO <rabbitc999@outlook.com>. The extension uses MIT; retain the root LICENSE, NOTICE and dependency notices.
 
 Run `npm run test:extension` for real extension-host tests, or `npm run test:extension -- --debug` to debug the tests (port 9333, overall timeout 240 seconds). An installed VSCode, GDB and graphical session are required. Select tools with `LEPUS_VSCODE_EXECUTABLE`, `LEPUS_BIN` and `LEPUS_GDB`. Tests cover breakpoint values, cancellation, panic and native process cleanup; see [native debugging](../doc/en/43-native-debugging.md).
 

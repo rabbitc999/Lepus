@@ -50,7 +50,7 @@
 - 产物名使用 lepus-版本-llvm-链接方式-系统或发行版-架构，例如 lepus-1.0.1-llvm-external-windows-x64.exe。
 - 核对静态/外置 LLVM 编译器、安装包和 VSIX 的版本与内嵌字节；构建目标和实际验证平台分开说明。
 - 每完成一个交付阶段，都使用该阶段重建的编译器生成对应 VSCode 插件（VSIX），优先采用静态内置 LLVM 模式。各 LLVM 变体隔离构建并按实际变体命名；核对插件 version、lepusCompilerVersion 和包内编译器字节，不复用旧阶段产物。只有目标平台或静态工具链确实不支持时才回退外置 LLVM，并说明实际原因；产物留在交付目录，工具打包和验证历史不提交 Git。
-- 项目使用 Apache License 2.0，保留 LICENSE、NOTICE 和依赖各自的许可证及署名。
+- 项目使用 MIT License，保留 LICENSE、NOTICE 和依赖各自的许可证及署名。
 - 文本比较忽略 CRLF/LF 与不承载语义的空白差异；二进制产物按真实字节比较。
 
 ## Git 交付
