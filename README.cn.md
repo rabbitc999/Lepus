@@ -63,7 +63,7 @@ Lepus 五个字母各对应一项语言特性，C 与 L 大写：
 | [17 当前能力](doc/17-capabilities.md) | 评估与集成人员 | 实现能力、默认配置、宿主/目标宿主及工具边界 |
 | [10 路线图](doc/10-roadmap.md) | 贡献者、长期用户 | 短中长期目标与「明确不做的事」 |
 
-**英文版**：[`doc/en/`](doc/en/README.md) 维护对应的功能说明；未提供完整译文的底层规格从英文入口链接中文版。
+英文版见 [`doc/en/`](doc/en/README.md)，它维护对应的功能说明；未提供完整译文的底层规格从英文入口链接中文版。
 
 中文版优先维护，中英文共有的代码片段保持一致；标准库目录以 API 索引为准。
 
@@ -96,7 +96,7 @@ sh check.sh        # 运行正常与错误样例
 - `source/lepus_semantics.cpp` / `source/semantics/*.cpp`（`%epilogue include` 展开进 `lepus_parser.cpp`）
 - `source/lepus_driver.cpp`（`%main include` 展开进 `lepus_main.cpp`）
 
-> 忘了跑 `gen.sh` 是最容易踩的坑：`lepus_main.cpp` 是 `source/lepus_driver.cpp` 的**生成副本**，
+> 忘了跑 `gen.sh` 是最容易踩的坑，`lepus_main.cpp` 是 `source/lepus_driver.cpp` 的**生成副本**，
 > 只 `make` 不会重新生成它，于是你会看到"改了没生效"。
 
 `gen.sh` 需要一份 HareParse 文法生成器。最省事是把它放到项目根目录 `./HareParse[.exe]`；
@@ -110,7 +110,7 @@ sh check.sh        # 运行正常与错误样例
 ./lepus new  hello-lepus                       # 新建应用工程
 ```
 
-`lepus` 是统一工具链入口：前端、两档 C/C++ 导出、工程生成与清理都在同一程序里。更多子命令与 `--mode` 见 [工具链使用](doc/09-toolchain.md)。
+`lepus` 是统一工具链入口，前端、两档 C/C++ 导出、工程生成与清理都在同一程序里。更多子命令与 `--mode` 见 [工具链使用](doc/09-toolchain.md)。
 
 ### 调试
 
@@ -134,7 +134,7 @@ VS Code 通过 GDB/MI 调试带 DWARF 源码行与变量信息的原生程序，
   expected one of identifier / constant(const) / mutable(mut) / new(new) (17 candidates), found impl(impl)
   ```
 
-  语义错误（类型不匹配、未定义符号等）目前仍是中文：那些文案写在编译器核心里，
+  语义错误（类型不匹配、未定义符号等）目前仍是中文，那些文案写在编译器核心里，
   不在报错呈现层。
 
 ## 语言速览
@@ -151,7 +151,7 @@ fn main() {
 }
 ```
 
-值语义是默认：赋值、传参、返回都复制；要共享就显式取引用（`T &const` 只读、`T &mut` 可写），没有指针与地址算术。没有 GC，资源在离开作用域时确定性释放。标准库提供容器、迭代器、JSON/TOML、正则、路径与进程、网络、SQL、线性代数、并发等，见 [标准库概览](doc/07-stdlib-overview.md)。
+值语义是默认，赋值、传参、返回都复制；要共享就显式取引用（`T &const` 只读、`T &mut` 可写），没有指针与地址算术。没有 GC，资源在离开作用域时确定性释放。标准库提供容器、迭代器、JSON/TOML、正则、路径与进程、网络、SQL、线性代数、并发等，见 [标准库概览](doc/07-stdlib-overview.md)。
 
 ## 配置
 
@@ -163,7 +163,7 @@ opt_level = 2
 main = "src/main.lep"
 ```
 
-`[lepus] main` 指定工程主文件：**不给源文件**执行时用它当入口（即构建项目）；
+`[lepus] main` 指定工程主文件，**不给源文件**执行时用它当入口（即构建项目）；
 命令行显式给了文件就是单文件编译，不看主文件。`lepus new` 生成的工程默认带这一行。
 
 ## Linux 部署
