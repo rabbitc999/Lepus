@@ -6,7 +6,7 @@
 
 [文档索引](README.md) · [English](en/29-declaration-sugars.md)
 
-权威产生式在 [`source/lepus.gram`](../source/lepus.gram)。HareParse 只负责由文法生成解析器；语义动作调用 Lepus 自己的 AST 构造与降级函数。以下 IR 均指四元式。
+权威产生式在 [`source/lepus.gram`](../source/lepus.gram)。解析器由 [HareParse](https://github.com/rabbitc999/HareParse) 的历史版本生成；语义动作调用 Lepus 自己的 AST 构造与降级函数。以下 IR 均指四元式。
 
 ## return 接控制表达式
 

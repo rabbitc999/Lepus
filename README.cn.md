@@ -76,7 +76,7 @@ make
 sh check.sh
 ```
 
-`source/lepus_parser.cpp`、`source/lepus_parser.hpp`、`source/lepus_parser_user.h` 和 `source/lepus_main.cpp` 是 HareParse 生成的解析器与驱动代码，已随源码纳入版本管理，日常构建与 CI 不会重新生成。只有主动调整下面这些生成源时才需要手动执行 `sh gen.sh`，再把更新后的生成代码一并提交
+`source/lepus_parser.cpp`、`source/lepus_parser.hpp`、`source/lepus_parser_user.h` 和 `source/lepus_main.cpp` 是 HareParse 历史版本生成的解析器与驱动代码，已随源码纳入版本管理，日常构建不会重新生成。只有主动调整下面这些生成源时才需要手动执行 `sh gen.sh`，再把更新后的生成代码一并提交
 
 - `source/lepus.gram` 和 `source/lepus_token.gram`（文法与词法声明）
 - `source/lepus_semantics.cpp` 与 `source/semantics/*.cpp`（会被展开进 `lepus_parser.cpp`）
@@ -175,7 +175,7 @@ lepus/
 
 Lepus 只提供原生执行路径，没有解释器，也不再导出字节码；运行和导出都经过 LLVM 生成机器码。当前发行版的标准库由自动加载的 `std::core` 和编译器注入的 `std::algorithms` 组成，不提供任意精度整数、十进制大数或运行期反射。桌面端和受支持的嵌入式 Linux 宿主共用 `source/ircode/` 中的运行时核心，要求 C++17 和操作系统服务，不承诺裸机支持。类型、所有权和运行期规则由语言定义，宿主平台、导出目标与外部库要求需要另行核对；已实现能力、默认配置和平台限制见[能力说明](doc/17-capabilities.md)，版本号以 [`VERSION`](VERSION) 为准。
 
-编译器前端由本仓库的 `source/lepus.gram` 经 [HareParse](https://github.com/rabbitc999/HareParse) 生成。[HareParse 仓库](https://github.com/rabbitc999/HareParse) 支持用 `--lang lepus` 生成 Lepus 源码解析器与分析报告 `RESULT.md`，常用模式包括 LL(1)、SLR(1)、LALR(1)、LR(1) 和 IELR(1)，分别通过 `--mode ll1`、`slr`、`lalr`、`lr1` 或 `ielr` 选择。本项目的编译器前端使用 C++17 输出目标和 IELR(1)，手动再生成的配置见 `gen.sh`。
+编译器前端由本仓库的 `source/lepus.gram` 经 [HareParse](https://github.com/rabbitc999/HareParse) 生成（为该仓库的历史版本）。该历史版本支持用 `--lang lepus` 生成 Lepus 源码解析器与分析报告 `RESULT.md`，常用模式包括 LL(1)、SLR(1)、LALR(1)、LR(1) 和 IELR(1)，分别通过 `--mode ll1`、`slr`、`lalr`、`lr1` 或 `ielr` 选择。本项目的编译器前端使用 C++17 输出目标和 IELR(1)，手动再生成的配置见 `gen.sh`。
 
 ## 许可证
 

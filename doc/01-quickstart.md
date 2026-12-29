@@ -20,7 +20,7 @@
 make           # 构建 lepus 与 build/lepus-frontend/libparser.a
 ```
 
-解析器与驱动代码已随源码纳入版本管理，日常构建不需要 [HareParse](https://github.com/rabbitc999/HareParse)，也不会下载生成器。只有修改文法或前端生成源时才手动运行 `sh gen.sh`，把自备的生成器放到项目根目录 `./HareParse`（Windows 加 `.exe`）、旁边的 `../HareParse/build/bin/`，或通过 `ENGINE=<路径>` 指定，并把刷新后的生成代码一并提交。
+解析器与驱动代码由 [HareParse](https://github.com/rabbitc999/HareParse) 的历史版本生成并已随源码纳入版本管理，日常构建不需要该生成器，也不会下载。只有修改文法或前端生成源时才手动运行 `sh gen.sh`，把自备的生成器放到项目根目录 `./HareParse`（Windows 加 `.exe`）、旁边的 `../HareParse/build/bin/`，或通过 `ENGINE=<路径>` 指定，并把刷新后的生成代码一并提交。
 
 验证装好了
 
