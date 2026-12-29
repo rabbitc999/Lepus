@@ -1,0 +1,2 @@
+let mut global=1;@Borrow(ret,a)
+fn f(int64 &mut a) -> int64 &mut {return &global;}fn main() {}

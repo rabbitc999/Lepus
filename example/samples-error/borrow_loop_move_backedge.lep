@@ -1,0 +1,5 @@
+struct Handle { int64 id; } impl Closeable for Handle {}; impl Handle { fn close() {} }
+struct Cell { int64 value; }
+fn consume(Handle value) {}
+fn take(Handle &mut value) { consume(move value); }
+fn main() { let mut owner : Handle; for(int64 i in 0..2) { take(&owner); let mut slot : Cell &mut = new Cell; slot.drop(); } }

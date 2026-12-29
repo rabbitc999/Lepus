@@ -1,0 +1,2 @@
+@Borrow(ret,a)
+fn f(int64 &mut a) -> int64 &mut {return a;}fn main() {let callback=f;}

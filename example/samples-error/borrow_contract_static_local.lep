@@ -1,0 +1,2 @@
+@StaticSource(local)
+fn f() {let mut local : int64=1;}fn main() {}

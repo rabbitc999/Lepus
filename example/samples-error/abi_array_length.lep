@@ -1,0 +1,3 @@
+@Native("C", "./unused.dll", "numbers")
+fn numbers(int32 count) -> int32[] [missing];
+fn main() { }

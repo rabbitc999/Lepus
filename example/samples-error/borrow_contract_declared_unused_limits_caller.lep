@@ -1,0 +1,2 @@
+@Borrow(ret,[a,b])
+fn f(int64 &mut a,int64 &mut b) -> int64 &mut {return a;}fn outer(int64 &mut a) -> int64 &mut {let mut local : int64=1;return f(a,&local);}fn main() {}

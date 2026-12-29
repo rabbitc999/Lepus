@@ -1,0 +1,1 @@
+fn gen() -> Result<Result<int64,MessageError>,MessageError> {return Ok(Ok(7));}fn bad() -> Result<int64,Error> {return Ok(gen()?);}fn main() {}

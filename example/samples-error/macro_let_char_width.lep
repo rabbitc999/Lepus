@@ -1,0 +1,7 @@
+$macro BAD() -> expr {
+$let<char> letter = 'é'
+letter
+}
+fn main() {
+    let value = $BAD();
+}

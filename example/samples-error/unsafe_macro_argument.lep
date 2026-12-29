@@ -1,0 +1,3 @@
+$macro grant(body: block) -> stmt { unsafe { body; } }
+unsafe fn raw() {}
+fn main() { $grant({ raw(); }); }

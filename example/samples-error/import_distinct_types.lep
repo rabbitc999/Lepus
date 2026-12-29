@@ -1,0 +1,4 @@
+import names::left;
+import names::right;
+fn accept(names::left::Shared value) -> int64 { return value.number; }
+fn main() { let mut value : names::right::Shared; let __ignored1 = accept(value); }

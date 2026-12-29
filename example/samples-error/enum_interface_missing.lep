@@ -1,0 +1,12 @@
+trait Code {
+    fn code() -> int64 ;
+    fn describe() -> String ;
+};
+
+enum Status {
+    Ready, Failed; } impl Code for Status {}; impl Status {
+
+    fn code() -> int64 { return 1; }
+};
+
+fn main() { }

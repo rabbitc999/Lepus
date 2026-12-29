@@ -1,0 +1,2 @@
+$replace EMPTY(x)
+fn main() { }

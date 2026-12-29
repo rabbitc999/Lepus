@@ -1,0 +1,7 @@
+fn wrong() {
+    return 7;
+}
+
+fn main() {
+    wrong();
+}

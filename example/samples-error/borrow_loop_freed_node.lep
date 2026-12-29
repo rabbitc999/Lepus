@@ -1,0 +1,3 @@
+struct Cell { int64 value; Option<Cell &mut> next; }
+fn bad(Option<Cell &mut> head) { while(head.isValue()) { let mut node : Cell &mut = head.unwrap(); head = node.next; node.drop(); println("{}", node.value); } }
+fn main() { bad(None); }

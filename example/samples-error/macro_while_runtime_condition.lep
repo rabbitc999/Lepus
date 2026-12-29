@@ -1,0 +1,10 @@
+$macro invalid(value: expr) -> stmt {
+$while (value) {
+    $break;
+}
+}
+
+fn main() {
+    let mut flag : bool = true;
+    $invalid(flag);
+}

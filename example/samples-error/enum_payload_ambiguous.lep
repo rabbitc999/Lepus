@@ -1,0 +1,2 @@
+enum Both { First(int64 value), Second(int64 value) }
+fn main() { let mut value : Both = (int64)1; }

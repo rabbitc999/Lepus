@@ -1,0 +1,1 @@
+fn main() { let mut value : std::core::Map<String, int64> = {"key": "text"}; }

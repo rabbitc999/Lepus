@@ -1,0 +1,18 @@
+struct Handle {
+    int64 id; } impl Closeable for Handle {}; impl Handle {
+    fn close() { println("close={}", self.id); }
+}
+fn consume(Handle value) { println("consume={}", value.id); }
+$macro TAKE(mut &x) -> stmt {
+consume(move x);
+}
+fn main() {
+    let mut h : Handle;
+    h.id = 7;
+    unsafe {
+        let mut raw : BarePtr<Handle> = pointerFromAddress<Handle>((int64)&h);
+        let mut ref : Handle &mut = dereference<Handle>(raw);
+        $TAKE(ref);
+        $TAKE(ref);
+    }
+}

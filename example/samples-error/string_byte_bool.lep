@@ -1,0 +1,4 @@
+fn main() {
+    let mut text : String = "x";
+    text[0] = true;
+}

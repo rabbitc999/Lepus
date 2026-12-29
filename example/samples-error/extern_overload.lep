@@ -1,0 +1,5 @@
+fn cpp_pick(int32 value) -> int32 ;
+fn cpp_pick(float64 value) -> float64 ;
+
+fn main() {
+}

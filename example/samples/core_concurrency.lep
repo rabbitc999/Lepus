@@ -1,0 +1,65 @@
+/* core_concurrency.lep —— std::core 内的任务、通道、共享状态与锁 */
+
+fn worker(int64 value) -> int64 {
+    return value * 2;
+}
+
+fn bump(Arc<Atomic<int64>> counter) -> int64 {
+    let slot = counter.get();
+    slot.fetchAdd(1);
+    return slot.load();
+}
+
+fn producer(Sender<int64> out) -> int64 {
+    assert(out.send(10) == READY);
+    assert(out.send(20) == READY);
+    out.close();
+    return 1;
+}
+
+fn addFive(int64 &mut value) -> int64 {
+    value = value + 5;
+    return value;
+}
+
+fn readValue(int64 &const value) -> int64 {
+    return value;
+}
+
+fn main() {
+    let mut doubled = spawnWith<int64, int64>(21, worker);
+    println("task={}", doubled.join());
+
+    let counter = Arc<Atomic<int64>>::create(Atomic<int64>::create(0));
+    let mut first = spawnWith<int64, Arc<Atomic<int64>>>(counter, bump);
+    let mut second = spawnWith<int64, Arc<Atomic<int64>>>(counter, bump);
+    let a = first.join();
+    let b = second.join();
+    let slot = counter.get();
+    assert(a + b == 3 && slot.load() == 2);
+    println("atomic={}", slot.load());
+
+    let (sender, receiver) = channel<int64>(2);
+    let mut producerTask = spawnWith<int64, Sender<int64>>(sender, producer);
+    let x = receiver.receive();
+    let y = receiver.receive();
+    assert(x.isReady() && y.isReady() && x.value + y.value == 30);
+    assert(receiver.receive().status == CLOSED);
+    producerTask.join();
+    println("channel={}", x.value + y.value);
+
+    let mut shared = Arc<RwLock<int64>>::create(RwLock<int64>::create(1));
+    let inner = shared.get();
+    assert(inner.withWrite(addFive) == 6);
+    assert(inner.withRead(readValue) == 6);
+    let mut mutex = Mutex<int64>::create(10);
+    assert(mutex.withLock(addFive) == 15);
+    println("lock={}", inner.withRead(readValue));
+
+    let mut owner = Arc<int64>::create(42);
+    let observer = owner.downgrade();
+    owner.close();
+    let expired = observer.upgrade();
+    assert(expired.isEmpty());
+    println("weak={}", expired.isEmpty());
+}

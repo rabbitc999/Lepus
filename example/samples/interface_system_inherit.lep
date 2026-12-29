@@ -1,0 +1,66 @@
+/* interface_system_inherit.lep —— 接口继承**系统接口**（运算符 / 下标 / 转换 / 迭代）
+ *
+ *   ./lepus samples/interface_system_inherit.lep
+ *
+ * 用户的接口可以继承内建协议接口：`trait Indexed : Index<int64,int64> { … };`
+ * 之后，实现 `Indexed` 的结构体一并获得下标能力；`Multiply` / `ExplicitConvert` /
+ * `Iterator` 同理。派生接口里自己的普通方法不受影响，只有那条协议方法被登记。
+ */
+
+trait Indexed : Index<int64, int64> {
+    fn size() -> int64 ;
+};
+
+/* 名字不能叫 `Multiply`：那已经是内建系统接口，会变成自己继承自己。 */
+trait Scalable : Multiply<int64, int64> {
+    fn scale() -> int64 ;
+};
+
+trait Castable : ExplicitConvert<int64> { };
+
+trait Series : Iterator<int64> { };
+
+/* 同一个接口同时继承左右两边：`x + n` 用 leftAdd，`n + x` 用 rightAdd。 */
+trait BothAdd : Add<int64, int64>, RightAdd<int64, int64> {
+    fn tag() -> int64 ;
+};
+
+struct Table {
+    int64 base; } impl Indexed for Table {} impl Scalable for Table {} impl Castable for Table {}; impl Table {
+
+    fn size() -> int64 { return self.base; }
+    fn index(int64 key) -> int64 { return self.base + key; }
+    fn scale() -> int64 { return 10; }
+    fn leftMul(int64 value) -> int64 { return self.base * value; }
+    fn explicitConvert() -> int64 { return self.base * 100; }
+};
+
+struct Countdown { } impl Series for Countdown {}; impl Countdown {
+    fn iterator(int64 position) -> Option<int64> {
+        if (position < 3) { return Option<int64>::Value(3 - position); }
+        return Option<int64>::None;
+    }
+};
+
+struct Adder {
+    int64 base; } impl BothAdd for Adder {}; impl Adder {
+
+    fn tag() -> int64 { return 2; }
+    fn leftAdd(int64 value) -> int64 { return self.base + value; }
+    fn rightAdd(int64 value) -> int64 { return value + self.base; }
+};
+
+fn main() {
+    Table table;
+    table.base = 7;
+    println("size={} at={} x={} scale={} cast={}", table.size(), table[2], table * 3,
+    table.scale(), cast<int64>(table));
+
+    Countdown countdown;
+    int64 total = 0;
+    for (int64 value in countdown) { total = total + value; }
+
+    Adder adder;
+    adder.base = 5;
+    println("sum={} both={} {} {}", total, adder.tag(), adder + 1, 4 + adder);
+}

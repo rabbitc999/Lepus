@@ -1,0 +1,2 @@
+// 链式赋值只允许纯等号，括号不能绕过限制。
+fn main() { let mut a : int64 = 1; let mut b : int64 = 2; a += b *= 3; }

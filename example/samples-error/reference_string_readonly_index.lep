@@ -1,0 +1,1 @@
+fn main() { let mut value : String = "text"; String &const ref = &value; ref[0] = 'X'; }

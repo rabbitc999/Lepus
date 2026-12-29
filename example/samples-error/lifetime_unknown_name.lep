@@ -1,0 +1,7 @@
+/* 契约里的 nope 既不是形参也不是局部变量 */
+@Borrow(ret, [nope])
+fn first(int64 &mut a) -> int64 &mut { return a; }
+fn main() {
+    let mut x : int64 = 1;
+    std::core::println("{}", first(&x));
+}

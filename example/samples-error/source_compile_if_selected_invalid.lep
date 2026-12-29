@@ -1,0 +1,4 @@
+$if (true) {
+    let mut selected : MissingType;
+}
+fn main() { }

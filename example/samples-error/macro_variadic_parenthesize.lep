@@ -1,0 +1,4 @@
+$macro BAD(`...items) -> {
+items
+}
+fn main() { }

@@ -1,0 +1,5 @@
+@Borrow(ret,a)
+fn identity<T>(T &mut a) -> T &mut { return a; }
+fn main() {
+    let callback = identity<int64>;
+}

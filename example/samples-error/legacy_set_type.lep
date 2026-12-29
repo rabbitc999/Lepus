@@ -1,0 +1,3 @@
+fn main() {
+    set<int64> values;
+}

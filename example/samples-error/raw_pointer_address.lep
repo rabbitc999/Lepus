@@ -1,0 +1,4 @@
+fn main() {
+    let mut pointer : BarePtr<int64>;
+    println("{}", pointer.address);
+}

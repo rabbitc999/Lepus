@@ -1,0 +1,1 @@
+fn main() { let mut value : Option<uint8> = (int64)300; }

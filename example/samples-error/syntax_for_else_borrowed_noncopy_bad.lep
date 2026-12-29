@@ -1,0 +1,8 @@
+struct Handle {
+    int64 id; } impl Closeable for Handle {}; impl Handle {
+    fn close() {}
+}
+fn main() {
+    let mut items : List<Handle>;
+    for (let x in items) {} else { println("{}", x.id); }
+}

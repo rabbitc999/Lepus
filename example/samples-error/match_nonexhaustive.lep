@@ -1,0 +1,8 @@
+enum State { Ready, Failed(String message) };
+
+fn main() {
+    let mut state : State = State::Ready;
+    match (state) {
+        State::Ready => { return; }
+    }
+}

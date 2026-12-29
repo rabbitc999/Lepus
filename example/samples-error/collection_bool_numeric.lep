@@ -1,0 +1,1 @@
+fn main() { let mut value : std::core::Set<bool> = {1}; }

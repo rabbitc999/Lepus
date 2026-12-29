@@ -1,0 +1,32 @@
+$macro RECORD<T>(name:ident) -> item {
+struct name
+{
+    T value; }; impl name {
+
+    static fn create(T initial) -> name {
+        self.value = initial;
+        return self;
+    }
+}
+}
+
+$RECORD<int64>(Box);
+$RECORD<String>(Label);
+
+$macro GETTER(gname:ident, field:ident) -> member {
+fn gname() -> int64 { return self.field; }
+}
+
+struct Counter
+{
+    int64 value;
+    $GETTER(read, value);
+}
+
+fn main() {
+    Box box = Box::create(42);
+    Label label = Label::create("Lepus");
+    Counter counter;
+    counter.value = 7;
+    assert(box.value == 42 && label.value == "Lepus" && counter.read() == 7);
+}

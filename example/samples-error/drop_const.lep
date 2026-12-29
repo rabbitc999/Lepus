@@ -1,0 +1,5 @@
+/* 作用域检测：`const` 变量不能 drop。 */
+fn main() {
+    const int64 &mut block = new int64;
+    block.drop();
+}

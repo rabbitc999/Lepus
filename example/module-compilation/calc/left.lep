@@ -1,0 +1,13 @@
+module calc::left;
+trait Value { fn get() -> int64 ; };
+struct Box {
+    int64 value; } impl Value for Box{}; impl Box {
+    fn get() -> int64 { return self.value; }
+};
+struct Tracker {
+    String text; } impl Drop for Tracker {}; impl Tracker {
+    fn drop() { println("drop:{}", self.text); }
+};
+fn add(int64 value) -> int64 { return value + 1; }
+fn identity<T>(T value) -> T { return value; }
+fn makeBox() -> Box { Box box; box.value = 7; return box; }

@@ -1,0 +1,1 @@
+语法错误：example/samples-error/syntax_limit_missing_generic_closer.lep 第 1 行第 53 列：期望 作用域(::)，实际是 标识符

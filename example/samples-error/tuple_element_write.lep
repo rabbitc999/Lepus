@@ -1,0 +1,4 @@
+fn main() {
+    let mut value = (1, 2);
+    value[0] = 3;
+}

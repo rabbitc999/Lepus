@@ -1,0 +1,12 @@
+// 比较回调访问正在查找的同一个 Map 必须报告错误。
+struct Key {
+    int64 id; } impl Equal<bool, Key> for Key {}; impl Key {
+    fn leftEqual(Key other) -> bool { return touches() == 1 && self.id == other.id; }
+};
+let mut values : std::core::Map<Key, int64>;
+fn touches() -> int64 { return values.len(); }
+fn main() {
+    let mut key : Key; key.id = 1;
+    values.put(key, 7);
+    let __ignored1 = values.has(key);
+}

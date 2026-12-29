@@ -1,0 +1,75 @@
+/* interface_inherit.lep —— 接口之间也可以继承
+ *
+ *   ./lepus samples/interface_inherit.lep
+ *
+ * `interface B : A { … }`：A 的抽象方法一样要实现，A 的默认方法一并继承；
+ * 派生接口自己写同名同签名的方法就**覆盖**基接口那一条；接口可以继承**多个**基接口。
+ * 结构体侧照旧：实现派生接口 = 满足整条继承链上的所有要求（同名同签名只算一条）。
+ */
+
+trait Shape {
+    fn area() -> int64 ;
+    fn describe() -> String { return "shape"; }   /* 默认方法，继承链上一路可用 */
+};
+
+trait Named {
+    fn name() -> String ;
+};
+
+/* 继承 Shape 与 Named，再添一个 weight()：实现 Combo 的结构体三条都要有 */
+trait Combo : Shape, Named {
+    fn weight() -> int64 ;
+};
+
+/* 菱形继承：Left / Right 都继承 Shape，Shape 的 describe 只算一条要求 */
+trait Left : Shape { fn l() -> int64 ; };
+trait Right : Shape { fn r() -> int64 ; };
+trait Both : Left, Right { fn tag() -> String { return "both"; } };
+
+/* 派生接口覆盖基接口的默认方法 */
+trait Bold : Shape {
+    fn describe() -> String { return "bold"; }
+};
+
+struct Box {
+    int64 w;
+    int64 h; } impl Combo for Box{}; impl Box {
+    fn area() -> int64 { return self.w * self.h; }
+    fn name() -> String { return "Box"; }
+    fn weight() -> int64 { return 5; }
+};
+
+struct Stick {
+    int64 len; } impl Bold for Stick {}; impl Stick {
+    fn area() -> int64 { return self.len; }   /* describe 继承 Bold 的默认实现 */
+};
+
+struct Two { } impl Both for Two {}; impl Two {
+    fn area() -> int64 { return 1; }
+    fn l() -> int64 { return 2; }
+    fn r() -> int64 { return 3; }
+};
+
+fn main() {
+    Box box;
+    box.w = 4;
+    box.h = 5;
+    println("box {} {} {} {}", box.area(), box.name(), box.weight(), box.describe());
+
+    Stick stick;
+    stick.len = 9;
+    println("stick {} {}（覆盖了默认方法）", stick.area(), stick.describe());
+
+    Two two;
+    println("two {} {} {} {}", two.area(), two.l(), two.r(), two.tag());
+
+    /* 接口引用也认继承关系：Box 实现了 Combo，而 Combo 继承 Shape */
+    Box &mut boxRef = new Box;
+    boxRef->w = 6;
+    boxRef->h = 7;
+    Any boxed;
+    boxed.set(&boxRef);
+    Shape &mut view = boxed.getReference();
+    println("view {} {}", view.area(), view.describe());
+    boxRef.drop();
+}

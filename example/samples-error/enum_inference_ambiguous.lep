@@ -1,0 +1,3 @@
+enum First { Empty };
+enum Second { Empty };
+fn main() { let value = Empty; }

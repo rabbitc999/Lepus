@@ -1,0 +1,2 @@
+@Borrow(x,a)
+fn f(int64 &mut a) {int64 &mut x = a;int64 &mut y=a;x+=1;assert(y==a);}fn main() {let mut a : int64=1;f(&a);}

@@ -1,0 +1,12 @@
+fn source() -> Result<int64, String> {
+    return Result<int64, String>::Fail("bad");
+}
+
+fn target() -> Result<int64, int64> {
+    let mut value : int64 = source()?;
+    return Result<int64, int64>::Ok(value);
+}
+
+fn main() {
+    target();
+}

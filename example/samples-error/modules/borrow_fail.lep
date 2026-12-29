@@ -1,0 +1,5 @@
+module borrow_fail;
+@Borrow(ret,a)
+fn wrong<T>(T &mut a, T &mut b) -> T &mut { return b; }
+@Borrow(ret,a)
+fn first<T>(T &mut a, T &mut b) -> T &mut { return a; }

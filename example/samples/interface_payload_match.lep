@@ -1,0 +1,38 @@
+trait A { fn value() -> int64 ; };
+trait B { fn code() -> int64 ; };
+struct Success { } impl A for Success {}; impl Success { fn value() -> int64 { return 7; } };
+struct E { } impl B for E {}; impl E { fn code() -> int64 { return 11; } };
+struct F { } impl B for F {}; impl F { fn code() -> int64 { return 22; } };
+struct Other { } impl B for Other {}; impl Other { fn code() -> int64 { return 33; } };
+
+fn classify(Result<A, B> res) -> int64 {
+    int64 result = 0;
+    match (res)
+    {
+        OK(A a) => { result = a.value(); }
+        Ok(_) => { result = -1; }
+        Fail(E b) => { result = b.code(); }
+        Fail(F c) => { result = c.code(); }
+        Fail(_ d) => { result = d.code(); }
+    }
+    return result;
+}
+
+fn main() {
+    Success success;
+    E e;
+    F f;
+    Other other;
+    assert(classify(Result<A, B>::Ok(success)) == 7);
+    assert(classify(Result<A, B>::Fail(e)) == 11);
+    assert(classify(Result<A, B>::Fail(f)) == 22);
+    assert(classify(Result<A, B>::Fail(other)) == 33);
+    B error = f;
+    match (error)
+    {
+        E(value) => { assert(false); }
+        F(value) => { assert(value.code() == 22); }
+        _ => { assert(false); }
+    }
+    println("interface payload match OK");
+}

@@ -1,0 +1,2 @@
+struct MissingSetEqual { int64 value; };
+fn main() { let mut values : Set<MissingSetEqual>; }

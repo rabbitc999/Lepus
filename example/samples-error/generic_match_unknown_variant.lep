@@ -1,0 +1,7 @@
+fn main() {
+    let mut result : Result<String, float64> = Ok("value");
+    match (result) {
+        Ok(value) => { println("{}", value); }
+        MessageError(message) => { println("{}", message); }
+    }
+}

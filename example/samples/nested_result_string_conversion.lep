@@ -1,0 +1,13 @@
+fn gen() -> Result<Result<String, MessageError>, MessageError> {
+    return Ok(Fail(MessageError::from("inner")));
+}
+fn stringify() -> Result<String, Error> {
+    // String 的隐式文本转换不等于继续传播内层 Fail。
+    return Ok(gen()?);
+}
+fn main() {
+    let value = stringify();
+    assert(value.isOk());
+    assert(value.unwrap() == "Fail(inner)");
+    println("implicit String conversion: Ok(Fail(inner))");
+}

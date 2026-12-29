@@ -1,0 +1,1 @@
+fn main() { let mut value : std::core::Map<int64, int64> = {1, 2}; }

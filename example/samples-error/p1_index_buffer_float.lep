@@ -1,0 +1,1 @@
+fn main() {int64 value[2]; int64 &mut ref=&value[0]; let mut result : int64=index(ref,1.5);}

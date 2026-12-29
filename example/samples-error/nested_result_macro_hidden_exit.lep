@@ -1,0 +1,4 @@
+$macro BAD(x:expr) -> expr {
+x?
+}
+fn f() -> Result<int64,MessageError> {let mut x : Result<int64,MessageError>=Ok(1);return Ok($BAD(x));}fn main() {}

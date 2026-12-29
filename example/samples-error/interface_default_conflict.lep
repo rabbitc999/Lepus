@@ -1,0 +1,8 @@
+trait First {
+    fn answer() -> int64 { return 1; }
+};
+trait Second {
+    fn answer() -> int64 { return 2; }
+};
+struct Both { } impl First for Both {} impl Second for Both {};
+fn main() { }

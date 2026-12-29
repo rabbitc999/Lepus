@@ -1,0 +1,9 @@
+@Native("C", "./native.dll", "abi_add")
+fn native_add(int32 left, int32 right) -> int32 ;
+@Native("C", "./native.dll", "abi_name")
+fn native_name() -> String ;
+
+fn main() {
+    println("{} {}", native_add((int32)20, (int32)22), native_name());
+
+}

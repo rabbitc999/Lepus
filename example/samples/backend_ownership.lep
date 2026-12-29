@@ -1,0 +1,68 @@
+struct Parcel { String title; int64[] data; int64 serial; };
+enum Envelope { Empty, Filled(Parcel parcel); };
+int64 drops = 0;
+struct Tracked{
+    int64 serial; } impl Drop for Tracked {}; impl Tracked {
+    fn drop() { drops = drops + self.serial; }
+};
+
+fn makeParcel(int64 serial) -> Parcel {
+    Parcel result;
+    result.title = format("parcel {}", serial);
+    result.data = new[3];
+    result.data[0] = serial;
+    result.data[1] = serial + 1;
+    result.data[2] = serial + 2;
+    result.serial = serial;
+    return result;
+}
+fn forwardParcel(int64 serial) -> Parcel { return makeParcel(serial); }
+fn duplicateParcel(Parcel &const source) -> Parcel { return source; }
+fn recursiveParcel(int64 depth) -> Parcel {
+    if (depth == 0) { return makeParcel(0); }
+    Parcel result = recursiveParcel(depth - 1);
+    result.data[0] = result.data[0] + 1;
+    result.serial = depth;
+    return result;
+}
+fn wrapParcel(int64 serial) -> Envelope { return Envelope::Filled(makeParcel(serial)); }
+fn makeTracked(int64 serial) -> Tracked { Tracked result; result.serial = serial; return result; }
+fn readParcel(Parcel &const value) -> int64 { return value.data[0] + value.serial; }
+fn increment(int64 value) -> int64 { return value + 1; }
+fn observeInitialization(Parcel &const previous) -> Parcel {
+    defer assert(previous.serial == 0);
+    return makeParcel(55);
+}
+
+fn main() {
+    int64 i = 0;
+    while (i < 24) {
+        Parcel original = forwardParcel(i);
+        Parcel copied = duplicateParcel(&original);
+        copied.title = "changed";
+        copied.data[0] = 999;
+        assert(original.title == format("parcel {}",i) && original.data[0] == i);
+        assert(readParcel(&original) == i * 2);
+        Envelope wrapped = wrapParcel(i);
+        match (wrapped) {
+            Envelope::Empty => { assert(false); }
+            Envelope::Filled(value) => { assert(value.data[0] == i && value.serial == i); }
+        }
+        i = i + 1;
+    }
+    Parcel recursive = recursiveParcel(8);
+    assert(recursive.serial == 8 && recursive.data[0] == 8);
+    Parcel fn(int64) factory = makeParcel;
+    Parcel indirect = factory(17);
+    assert(indirect.title == "parcel 17" && indirect.data[2] == 19);
+    int64 fn(int64) arithmetic = increment;
+    assert(arithmetic(41) == 42);
+    Parcel selfReference = observeInitialization(&selfReference);
+    assert(selfReference.serial == 55);
+    {
+        Tracked resource = makeTracked(7);
+        assert(resource.serial == 7);
+    }
+    assert(drops == 7);
+    println("backend ownership OK");
+}

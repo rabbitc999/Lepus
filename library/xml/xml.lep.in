@@ -1,0 +1,65 @@
+module std::xml;
+import std::json;
+
+@Native("C", "./@LIBRARY@", "lepus_xml_parse")
+fn __parse_xml(String text, int64 length) -> String ;
+
+/** An XML element with ordered mixed content. */
+struct XmlNode {
+    std::json::JsonValue __value; }; impl XmlNode {
+
+    /** Read the element's qualified source name. */
+    fn name() -> String { return self.__value.find("name").unwrap().asString().unwrap(); }
+
+    /** Read an attribute by its exact source name. */
+    fn attribute(String name) -> Option<String> {
+        let attrs = self.__value.find("attributes").unwrap();
+        let found = attrs.find(name);
+        if (found.isNone()) { return Option<String>::None; }
+        return found.unwrap().asString();
+    }
+
+    /** Return the number of element and text fragments in source order. */
+    fn childCount() -> int64 { return self.__value.find("children").unwrap().len(); }
+
+    /** Return an element child at a mixed-content index. */
+    fn child(int64 index) -> Option<XmlNode> {
+        let value = self.__value.find("children").unwrap().at(index);
+        if (value.isNone() || !value.unwrap().isObject()) { return Option<XmlNode>::None; }
+        XmlNode result;
+        result.__value = value.take();
+        return Option<XmlNode>::Value(move result);
+    }
+
+    /** Return a text fragment at a mixed-content index. */
+    fn text(int64 index) -> Option<String> {
+        let value = self.__value.find("children").unwrap().at(index);
+        if (value.isNone()) { return Option<String>::None; }
+        return value.unwrap().asString();
+    }
+};
+
+/** Parse one UTF-8 document. Error messages include one-based line and column. */
+fn parse(String text) -> Result<XmlNode,Error> {
+    let value = std::json::parse(__parse_xml(text, len(text)))?;
+    let error = value.find("error");
+    if (!error.isNone()) {
+        let line = value.find("line").unwrap().asInt().unwrap();
+        let column = value.find("column").unwrap().asInt().unwrap();
+        return Result<XmlNode,Error>::Fail(MessageError::from(format("{}:{}: {}", line, column, error.unwrap().asString().unwrap())));
+    }
+    XmlNode root;
+    root.__value = move value;
+    return Result<XmlNode,Error>::Ok(move root);
+}
+
+/** Escape text content for an XML element. */
+fn escapeText(String value) -> String {
+    return value.replace("&","&amp;").replace("<","&lt;").replace(">","&gt;");
+}
+
+/** Escape a value for a quoted XML attribute. */
+fn escapeAttribute(String value) -> String {
+    return escapeText(value).replace("\"","&quot;").replace("'","&apos;")
+        .replace("\r","&#13;").replace("\n","&#10;").replace("\t","&#9;");
+}

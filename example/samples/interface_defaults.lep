@@ -1,0 +1,48 @@
+trait Score {
+    fn value() -> int64 ;
+    fn doubled() -> int64 { return self.value() * 2; }
+};
+
+struct BaseScore {
+    int64 number; } impl Score for BaseScore {} impl Iterator<int64> for BaseScore {}; impl BaseScore {
+    fn value() -> int64 { return number; }
+    fn next() -> BaseScore {
+        BaseScore result;
+        result.number = number + 1;
+        return result;
+    }
+    fn iterator(int64 index) -> Option<int64> {
+        if (index == 0) { return Option<int64>::Value(number); }
+        return Option<int64>::None;
+    }
+};
+
+struct CustomScore {
+    int64 number; } impl Score for CustomScore {}; impl CustomScore {
+    fn value() -> int64 { return number; }
+    fn doubled() -> int64 { return number * 3; }
+};
+
+fn main() {
+    BaseScore base;
+    base.number = 3;
+    CustomScore custom;
+    custom.number = 4;
+    println("defaults={} override={}", base.doubled(), custom.doubled());
+    println("chain={} iterator={}", base.next().next().doubled(),
+    base.next().iterator(0).unwrap());
+
+    Any first;
+    Any second;
+    BaseScore &mut basePointer = new BaseScore;
+    CustomScore &mut customPointer = new CustomScore;
+    basePointer->number = 5;
+    customPointer->number = 6;
+    first.set(&basePointer);
+    second.set(&customPointer);
+    Score &mut a = first.getReference();
+    Score &mut b = second.getReference();
+    println("dispatch={}/{}", a.doubled(), b.doubled());
+    basePointer.drop();
+    customPointer.drop();
+}

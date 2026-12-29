@@ -1,0 +1,8 @@
+$macro SELECT(c: value, a: expr, b: expr) -> expr {
+if (c) { yield a; } else { yield b; }
+}
+fn choose(bool flag, int64 &mut outer) -> int64 &mut {
+    let mut local : int64 = 9;
+    return $SELECT(flag, &outer, &local);
+}
+fn main() { let mut n : int64 = 1; let mut r : int64 &mut = choose(false, &n); println("{}", r); }

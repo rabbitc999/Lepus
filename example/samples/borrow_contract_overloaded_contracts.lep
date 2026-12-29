@@ -1,0 +1,3 @@
+@Borrow(ret,a)
+fn choose(int64 &mut a,int64 &mut b) -> int64 &mut {return a;}@Borrow(ret,b)
+fn choose(float64 &mut a,float64 &mut b) -> float64 &mut {return b;}fn ai(int64 &mut x) -> int64 &mut {let mut local : int64 = 0;return choose(x,&local);}fn af(float64 &mut x) -> float64 &mut {let mut local : float64 = 0;return choose(&local,x);}fn main() {let mut a : int64=3;let mut b : float64=4;assert(ai(&a)==3&&af(&b)==4);}

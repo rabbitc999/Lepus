@@ -1,0 +1,6 @@
+/* 两个不同基接口给了同名同签名的默认方法、派生接口没覆盖 → 冲突 */
+trait A { fn m() -> int64 { return 1; } };
+trait B { fn m() -> int64 { return 2; } };
+trait C : A, B { };
+struct S { } impl C for S {};
+fn main() { }

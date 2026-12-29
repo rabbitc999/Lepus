@@ -1,0 +1,11 @@
+import names::left;
+import names::right;
+
+struct Wrap<T> {
+    T value;
+};
+
+fn main() {
+    let mut source : Wrap<names::left::Shared>;
+    let mut target : Wrap<names::right::Shared> = source;
+}

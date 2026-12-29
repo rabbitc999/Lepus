@@ -1,0 +1,3 @@
+struct Handle { int64 id; } impl Closeable for Handle {}; impl Handle { fn close() {} }
+enum Owned { Empty, Resource(Handle value) }
+fn main() { let mut owner : Handle; let mut value : Owned = move owner; println("{}", owner.id); }

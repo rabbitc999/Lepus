@@ -1,0 +1,3 @@
+fn main() {
+    std::core::assert(2 < 1);
+}

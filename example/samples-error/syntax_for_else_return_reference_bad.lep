@@ -1,0 +1,4 @@
+fn invalid() -> int64 &mut {
+    return for (let x in 0..0) {} else { &x };
+}
+fn main() { println("{}", invalid()); }

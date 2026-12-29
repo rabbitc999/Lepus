@@ -1,0 +1,1 @@
+fn main() { let mut values : std::core::List<int64>; values.push(1); let cursor = values.iter(); let mut value : int64 &mut = cursor.next().unwrap(); }

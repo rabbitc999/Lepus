@@ -1,0 +1,6 @@
+fn main() {
+    let mut enabled : bool = true;
+    $if (enabled) {
+        println("enabled");
+    }
+}

@@ -1,0 +1,15 @@
+/* 实参类型对不上任何重载。 */
+
+struct Point {
+    int64 x;
+};
+
+fn size(int64 value) -> int64 {
+    return value;
+}
+
+fn main() {
+    let mut p : Point;
+    p.x = 1;
+    std::core::println("{}", size(p));
+}

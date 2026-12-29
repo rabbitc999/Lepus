@@ -1,0 +1,11 @@
+let mut closed : int64 = 0;
+struct Handle {
+    int64 id; } impl Closeable for Handle {}; impl Handle {
+    fn close() { closed = closed * 10 + self.id; }
+}
+fn consume(Handle value) { assert(value.id > 0); }
+$macro TAKE(mut &x) -> stmt {
+consume(move x);
+}
+fn test(bool flag) { let mut h : Handle; h.id = 1; if (flag) { $TAKE(h); } println("{}", h.id); }
+fn main() { test(true); }

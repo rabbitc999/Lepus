@@ -1,0 +1,4 @@
+module defaults_helper;
+int64 moduleSeed=21;
+fn moduleValue() -> int64 {return moduleSeed;}
+fn fromModule(int64 x=moduleValue()) -> int64 {return x;}

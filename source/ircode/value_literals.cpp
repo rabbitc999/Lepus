@@ -1,0 +1,208 @@
+/**
+ * @file value_literals.cpp
+ * @brief 字面量解析、名称规范化与标量格式化。
+ */
+#include "runtime_internal.hpp"
+
+namespace runtime
+{
+using namespace runtimeDetail;
+namespace runtimeDetail
+{
+/**
+ * @brief 去掉首尾空白。
+ * @param text 原文。
+ * @return 去空白后的文本。
+ */
+Memory::String trim(const Memory::String &text)
+{
+    const auto begin = text.find_first_not_of(" \t\r\n");
+    if (begin == Memory::String::npos) return Memory::String();
+    const auto end = text.find_last_not_of(" \t\r\n");
+    return text.substr(begin, end - begin + 1u);
+}
+
+/**
+ * @brief 去掉首尾引号。
+ * @param text 原文。
+ * @return 去引号后的文本。
+ */
+Memory::String unquote(const Memory::String &text)
+{
+    if (text.size() >= 2u && (text.front() == '"' || text.front() == '\'') && text.back() == text.front())
+    {
+        return text.substr(1u, text.size() - 2u);
+    }
+    return text;
+}
+
+/**
+ * @brief 按逗号切分四元式参数：引号里的逗号不算分隔符。
+ * @param body 括号里的内容。
+ * @return 参数列表（已去空白）。
+ */
+Memory::Vector<Memory::String> splitArguments(const Memory::String &body)
+{
+    Memory::Vector<Memory::String> parts;
+    Memory::String current;
+    char quote = '\0';
+    for (const char ch : body)
+    {
+        if (quote != '\0')
+        {
+            current += ch;
+            if (ch == quote) quote = '\0';
+            continue;
+        }
+        if (ch == '"' || ch == '\'')
+        {
+            quote = ch;
+            current += ch;
+            continue;
+        }
+        if (ch == ',')
+        {
+            parts.push_back(trim(current));
+            current.clear();
+            continue;
+        }
+        current += ch;
+    }
+    if (!current.empty() || !parts.empty()) parts.push_back(trim(current));
+    return parts;
+}
+
+/**
+ * @brief 把文本解析成整数 / 浮点。
+ * @param text 文本。
+ * @param isFloat 输出：是不是浮点。
+ * @param intValue 输出：整数。
+ * @param doubleValue 输出：浮点。
+ * @return 是数字返回 true。
+ */
+bool parseNumber(const Memory::String &text, bool &isFloat, std::int64_t &intValue,
+                 double &doubleValue)
+{
+    if (text.empty()) return false;
+
+    // 1. 先按整数试（含负号）。
+    std::size_t index = 0;
+    if (text[index] == '+' || text[index] == '-') ++index;
+    bool digits = false;
+    bool isPlainInt = index < text.size();
+    for (; index < text.size(); ++index)
+    {
+        if (text[index] >= '0' && text[index] <= '9')
+        {
+            digits = true;
+            continue;
+        }
+        isPlainInt = false;
+        break;
+    }
+    if (isPlainInt && digits)
+    {
+        char *end = nullptr;
+        const long long value = std::strtoll(text.c_str(), &end, 10);
+        if (end != nullptr && *end == '\0')
+        {
+            isFloat = false;
+            intValue = static_cast<std::int64_t>(value);
+            return true;
+        }
+    }
+
+    // 2. 再按浮点试。
+    char *end = nullptr;
+    const double value = std::strtod(text.c_str(), &end);
+    if ((end != nullptr) && (*end == '\0') && (end != text.c_str()))
+    {
+        isFloat = true;
+        doubleValue = value;
+        intValue = static_cast<std::int64_t>(value);
+        return true;
+    }
+    return false;
+}
+
+/**
+ * @brief 最短往返的浮点文本（与 source/json 同一套路）。
+ * @param value 浮点。
+ * @return 文本。
+ */
+Memory::String formatDouble(double value)
+{
+    char buffer[64];
+    Memory::String text;
+    for (int precision = 17; precision >= 1; --precision)
+    {
+        std::snprintf(buffer, sizeof(buffer), "%.*g", precision, value);
+        text = buffer;
+        char *end = nullptr;
+        if (std::strtod(text.c_str(), &end) == value && end != nullptr && *end == '\0') break;
+    }
+    return text;
+}
+
+/**
+ * @brief 判断浮点值是否落在目标整数类型的可表示范围内。
+ * @param value 待转换的浮点值。
+ * @param type 目标整数类型（位宽与是否有符号）。
+ * @retval 可以安全转换时返回 true；非有限值或超出范围时返回 false。
+ * @note 浮点转整数越界在宿主上是未定义行为，调用方应在转换前先过这一关。
+ */
+bool floatFitsInteger(double value, const TypeInfo &type)
+{
+    if (!std::isfinite(value)) return false;
+    if (type.bits <= 0 || type.bits > 64) return true;
+    const double magnitude = std::ldexp(1.0, type.isUnsigned ? type.bits : type.bits - 1);
+    if (type.isUnsigned) return value >= 0.0 && value < magnitude;
+    return value >= -magnitude && value < magnitude;
+}
+
+#if RUNTIME_WITH_DEFAULT_HEAP
+
+#else /* !RUNTIME_WITH_DEFAULT_HEAP */
+
+#endif /* RUNTIME_WITH_DEFAULT_HEAP */
+
+/* ---------------------------------------------------------------------------
+ *  内部 C++ 运行时：字符串 / 格式化
+ * ---------------------------------------------------------------------------
+ *
+ * 运行时字符串是“8 字节长度 + UTF-8 字节数据”，不附加结尾 NUL；数据区字面量只是
+ * 复制源，仍用生成期哨兵界定。**读字节 / 拼接 / 切片 / 格式化这些活儿全在这层 C++ 里干**，宿主语言
+ * （lepus）只发一次调用 —— 不用在四元式里手写逐字节的循环，也就能顺手用上
+ * `Memory::String` / `snprintf`。
+ *
+ * 与数学原生函数（`kNatives`）的两点不同：
+ * 1. 参数与结果都是 **Slot**：地址 / 长度必须落在**整数槽**里（`(load, 地址, …)`
+ *    认的是 `Slot.integer`，浮点槽的 `integer` 是 0，塞进去就成空指针了）；
+ * 2. 要能用堆（造新串）与数据区（读字面量），还要能报错 —— 所以带一个 NativeContext。
+ */
+
+/**
+ * @brief 把 `op:type` 拆成基础操作符与类型。
+ * @param op 原文。
+ * @param typeName 输出类型名。
+ * @return 基础操作符。
+ */
+Memory::String splitType(const Memory::String &op, Memory::String &typeName)
+{
+    // `:=` 自己就带冒号，不能按类型后缀切。
+    if (op == ":=")
+    {
+        typeName.clear();
+        return op;
+    }
+    const auto colon = op.find(':');
+    if ((colon == Memory::String::npos) || (colon + 1u >= op.size()))
+    {
+        typeName.clear();
+        return op;
+    }
+    typeName = op.substr(colon + 1u);
+    return op.substr(0u, colon);
+}
+}  // namespace runtimeDetail
+}  // namespace runtime

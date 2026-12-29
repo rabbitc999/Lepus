@@ -1,0 +1,3 @@
+@Borrow(box, [a])
+fn bad(int64 &mut a,int64 &mut b) { let mut box : Any; box.set(&b); }
+fn main() { let mut a : int64=1;let mut b : int64=2;bad(&a,&b); }

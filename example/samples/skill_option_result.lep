@@ -1,0 +1,29 @@
+fn look(List<int64> values, int64 index) -> Option<int64> {
+    if (index < 0 || index >= len(values)) {
+        return None;
+    }
+    return Value(values[index]);
+}
+
+fn divide(int64 a, int64 b) -> Result<int64, MessageError> {
+    if (b == 0) {
+        return Fail(MessageError::from("除数为零"));
+    }
+    return Ok(a / b);
+}
+
+fn main() {
+    let mut values : List<int64>;
+    values.push(7);
+    values.push(9);
+
+    match (look(values, 1)) {
+        Value(value) => { println("找到 {}", value); }
+        None => { println("越界"); }
+    }
+
+    let mut ok : Result<int64, MessageError> = divide(9, 3);
+    if (ok.isOk()) { println("商 {}", ok.take()); }
+    let mut bad : Result<int64, MessageError> = divide(1, 0);
+    if (bad.isErr()) { println("错误 {}", bad.takeError()); }
+}

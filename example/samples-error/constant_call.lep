@@ -1,0 +1,1 @@
+fn size() -> int64 { return 3; } fn main() { int64 data[size()]; }

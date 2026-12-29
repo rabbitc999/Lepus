@@ -1,0 +1,1 @@
+fn main() {let mut value : String="abc"; let mut ref : String &mut=&value; char result=ref[1.5];}

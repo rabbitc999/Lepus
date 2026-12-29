@@ -1,0 +1,13 @@
+struct Box {
+    int64 v;
+};
+
+fn make() -> Result<Box, Error> {
+    let mut b : Box;
+    b.v = 1;
+    return Ok(b);
+}
+
+fn main() {
+    let mut r : Result<Box, int64> = make();
+}

@@ -1,0 +1,1 @@
+fn main() { let mut value : Result<String, String> = "ambiguous"; }

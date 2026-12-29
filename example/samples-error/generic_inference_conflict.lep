@@ -1,0 +1,2 @@
+fn same<T>(T left, T right) -> T { return left; }
+fn main() { same(1, "text"); }

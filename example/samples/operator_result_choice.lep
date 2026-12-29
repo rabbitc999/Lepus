@@ -1,0 +1,32 @@
+/* operator_result_choice.lep —— 「同一对操作数、不同返回类型」靠目标类型挑。
+ *
+ * `Add<int64,int64>` 与 `Add<Vec,int64>` 共存时，两个 `leftAdd(int64)` 只在返回类型上
+ * 不同 —— 普通方法重载做不到这件事，运算符接口开了这个口子。挑哪条由**目标类型**定：
+ * `int64 x = a + 3;` 走返回 int64 的那条，`Vec y = a + 3;` 走返回 Vec 的那条。
+ * 没有目标类型（`let`）会报错，见 samples-error/operator_result_ambiguous.lep。
+ */
+
+struct Vec {
+    int64 v;
+};
+
+struct A {
+    int64 v; } impl Add<int64,int64> for A {} impl Add<Vec,int64> for A {}; impl A {
+
+    fn leftAdd(int64 other) -> int64 { return self.v + other; }
+
+    fn leftAdd(int64 other) -> Vec {
+        Vec r;
+        r.v = self.v * other;
+        return r;
+    }
+};
+
+fn main() {
+    A a;
+    a.v = 5;
+    int64 x = a + 3;      /* 返回 int64 的那条：5 + 3 */
+    println("x = {}", x);
+    Vec y = a + 3;        /* 返回 Vec 的那条：5 * 3 */
+    println("y = {}", y.v);
+}

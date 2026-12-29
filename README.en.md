@@ -1,0 +1,185 @@
+# The Lepus Language
+
+<!-- LANGUAGE NAVIGATION -->
+**English** · [简体中文](README.cn.md)
+<!-- END LANGUAGE NAVIGATION -->
+
+<img src="doc/images/lepus-logo.png" alt="Lepus jade rabbit logo" width="120" align="right" />
+
+Lepus is a statically typed language that compiles straight to native executables. Assignment, argument passing and return copy values by default. To share a value between two places, you write an explicit reference (`T &const` read-only, `T &mut` writable) or move it.
+
+Lepus has no garbage collector either. When a value leaves scope, its resources are released right away on a schedule the compiler decides. Name resolution, type checking, borrow rules and lifetimes are all checked at compile time. Hygienic macros expand during semantic analysis, so they cannot accidentally capture a variable with the same name at the call site.
+
+The core library `std::core` is loaded automatically. It covers strings, lists, maps, sets, iterators, files and processes, networking and concurrency primitives, and the compiler also injects `std::algorithms`. For the full function list, see the [standard library overview](doc/en/07-stdlib-overview.md) or the [library API reference](doc/library/README.md) (Chinese).
+
+## A first look
+
+```lepus
+struct Item { int64 value; };
+
+fn main() {
+    List<Item> items;
+    Item item;
+    item.value = 7;
+    items.push(item);
+    println("{}", items.len());
+}
+```
+
+Pushing `item` into `items` copies it, so changing `item` afterwards does not affect the copy inside the list. `println` comes from the automatically loaded core library, with no `import` needed. To see more of the language, start with the fourteen runnable snippets in the [language tour](doc/en/02-language-tour.md).
+
+## Why it is called Lepus
+
+The five letters in Lepus each name a language feature, with C and L capitalized:
+
+| Letter | Meaning | Language feature |
+| --- | --- | --- |
+| **C** | **Copy** | Values are independent copies by default; sharing uses an explicit reference or a move, and copies can be elided when behavior is preserved |
+| **h** | **Hygienic** | Hygienic macros cannot capture call-site names by accident, and parameter evaluation rules are explicit |
+| **a** | **Any** | `Any` keeps concrete type information while still following ownership and provenance rules |
+| **L** | **Lifetime** | Compile-time checks on where a reference comes from and how long it lives; `unsafe` and foreign code carry separate preconditions |
+| **i** | **Interface** | Generics, traits and concrete-type matching; calls with a known target can be devirtualized or inlined |
+
+See [naming and related capabilities](doc/en/37-name-freeze.md) for the naming rationale and verification entry points.
+
+## Compiling and running
+
+`lepus` is the single command-line entry point. The two subcommands you will use most are `run` and `build`.
+
+`run` compiles the program into native machine code with runtime checks enabled and executes it immediately, which is handy while iterating. `build` exports a release executable with runtime checks off and LLVM O3 optimization, ready to ship. Both paths generate LLVM IR directly from the checked AST and let LLVM optimize it and emit machine code; the older quadruple generation, serialization and reload stages are not part of normal run or export.
+
+![Lepus compilation: module loading, parsing, semantic macro expansion, borrow checks, checked AST and LLVM build](doc/images/lepus-compilation-en.png)
+
+```sh
+./lepus run example/samples/hello.lep
+./lepus build example/samples/hello.lep --out build/hello
+```
+
+The static LLVM variant embeds LLVM and performs optimization, code generation and LLD linking in-process. The external variant uses the toolchain under `library/llvm/` or the clang path passed through `--llvm`. Add `--emit-llvm` when you only want the LLVM module. The generated application needs no LLVM DLL, but any C ABI shared libraries it uses still have to be shipped according to its linkage. See [LLVM build](doc/en/38-build.md) for all options and the Chinese book's [release build chapter](doc/book/en/26-aot-export.md) for a step-by-step walkthrough.
+
+![Lepus release build: checked AST, LLVM IR, built-in or external LLVM, linking and delivery](doc/images/lepus-aot-en.png)
+
+## Building from source
+
+The one-command build is the easiest starting point:
+
+```sh
+sh build.sh
+```
+
+It generates the embedded assets, builds the compiler with statically embedded LLVM, packages the VSIX and builds the book when the required tools are available, and collects the deliverables under `dist/`. The script sets `LEPUS_STATIC_LLVM=1` internally and never downloads or invokes HareParse.
+
+To run the steps yourself, compile with `make` and run the passing and failing samples with `sh check.sh`:
+
+```sh
+make
+sh check.sh
+```
+
+`source/lepus_parser.cpp`, `source/lepus_parser.hpp`, `source/lepus_parser_user.h` and `source/lepus_main.cpp` are generated by HareParse and committed alongside the sources. Normal builds and CI do not regenerate them. Run `sh gen.sh` manually only after changing any of these sources, and commit the refreshed generated code together with the change:
+
+- `source/lepus.gram` and `source/lepus_token.gram` (grammar and token declarations)
+- `source/lepus_semantics.cpp` and `source/semantics/*.cpp` (expanded into `lepus_parser.cpp`)
+- `source/lepus_driver.cpp` (expanded into `lepus_main.cpp`)
+
+`gen.sh` neither downloads nor builds HareParse. It looks for a generator at `./HareParse[.exe]` in the repository root and in `../HareParse/build/bin/`, or you can point it directly with `ENGINE=<path>`. Generated parser files live in `source/`, while object files and the parser archive go to `build/lepus-frontend/`. SQLite and miniz are downloaded at build time at pinned versions rather than stored in the source tree; see [build dependencies](doc/en/42-build-dependencies.md).
+
+## Common commands
+
+```sh
+./lepus run example/samples/hello.lep   # compile and run
+./lepus build example/samples/hello.lep --out build/hello  # export a native executable
+./lepus new hello-lepus                 # create a new application project
+./lepus help                            # list all subcommands
+```
+
+On Windows the executable is named `Lepus.exe`; in Git Bash or MSYS, `./lepus` finds it. A project can configure its entry file and run mode in `lepus.toml`, and command-line arguments take precedence:
+
+```toml
+[lepus]
+run = "run"
+main = "src/main.lep"
+```
+
+`[lepus] main` names the project entry file. When you run without a source file it is used as the entry point; when you pass a file explicitly, that file is compiled on its own and the configured main file is ignored. See [Toolchain](doc/en/09-toolchain.md) for the remaining subcommands, options and diagnostic formats.
+
+## Debugging and diagnostics
+
+VS Code uses GDB/MI to debug native programs with DWARF source locations and variable information. It supports source breakpoints, continue and step in/over/out, plus stack frames, parameters, locals and expressions. Development debugging keeps symbols at O0; `--debug-optimized` or VS Code's `debugMode: "optimized"` keeps DWARF with O3/LTO and inline frames. See [build debugging](doc/en/43-native-debugging.md).
+
+Syntax errors report the file, line and column, echo the offending line, and underline the faulty token with a run of tildes:
+
+```text
+syntax error: example/samples-error/syntax_extern_impl_removed.lep line 2 col 8: expected one of identifier / constant(const) / mutable(mut) / new(new) (17 candidates), found impl(impl)
+   |
+ 2 | extern impl Value : Some = binding;
+   |        ~~~~
+```
+
+The underline matches the length of the offending token; tabs expand to 4-column stops and CJK characters count as 2 columns, so the column stays accurate. When the error sits in an `import`ed module, the diagnostic points at the file that actually contains the mistake rather than at the expanded main file. Messages show readable words such as `semicolon(;)` and `identifier` instead of internal token names like `SEMI` or `VARIABLE`. Syntax diagnostics follow the display language (`LEPUS_LANG=zh|en` or `--lang`); semantic errors are still written in Chinese for now.
+
+## Where to go next
+
+| Document | For whom | What it covers |
+| --- | --- | --- |
+| [Documentation index](doc/en/README.md) | Everyone | Jump to the document you need by task |
+| [01 Quickstart](doc/en/01-quickstart.md) | First-time users | Install, first program, common commands |
+| [02 Language tour](doc/en/02-language-tour.md) | Experienced developers | Fourteen runnable snippets walking through the syntax |
+| [03 Core concepts](doc/en/03-core-concepts.md) | Users going deeper | Value semantics, non-null references, resource management without a GC |
+| [04 Language reference](doc/en/04-language-reference.md) | Day-to-day writers | Syntax, semantics and common errors by topic |
+| [05 Delivery security](doc/en/05-delivery-security.md) | Teams shipping outward | Delivery forms, steps, reverse-engineering cost and boundaries |
+| [06 Cross-platform deployment](doc/en/06-deployment.md) | People doing deployment | Desktop and embedded Linux deployment, resources and limits |
+| [07 Standard library overview](doc/en/07-stdlib-overview.md) | Anyone asking "what can it do" | Core library capabilities |
+| [Library API reference](doc/library/README.md) | People looking up signatures | Declarations, overloads, parameters, return values, error contracts and examples (Chinese) |
+| [08 Host integration and C ABI](doc/en/08-host-integration.md) | Integrators | `abi` blocks, host glue, type mapping, nullable references |
+| [09 Toolchain](doc/en/09-toolchain.md) | Daily `lepus` users | Scenario commands, options, `lepus.toml`, debugging |
+| [17 Current capabilities](doc/en/17-capabilities.md) | Evaluators and integrators | Implemented features, defaults and platform boundaries |
+| [10 Roadmap](doc/en/10-roadmap.md) | Contributors and long-term users | Short/mid/long-term goals and things explicitly out of scope |
+
+The Chinese edition is maintained first and takes precedence where the two differ. Code snippets shared by both editions are kept identical.
+
+Companion resources:
+
+- [`example/samples/`](example/samples/) holds runnable formal samples, with expected stdout in [`example/expected/`](example/expected/).
+- [`example/samples-error/`](example/samples-error/) holds samples expected to fail, with expected diagnostics in [`example/expected-error/`](example/expected-error/).
+- [`doc/examples/`](doc/examples/) holds examples that need a companion project layout, such as ABI and SQLite.
+- [Full grammar reference (EBNF)](doc/14-grammar-ebnf.md) is the authoritative grammar form.
+
+The [English book](doc/book/en/README.md) contains the technical chapters and appendices without the Chinese literary extras.
+
+## Repository layout
+
+```text
+lepus/
+├── source/                     compiler, runtime and standard library sources
+│   ├── lepus.gram / lepus_token.gram   grammar and token declarations
+│   ├── lepus_semantics.cpp / semantics/  semantic checks and lowering
+│   ├── ircode/                 quadruple IR core and shared runtime
+│   ├── abi/ runtime_c/         host glue and C runtime
+│   ├── std/                    standard library modules (.lep)
+│   ├── lsp/ editor/            native language service and editor integration
+│   ├── allocator/ console/ lztext/ json/ toml/   allocator and base components
+│   └── generator/              entry point for generating standalone compiler projects
+├── library/                    external hosts and optional native extensions
+│   ├── llvm/                   LLVM toolchain setup scripts and licenses
+│   ├── ipage/                  model and SQL adapter
+│   └── crypto/ desktop_gui/ xml/   optional native modules
+├── doc/                        guides, library API reference and the Chinese book
+│   ├── en/                     English documentation and book
+│   └── book/                   Chinese book (including LaTeX generation scripts)
+├── example/                    samples, error samples and example projects
+├── tests/                      regression and acceptance scripts
+├── tools/                      build, asset generation and packaging scripts
+├── gen.sh / build.sh / check.sh    manual regeneration, one-command build and sample checks
+└── Makefile / local.mk / features.mk   build rules
+```
+
+## Current boundaries
+
+Lepus provides a native execution path only: there is no interpreter and no bytecode export, and both running and exporting go through LLVM to produce machine code. The current release ships the automatically loaded `std::core` plus the compiler-injected `std::algorithms`; arbitrary-precision integers, decimal big numbers and runtime reflection are not included. Desktop and supported embedded Linux hosts share the runtime core in `source/ircode/`, which requires C++17 and operating-system services and does not promise bare-metal support. Type, ownership and runtime rules are defined by the language, while supported hosts, export targets and external-library requirements must be checked separately. See [current capabilities](doc/en/17-capabilities.md) for implemented features, defaults and platform limits; the version is in [`VERSION`](VERSION).
+
+The compiler front end is generated from `source/lepus.gram` by [HareParse](https://github.com/rabbitc999/HareParse). [The HareParse repository](https://github.com/rabbitc999/HareParse) generates Lepus-source parsers with `--lang lepus`, producing `parser.lep` plus an analysis report `RESULT.md`; common modes are LL(1), SLR(1), LALR(1), LR(1) and IELR(1), selected with `--mode ll1`, `slr`, `lalr`, `lr1` or `ielr`. This repository's compiler front end uses the C++17 output target with IELR(1), as configured in `gen.sh` for manual regeneration.
+
+## License
+
+MIT License, see [LICENSE](LICENSE) and [NOTICE](NOTICE) (third-party components retain their own licenses and attribution).

@@ -1,0 +1,4 @@
+$if (1) {
+    let mut selected : int64 = 1;
+}
+fn main() { }

@@ -1,0 +1,8 @@
+let mut closed : int64 = 0;
+struct Handle {
+    int64 id; } impl Closeable for Handle {}; impl Handle {
+    fn close() { closed = closed * 10 + self.id; }
+}
+fn consume(Handle value) { assert(value.id > 0); }
+fn test(bool flag) { let mut h : Handle; h.id = 1; if (flag) { consume(move h); } println("{}", h.id); }
+fn main() { test(true); }

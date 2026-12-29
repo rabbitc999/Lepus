@@ -1,0 +1,11 @@
+/* @Borrow(refs, [a]) 只允许往 refs 里放来自 a 的引用 */
+@Borrow(refs, [a])
+fn collect(int64 &mut a, int64 &mut b) {
+    let mut refs : List<int64 &mut>;
+    refs.push(&b);
+}
+fn main() {
+    let mut x : int64 = 1;
+    let mut y : int64 = 2;
+    collect(&x, &y);
+}

@@ -1,0 +1,15 @@
+trait Valued {
+    fn value() -> int64 ;
+};
+
+struct Plain {
+    int64 number;
+};
+
+enum MyBox<T: Valued> {
+    Value(T item)
+};
+
+fn main() {
+    let mut value : MyBox<Plain>;
+}

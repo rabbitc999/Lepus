@@ -1,0 +1,2 @@
+struct Point { int64 x; };
+fn main() { let mut p : Point; Point &const view = &p; let mut writable : int64 &mut = &view.x; }

@@ -1,0 +1,15 @@
+struct Metric { int64 amount; };
+
+fn sumMetrics(Metric... items) -> int64 {
+    int64 total = 0;
+    for (Metric item in items) { total = total + item.amount; }
+    return total;
+}
+
+fn main() {
+    Metric left;
+    left.amount = 3;
+    Metric right;
+    right.amount = 4;
+    println("{}", sumMetrics(left, right));
+}

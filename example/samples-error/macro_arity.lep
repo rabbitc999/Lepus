@@ -1,0 +1,4 @@
+$macro ADD(x, y) -> {
+((x) + (y))
+}
+fn main() { return $ADD(1); }

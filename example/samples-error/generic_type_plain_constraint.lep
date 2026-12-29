@@ -1,0 +1,1 @@
+trait I{fn number() -> int64 ;};struct G<T:I>{T value;};fn main() {let mut g : G<int64>;}

@@ -1,0 +1,9 @@
+struct ForHandle {
+    int64 id; } impl Closeable for ForHandle {}; impl ForHandle {
+    fn close() {}
+}
+fn consume(ForHandle value) {}
+fn main() {
+    let mut h : ForHandle;
+    for (int64 i = 0; i < 2; consume(move h), i++) { println("{}", h.id); }
+}

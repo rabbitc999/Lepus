@@ -1,0 +1,4 @@
+fn main() {
+    let mut references : List<int64 &mut>;
+    for (int64 &mut x in references) {} else { println("{}", x); }
+}

@@ -1,0 +1,14 @@
+module include::shapes;
+/* 共享的结构体与函数通过 import 引入。 */
+struct Rect {
+    int64 width;
+    int64 height; }; impl Rect {
+
+    fn area() -> int64 {
+        return width * height;
+    }
+};
+
+fn square_area(int64 side) -> int64 {
+    return side * side;
+}

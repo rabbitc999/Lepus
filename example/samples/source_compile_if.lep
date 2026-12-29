@@ -1,0 +1,67 @@
+const bool FEATURE_FALLBACK = true;
+
+$if ($!FEATURE_A) {
+    fn featureLevel() -> int64 { return 2; }
+} $elif (FEATURE_FALLBACK) {
+    fn featureLevel() -> int64 { return 1; }
+} $else {
+    fn featureLevel() -> MissingType { return missingFunction(); }
+}
+
+$if ($!FEATURE_A) {
+    $macro ACTIVE_LEVEL() -> expr {
+    2
+    }
+} $else {
+    $macro ACTIVE_LEVEL() -> expr {
+    1
+    }
+}
+
+trait SelectValue {
+    $if (false) {
+        fn value() -> MissingType ;
+    } $else {
+        fn value() -> int64 ;
+    }
+}
+
+struct Selected {
+    $if (false) {
+        MissingType unwanted;
+    } $else {
+        int64 field;
+    } } impl SelectValue for Selected {}; impl Selected {
+
+    fn value() -> int64 {
+        return self.field;
+    }
+}
+
+// 宏模板内复用同一个构建标志：两次读取相等，$let 绑定的是标志值而不是同名变量。
+$macro OPTION_MATCH() -> expr {
+$let same = $!FEATURE_A == $!FEATURE_A
+same
+}
+
+fn main() {
+    const bool includeValue = true;
+    $if (includeValue) {
+        int64 expected = featureLevel();
+    } $else_if (missingCondition()) {
+        int64 expected = 0;
+    }
+
+    $if (!$!FEATURE_A) {
+        assert(expected == 1);
+    } $else {
+        assert(expected == 2);
+    }
+    Selected item;
+    item.field = expected;
+    assert(item.value() == expected);
+    assert($ACTIVE_LEVEL() == expected);
+    assert($OPTION_MATCH());
+    assert($!FEATURE_A == $!FEATURE_A);
+    println("{}", item.value());
+}

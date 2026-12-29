@@ -1,0 +1,1 @@
+fn main() {let mut values : std::core::List<String>; values.push("abc"); std::core::List<String> &const readonly=&values; for(String item in readonly){item[0]='X';}}

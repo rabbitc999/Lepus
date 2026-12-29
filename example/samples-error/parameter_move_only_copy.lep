@@ -1,0 +1,6 @@
+struct Entry { int64 value; };
+fn consume(@MoveOnly Entry value) {}
+fn main() {
+    let mut value : Entry;
+    consume(value);
+}

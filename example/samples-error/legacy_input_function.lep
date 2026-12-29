@@ -1,0 +1,5 @@
+fn main() {
+    let mut value : int64 = 0;
+    input_number(value);
+    let __ignored1 = value;
+}

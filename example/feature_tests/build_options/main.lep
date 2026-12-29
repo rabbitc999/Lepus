@@ -1,0 +1,7 @@
+import build_option_flags;
+fn main() {
+    int64 A = 7;
+    assert(A == 7);
+    assert($ENABLED() == $!A);
+    println("A={}, B={}, absent={}", $!A, $!B, $!never_defined);
+}

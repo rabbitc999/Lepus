@@ -1,0 +1,6 @@
+import borrow_fail;
+fn main() {
+    let mut a : int64 = 1;
+    let mut b : int64 = 2;
+    borrow_fail::wrong(&a, &b);
+}

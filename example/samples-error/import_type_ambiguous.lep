@@ -1,0 +1,3 @@
+import names::left;
+import names::right;
+fn main() { let mut value : Shared; }

@@ -1,0 +1,2 @@
+struct Record { int64 number; }; impl Record { fn increment() { self.number = self.number + 1; } };
+fn main() { let mut record : Record; let pair = (record, 2); (pair[0]).increment(); }

@@ -1,0 +1,2 @@
+generic<T> fn identity(T value) -> T { return value; }
+fn main() { }

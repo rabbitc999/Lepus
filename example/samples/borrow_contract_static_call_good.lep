@@ -1,0 +1,2 @@
+int64 global=1;@StaticSource(a)
+fn f(int64 &const a) {}fn main() {f(&global);}

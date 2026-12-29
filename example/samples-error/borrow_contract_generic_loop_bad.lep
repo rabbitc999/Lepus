@@ -1,0 +1,2 @@
+@Borrow(ret,a)
+fn f<T>(T &mut a,T &mut b,int64 n) -> T &mut {let mut r : T &mut=a;while(n>0){r=&b;n-=1;}return r;}fn main() {let mut a : int64=1;let mut b : int64=2;f(&a,&b,2);}

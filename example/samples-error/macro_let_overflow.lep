@@ -1,0 +1,7 @@
+$macro BAD() -> expr {
+$let<uint8> small = 256
+small
+}
+fn main() {
+    let value = $BAD();
+}

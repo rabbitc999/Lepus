@@ -1,0 +1,1 @@
+fn main() { let mut a : int64 = 1; let mut view : int64 &mut = &a; let mut next : int64 &mut = &view + 1; }

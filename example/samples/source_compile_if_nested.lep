@@ -1,0 +1,38 @@
+$if ($!A) {
+    $if ($!B) {
+        fn featureLevel() -> int64 { return 3; }
+    } $else {
+        fn featureLevel() -> int64 { return 2; }
+    }
+} $else {
+    $if ($!B) {
+        fn featureLevel() -> int64 { return 1; }
+    } $else {
+        fn featureLevel() -> int64 { return 0; }
+    }
+}
+$if (false) {
+    $if (missingCondition()) {
+        MissingType unused;
+    }
+}
+
+fn main() {
+    const bool original = true;
+    const bool saved = original;
+    const bool flag = $!A;
+    {
+        bool original = false;
+        $if (saved) {
+            assert(!original);
+        } $else {
+            missingFunction();
+        }
+        $if (flag) {
+            assert(featureLevel() >= 2);
+        } $else {
+            assert(featureLevel() < 2);
+        }
+    }
+    println("{}", featureLevel());
+}

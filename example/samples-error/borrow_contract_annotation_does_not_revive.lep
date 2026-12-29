@@ -1,0 +1,2 @@
+@Borrow(ret,a)
+fn f(int64 &mut a) -> int64 &mut {let mut taken : int64=move a;return a;}fn main() {}

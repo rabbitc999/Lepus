@@ -1,0 +1,1 @@
+struct G<T>{T value;};fn bad() -> G<G<int64 &mut>> {let mut local : int64=1;let mut g : G<G<int64 &mut>>;g.value.value=&local;return g;}fn main() {}

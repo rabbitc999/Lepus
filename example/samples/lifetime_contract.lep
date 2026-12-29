@@ -1,0 +1,45 @@
+let mut base = 100;
+
+@Borrow(ret, [a])
+fn first(int64 &mut a, int64 &mut b) -> int64 &mut {
+    return a;
+}
+
+@Borrow(ret, a)
+@Borrow(ret, b)
+fn larger(int64 &mut a, int64 &mut b) -> int64 &mut {
+    if (a >= b) { return a; }
+    return b;
+}
+
+/* 没有契约时，下面这句会被 LEP1204 拒绝：调用点保守认为结果也借用了 &local。
+ * 有了 @Borrow(ret, [a])，结果只按声明的 a 传播来源。 */
+fn pickFirst(int64 &mut x) -> int64 &mut {
+    let mut local = 5;
+    return first(&x, &local);
+}
+
+@StaticSource(slot)
+fn install(int64 &mut slot) -> int64 &mut {
+    return slot;
+}
+
+@Borrow(refs, [a])
+fn collect(int64 &mut a, int64 &mut b) -> int64 {
+    List<int64 &mut> refs;
+    refs.push(&a);
+    return refs[0];
+}
+
+fn main() {
+    let mut left = 30;
+    let mut right = 7;
+    int64 &mut kept = pickFirst(&left);
+    kept = 31;
+    int64 &mut high = larger(&left, &right);
+    int64 &mut settled = install(&base);
+    settled = 101;
+    int64 held = collect(&left, &right);
+    assert(left == 31 && high == 31 && base == 101 && held == 31);
+    println("lifetime contract OK");
+}

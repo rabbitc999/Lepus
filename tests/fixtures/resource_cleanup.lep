@@ -1,0 +1,53 @@
+int64 drops = 0;
+struct Item {
+    int64 value;
+    String text; } impl Drop for Item {}; impl Item {
+    fn drop() { drops += 1; }
+};
+struct Pair { Item left; Item right; };
+fn conditional(bool dispose) {
+    Item value;
+    value.text = "branch";
+    if (dispose) { value.drop(); }
+    value.drop();
+    value.drop();
+}
+fn main() {
+    {
+        Item value;
+        value.text = "owned";
+        value.drop();
+        value.drop();
+        value.drop();
+        assert(drops == 1);
+    }
+    {
+        Pair pair;
+        pair.left.drop();
+        pair.right.drop();
+    }
+    assert(drops == 3);
+    Item &mut first = new Item;
+    first.text = "heap";
+    Item &mut stale = first;
+    first.drop();
+    first.drop();
+    stale.drop();
+    Item &mut second = new Item;
+    second.value = 22;
+    stale.drop();
+    assert(second.value == 22 && drops == 4);
+    second.drop();
+    assert(drops == 5);
+    conditional(true);
+    conditional(false);
+    assert(drops == 7);
+    int64 data[] = new[2];
+    data.drop();
+    data.drop();
+    List<int64> list = [1];
+    list.drop();
+    list.drop();
+    println("resource cleanup ok {}", drops);
+
+}

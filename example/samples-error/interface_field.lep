@@ -1,0 +1,5 @@
+trait Invalid {
+    int64 value;
+};
+
+fn main() { }

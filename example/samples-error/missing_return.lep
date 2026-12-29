@@ -1,0 +1,9 @@
+fn choose(bool take) -> int64 {
+    if (take) {
+        return 7;
+    }
+}
+
+fn main() {
+    return choose(false);
+}

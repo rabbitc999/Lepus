@@ -1,0 +1,27 @@
+struct Resource {
+    static int64 alive;
+    int64 value; } impl Drop for Resource {}; impl Resource {
+
+    fn Resource(int64 value) {
+        self.value = value;
+        Resource::alive = Resource::alive + 1;
+    }
+
+    fn drop() {
+        println("drop {}", self.value);
+        Resource::alive = Resource::alive - 1;
+    }
+
+    static fn count() -> int64 {
+        return Resource::alive;
+    }
+};
+
+fn main() {
+    int64 scalar = 3;
+    {
+        Resource value = new Resource(7);
+        println("inside {} {}", Resource::count(), scalar);
+    }
+    println("outside {}", Resource::count());
+}

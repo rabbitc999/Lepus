@@ -1,0 +1,4 @@
+fn incomplete(bool enter) -> int64 {
+    for (int64 i = 0; enter; i++) { return i; }
+}
+fn main() { println("{}", incomplete(false)); }

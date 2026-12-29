@@ -1,0 +1,50 @@
+import defaults_helper;
+int64 seed = 3;
+int64 count = 0;
+fn read(int64 &const value=&seed) -> int64 {return value;}
+fn next() -> int64 { count=count+1; return seed; }
+fn add(int64 a, int64 b=next()) -> int64 {return a+b;}
+fn text(String value="o"+"k") -> String {return value;}
+fn identity<T>(T value, int64 unused=7) -> T {return value;}
+struct Box {
+ int64 value; }; impl Box {
+ fn Box(int64 x=8) {self.value=x;}
+ fn plus(int64 x=2) -> int64 {return self.value+x;}
+ static fn scale(int64 x=4) -> int64 {return x*2;}
+};
+fn sum(int64 x=5, int64... values) -> int64 {for(int64 v in values){x=x+v;}return x;}
+struct Packed {int64 value; }; impl Packed {fn Packed(int64 x=4,int64... rest) {self.value=x+rest.len();}};
+struct Made {int64 value; }; impl Made {static fn create(int64 n=11) -> Made {self.value=n;}};
+fn widen(float64 n=2) -> float64 {return n;}
+fn overloaded(int64 x,int64 y=3) -> int64 {return x+y;}
+fn overloaded(String x) -> int64 {return 9;}
+fn explicitDefault<T>(T value=7) -> T {return value;}
+fn twice(int64 x) -> int64 {return x*2;}
+fn apply(int64 x, int64 fn(int64) callback=twice) -> int64 {return callback(x);}
+fn nested(int64 n=add(1)) -> int64 {return n;}
+struct StaticPack { }; impl StaticPack {static fn count(int64 x=4,int64... rest) -> int64 {return x+rest.len();}};
+fn main() {
+ int64 seed=100;
+ assert(add(1)==4 && count==1);
+ assert(add(1,9)==10 && count==1);
+ assert(add(1)==4 && count==2);
+ {
+     int64 i=0;
+     while (i<10) {
+assert(text()=="ok");
+         i=i+1;
+     }
+ }
+ assert(widen()==2.0 && overloaded(1)==4 && overloaded("x")==9);
+ assert(explicitDefault<int64>()==7);
+ Packed empty=new Packed();Packed packed=new Packed(3,1,2);assert(empty.value==4 && packed.value==5);
+ Made made=Made::create();assert(made.value==11);
+ assert(identity(6)==6);
+ Box box=new Box();assert(box.value==8 && box.plus()==10 && Box::scale()==8);
+ assert(sum()==5 && sum(1,2,3)==6);
+ assert(read()==3 && apply(3)==6 && nested()==4);
+ int64 moduleSeed=100;
+ assert(fromModule()==21 && fromModule(9)==9);
+ assert(StaticPack::count()==4 && StaticPack::count(7,1,2)==9);
+ println("defaults ok");
+}

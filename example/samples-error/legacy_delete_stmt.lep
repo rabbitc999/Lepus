@@ -1,0 +1,5 @@
+/* 显式释放统一使用 drop；delete 不再是语言关键字。 */
+fn main() {
+    let mut block : int64 &mut = new int64;
+    delete block;
+}

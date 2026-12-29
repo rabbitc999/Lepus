@@ -1,0 +1,5 @@
+fn main() {
+    const int64 value = 1;
+    let callback = fn () -> int64 { value += 1; return value; };
+    let __ignored1 = callback();
+}

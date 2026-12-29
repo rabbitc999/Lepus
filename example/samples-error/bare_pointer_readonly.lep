@@ -1,0 +1,4 @@
+fn main() {
+    let mut pointer : int64*;
+    unsafe { *pointer = 1; }
+}

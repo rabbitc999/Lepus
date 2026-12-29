@@ -1,0 +1,4 @@
+fn main() {
+    let mut values : std::core::List<int64>;
+    let mut copy : std::core::List<int64> = values.copy(1);
+}

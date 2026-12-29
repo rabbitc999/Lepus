@@ -1,0 +1,2 @@
+@Borrow(ret,a)
+fn f(int64 &mut a,int64 &mut b,bool flag) -> int64 &mut {let mut r : int64 &mut=a;if(flag){r=&b;}return r;}fn main() {}

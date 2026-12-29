@@ -1,0 +1,13 @@
+struct Box {
+    int64 value; }; impl Box {
+
+    fn write_bad() {
+        value = "text";
+        return;
+    }
+};
+
+fn main() {
+    let mut box : Box;
+    box.write_bad();
+}

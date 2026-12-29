@@ -1,0 +1,2 @@
+fn bad() -> Option<int64 &const> { let mut local : int64 = 1; return &local; }
+fn main() { bad(); }

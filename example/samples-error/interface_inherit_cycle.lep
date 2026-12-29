@@ -1,0 +1,4 @@
+/* 接口继承不能成环：A 继承 B、B 又继承 A */
+trait A : B { fn a() -> int64 ; };
+trait B : A { fn b() -> int64 ; };
+fn main() { }

@@ -1,0 +1,7 @@
+fn wrong() -> int64 {
+    return "text";
+}
+
+fn main() {
+    return wrong();
+}

@@ -1,0 +1,1 @@
+fn bad() -> Result<String,Error> {let mut value : Result<String,int64>=Fail(3);return Ok(value?);}fn main() {}

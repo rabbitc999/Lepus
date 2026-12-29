@@ -1,0 +1,2 @@
+@Borrow(ret,[a,b])
+fn f(int64 &mut a,int64 &mut b,bool flag) -> int64 &mut {int64 &mut r=a;while(flag){r=&b;break;}return r;}fn main() {}

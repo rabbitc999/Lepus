@@ -1,0 +1,5 @@
+fn consume(String value) {}
+fn main() {
+    List<String> items = ["first"];
+    for (let x in items) { consume(move x); } else { println("{}", x); }
+}

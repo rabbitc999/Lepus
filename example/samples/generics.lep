@@ -1,0 +1,64 @@
+/* generics.lep —— 泛型结构体、泛型函数、接口约束与 显式 Any 类型参数。 */
+
+trait Valued {
+    fn value() -> int64 ;
+};
+
+struct Number {
+    int64 n; } impl Valued for Number {} impl Add<Number, Number> for Number {}; impl Number {
+    fn value() -> int64 { return n; }
+    fn leftAdd(Number right) -> Number {
+        Number result;
+        result.n = n + right.n;
+        return result;
+    }
+};
+
+struct Triple<T: Valued, K, V> {
+    T first;
+    K second;
+    V third;
+};
+
+struct Duo<T, U> {
+    T first;
+    U second;
+};
+
+fn read_value<T: Valued>(T item) -> int64 {
+    return item.value();
+}
+
+fn identity<T>(T value) -> T {
+    return value;
+}
+
+fn add<T>(T left, T right) -> T {
+    return left + right;
+}
+
+fn main() {
+    Number number;
+    number.n = 42;
+
+    Triple<Number, int64, String> row;
+    row.first = number;
+    row.second = 7;
+    row.third = "answer";
+
+    Number copied = identity<Number>(row.first);
+    Number summed = add<Number>(copied, number);
+    int64 fn(int64) specialized = identity<int64>;
+    let specialized_auto = identity<int64>;
+    Triple<Number, int64, String> defaults;
+    defaults.first = copied;
+    defaults.second = 24;
+    defaults.third = "defaults";
+    Duo<Triple<Number, int64, String>, Number> nested;
+    nested.first = row;
+    nested.second = summed;
+
+    println("{} {} {} {}", row.third, row.second,
+    read_value<Number>(nested.second), defaults.second);
+    println("specialized {} {}", specialized(6), specialized_auto(7));
+}

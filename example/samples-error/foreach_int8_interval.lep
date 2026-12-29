@@ -1,0 +1,1 @@
+fn main() {for(int8 x in 0..=255){}}

@@ -1,0 +1,14 @@
+struct Handle {
+    int64 id; } impl Closeable for Handle {}; impl Handle {
+    fn close() { println("close={}", self.id); }
+}
+fn consume(Handle value) { println("consume={}", value.id); }
+$macro TAKE(mut &x) -> stmt {
+consume(move x);
+}
+fn main() {
+    let mut h : Handle;
+    h.id = 7;
+    $TAKE(h);
+    $TAKE(h);
+}

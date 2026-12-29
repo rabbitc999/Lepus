@@ -1,0 +1,5 @@
+module enum_wrapping;
+enum Envelope<T> { Item(T value), Empty }
+fn pack<T>(T value) -> Envelope<T> { return value; }
+@Borrow(ret, [source])
+fn reference<T>(T &const source) -> Option<T &const> { return source; }

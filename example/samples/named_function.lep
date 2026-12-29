@@ -1,0 +1,22 @@
+fn makeCounter() -> int64 fn() {
+    int64 value = 7;
+    fn next() move -> int64 { value++; return value; }
+    return next;
+}
+fn main() {
+    int64 value = 2;
+    fn read(int64 amount) -> int64 { return value + amount; }
+    assert(read(3) == 5); value = 4; assert(read(3) == 7);
+    fn change(int64 amount) mut -> int64 { value += amount; return value; }
+    assert(change(2) == 6 && value == 6);
+    fn independent() copy -> int64 { value++; return value; }
+    value = 100; assert(independent() == 7 && independent() == 8 && value == 100);
+    fn forward(int64 number) -> int64 ;
+    forward = fn (int64 number) -> int64 { return number * 2; };
+    assert(forward(9) == 18);
+    String text = "owned"; int64 identity = 0; unsafe { memcpy(&identity, &text, 8); }
+    fn take() move -> int64 { int64 actual = 0; unsafe { memcpy(&actual, &text, 8); } return actual; }
+    String text = "reset"; assert(take() == identity && text == "reset");
+    let counter = makeCounter(); assert(counter() == 8 && counter() == 9);
+    println("named functions OK");
+}

@@ -1,0 +1,8 @@
+$macro BAD(input) -> expr {
+$let small = input
+small
+}
+fn main() {
+    let mut value : int64 = 42;
+    let result = $BAD(value);
+}

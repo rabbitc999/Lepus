@@ -1,0 +1,8 @@
+/* 派生接口里同名方法签名不同：接口不接受重载，直接报错 */
+trait A {
+    fn m(int64 x) -> int64 ;
+};
+trait B : A {
+    fn m(String x) -> int64 ;
+};
+fn main() { }

@@ -1,0 +1,2 @@
+@Borrow(ret,a)
+fn f(int64 &mut a,int64 &mut b) -> int64 &mut {return b;}fn main() {}

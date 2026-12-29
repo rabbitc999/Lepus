@@ -1,0 +1,2 @@
+enum Choice<T> { None1, Value1(T value); };
+fn main() { let value = None1; }

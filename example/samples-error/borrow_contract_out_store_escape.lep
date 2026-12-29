@@ -1,0 +1,2 @@
+struct View{int64 &mut p;};@Borrow(out,b)
+fn fill(View &mut out,int64 &mut b) {out.p=&b;}fn main() {let mut stable=1;let mut v:View;v.p=&stable;{let mut local=2;fill(&v,&local);}}

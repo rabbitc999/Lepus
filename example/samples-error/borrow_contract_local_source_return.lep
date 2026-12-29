@@ -1,0 +1,2 @@
+@Borrow(ret,local)
+fn f() -> int64 &mut {let mut local : int64=1;return &local;}fn main() {}
